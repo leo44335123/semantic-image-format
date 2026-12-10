@@ -1562,6 +1562,470 @@ pub fn update_semantic_bytes_with_history(
     update_semantic_bytes_impl(old_sif, patch, note, policy)
 }
 
+// ---------------- Multi-SIF composition (non-overlapping slots) ----------------
+
+/// 多张 `.sif` 合成选项。**不重叠**：每张输入占独立槽位，不做图层叠加/覆盖。
+#[derive(Clone, Copy, Debug)]
+pub struct ComposeOptions<'a> {
+    /// 合成后的底图字节；None = 沿用第一张输入的底图（只合并语义，不生成新像素）。
+    pub composed_base: Option<&'a [u8]>,
+    /// 槽位列数；0 = 不做坐标重映射（与 rows 必须同时为 0）。
+    pub columns: usize,
+    /// 槽位行数；0 = 不做坐标重映射（与 columns 必须同时为 0）。
+    pub rows: usize,
+    pub note: Option<&'a str>,
+    /// 沿用 T38：默认 Last，只留与当前画面同步的一条操作记录。
+    pub history: HistoryPolicy,
+}
+
+impl<'a> Default for ComposeOptions<'a> {
+    fn default() -> Self {
+        Self {
+            composed_base: None,
+            columns: 0,
+            rows: 0,
+            note: None,
+            history: HistoryPolicy::Last,
+        }
+    }
+}
+
+/// 把某个 bbox 从单图归一化坐标映射到网格槽位坐标（行优先、不重叠）。
+fn compose_remap_coords(arr: &[Value], columns: usize, rows: usize, slot: usize) -> Option<Vec<Value>> {
+    let nums: Vec<f64> = arr.iter().map(|v| v.as_f64()).collect::<Option<Vec<f64>>>()?;
+    if nums.len() != 4 {
+        return None;
+    }
+    let (cx, cy) = (slot % columns, slot / columns);
+    if cy >= rows {
+        return None;
+    }
+    let (x0, y0, x1, y1) = (nums[0], nums[1], nums[2], nums[3]);
+    let nx0 = ((cx as f64 + x0) / columns as f64).clamp(0.0, 1.0);
+    let ny0 = ((cy as f64 + y0) / rows as f64).clamp(0.0, 1.0);
+    let nx1 = ((cx as f64 + x1) / columns as f64).clamp(0.0, 1.0);
+    let ny1 = ((cy as f64 + y1) / rows as f64).clamp(0.0, 1.0);
+    let (nx0, nx1) = if nx0 <= nx1 { (nx0, nx1) } else { (nx1, nx0) };
+    let (ny0, ny1) = if ny0 <= ny1 { (ny0, ny1) } else { (ny1, ny0) };
+    Some(vec![
+        coord_value(nx0),
+        coord_value(ny0),
+        coord_value(nx1),
+        coord_value(ny1),
+    ])
+}
+
+/// 递归改写 value 内所有 `bbox_2d.coords_norm`，返回改写数量。
+fn compose_remap_bboxes(value: &mut Value, columns: usize, rows: usize, slot: usize) -> usize {
+    match value {
+        Value::Object(entries) => {
+            let mut count = 0;
+            for (key, val) in entries.iter_mut() {
+                if key == "bbox_2d" {
+                    if let Value::Object(bentries) = val {
+                        for (bk, bv) in bentries.iter_mut() {
+                            if bk == "coords_norm" {
+                                if let Value::Array(arr) = bv {
+                                    if let Some(next) = compose_remap_coords(arr, columns, rows, slot) {
+                                        *arr = next;
+                                        count += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    count += compose_remap_bboxes(val, columns, rows, slot);
+                }
+            }
+            count
+        }
+        Value::Array(arr) => arr
+            .iter_mut()
+            .map(|v| compose_remap_bboxes(v, columns, rows, slot))
+            .sum(),
+        _ => 0,
+    }
+}
+
+/// 取 image_ref 的当前画面同步快照（与 T38 current_sync_value 同字段）。
+fn compose_sync_value(ir: &Value) -> Value {
+    let get = |k: &str| -> Value { ir.get(k).cloned().unwrap_or(Value::Null) };
+    Value::Object(vec![
+        ("width".to_string(), get("width")),
+        ("height".to_string(), get("height")),
+        ("sha256".to_string(), get("sha256")),
+        ("format".to_string(), get("format")),
+    ])
+}
+
+/// 合并所有输入的 caption：short 拼接、detailed 逐张保留、tags 去重、置信度取最小值。
+fn compose_merge_caption(sems: &[&Value]) -> Value {
+    let mut shorts = Vec::new();
+    let mut detailed = Vec::new();
+    let mut tags: Vec<String> = Vec::new();
+    let mut confidence = 1.0f64;
+    let mut has_confidence = false;
+    for (index, semantic) in sems.iter().enumerate() {
+        let cap = semantic.get("caption");
+        let short = cap
+            .and_then(|v| v.get("short"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("输入[{index}]（无 short 标注）"));
+        shorts.push(short.clone());
+        let detail = cap
+            .and_then(|v| v.get("detailed"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&short);
+        detailed.push(format!("[{index}] {detail}"));
+        if let Some(items) = cap.and_then(|v| v.get("tags")).and_then(Value::as_array) {
+            for tag in items.iter().filter_map(Value::as_str) {
+                if !tags.iter().any(|t| t == tag) {
+                    tags.push(tag.to_string());
+                }
+            }
+        }
+        if let Some(c) = cap.and_then(|v| v.get("confidence")).and_then(Value::as_f64) {
+            confidence = confidence.min(c);
+            has_confidence = true;
+        }
+    }
+    Value::Object(vec![
+        ("short".to_string(), jstr(&shorts.join("；"))),
+        ("detailed".to_string(), jstr(&detailed.join("\n"))),
+        (
+            "tags".to_string(),
+            Value::Array(tags.into_iter().map(|t| jstr(&t)).collect()),
+        ),
+        (
+            "confidence".to_string(),
+            Value::Number(format!("{}", if has_confidence { confidence } else { 0.0 })),
+        ),
+    ])
+}
+
+/// 收集 objects/persons/faces 并打来源索引；有 layout 时按槽位改写 bbox。
+fn compose_collect_items(
+    sems: &[&Value],
+    key: &str,
+    columns: usize,
+    rows: usize,
+    has_layout: bool,
+) -> (Vec<Value>, usize) {
+    let mut out = Vec::new();
+    let mut remapped = 0;
+    for (index, semantic) in sems.iter().enumerate() {
+        let Some(items) = semantic.get(key).and_then(Value::as_array) else {
+            continue;
+        };
+        for item in items {
+            let mut item = item.clone();
+            if has_layout {
+                remapped += compose_remap_bboxes(&mut item, columns, rows, index);
+            }
+            if let Value::Object(entries) = &mut item {
+                upsert_field(entries, "source_sif_index", Value::Number(index.to_string()));
+            }
+            out.push(item);
+        }
+    }
+    (out, remapped)
+}
+
+/// 多张 `.sif` 合成一张：语义合并、独立槽位坐标重映射、重算 image_ref、
+/// 写 `extensions.x_compose` 与 `x_image_ops`（沿用 T38 历史策略）。
+///
+/// - `composed_base = None`：底图沿用第一张输入，无像素覆盖。
+/// - `composed_base = Some(bytes)`：使用调用方已拼好的**不重叠**底图；库不解码像素。
+/// - `columns/rows` 均为 0：框原样保留；否则行优先槽位映射，输入数不得超过槽位数。
+/// - 只接受图片 magic；`.sifv` 与旧 `.sif` 视频均拒绝。
+pub fn compose_image_bytes(inputs: &[&[u8]], options: &ComposeOptions) -> Result<Vec<u8>, SifError> {
+    if inputs.is_empty() {
+        return Err(SifError::Schema("合成至少需要 1 张 .sif".to_string()));
+    }
+    if (options.columns == 0) != (options.rows == 0) {
+        return Err(SifError::Schema(
+            "columns/rows 必须同时为 0 或同时为正整数".to_string(),
+        ));
+    }
+    let has_layout = options.columns > 0 && options.rows > 0;
+    if has_layout {
+        let slots = options
+            .columns
+            .checked_mul(options.rows)
+            .ok_or_else(|| SifError::Schema("槽位数量溢出".to_string()))?;
+        if inputs.len() > slots {
+            return Err(SifError::Schema(format!(
+                "输入 {} 张超过槽位 {}（{}x{}）",
+                inputs.len(), slots, options.columns, options.rows
+            )));
+        }
+    }
+
+    let mut decoded: Vec<(&[u8], Value)> = Vec::with_capacity(inputs.len());
+    for (index, bytes) in inputs.iter().enumerate() {
+        let (base, semantic) =
+            decode_bytes(bytes).map_err(|e| SifError::NotSif(format!("输入[{index}]：{e}")))?;
+        if has_video_semantics(&semantic) {
+            return Err(SifError::Schema(format!(
+                "输入[{index}] 含视频语义，合成只接受图片 .sif"
+            )));
+        }
+        decoded.push((base, semantic));
+    }
+    let sems: Vec<&Value> = decoded.iter().map(|(_, s)| s).collect();
+
+    let first_base = decoded[0].0;
+    let (output_base, base_source) = match options.composed_base {
+        Some(bytes) => (bytes, "provided"),
+        None => (first_base, "first"),
+    };
+    let (dw, dh, dfmt) = image_dimensions(output_base)?;
+    let first_ir = sems[0].get("image_ref");
+    let read_ir_num = |key: &str| -> i64 {
+        first_ir
+            .and_then(|v| v.get(key))
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+    };
+    let (w, h) = if base_source == "provided" || read_ir_num("width") <= 0 || read_ir_num("height") <= 0 {
+        (dw as i64, dh as i64)
+    } else {
+        (read_ir_num("width"), read_ir_num("height"))
+    };
+    let out_sha = sha256_hex(output_base);
+
+    let mut next = sems[0].clone();
+    let Value::Object(root) = &mut next else {
+        return Err(SifError::Schema("语义根节点必须是 object".to_string()));
+    };
+
+    // image_ref：重算客观元数据，保留 first 的其他字段。
+    let mut image_ref = first_ir.cloned().unwrap_or(Value::Object(Vec::new()));
+    if let Value::Object(entries) = &mut image_ref {
+        upsert_field(entries, "width", Value::Number(w.to_string()));
+        upsert_field(entries, "height", Value::Number(h.to_string()));
+        upsert_field(entries, "sha256", jstr(&out_sha));
+        upsert_field(entries, "format", jstr(&dfmt));
+        if base_source == "provided" {
+            upsert_field(entries, "uri", jstr("sif://compose"));
+        }
+    }
+    let sync = compose_sync_value(&image_ref);
+    upsert_field(root, "image_ref", image_ref);
+
+    // provenance：沿用第一张；合成不是新识别，recognition_time 不伪造。
+    if let Some(prov) = root.iter().find(|(k, _)| k == "provenance").map(|(_, v)| v.clone()) {
+        let mut prov = prov;
+        if let Value::Object(entries) = &mut prov {
+            let name = entries
+                .iter()
+                .find(|(k, _)| k == "pipeline_name")
+                .and_then(|(_, v)| v.as_str())
+                .unwrap_or("sif");
+            upsert_field(entries, "pipeline_name", jstr(&format!("{name} + sif-compose")));
+        }
+        upsert_field(root, "provenance", prov);
+    }
+
+    upsert_field(root, "caption", compose_merge_caption(&sems));
+
+    let (objects, remap_objects) =
+        compose_collect_items(&sems, "objects", options.columns, options.rows, has_layout);
+    let (persons, remap_persons) =
+        compose_collect_items(&sems, "persons", options.columns, options.rows, has_layout);
+    let (faces, remap_faces) =
+        compose_collect_items(&sems, "faces", options.columns, options.rows, has_layout);
+    let mut bbox_count = remap_objects + remap_persons + remap_faces;
+
+    // OCR：合并 texts 并改写其中 bbox。
+    let mut ocr_texts: Vec<Value> = Vec::new();
+    for (index, semantic) in sems.iter().enumerate() {
+        let Some(texts) = semantic
+            .get("ocr")
+            .and_then(|v| v.get("texts"))
+            .and_then(Value::as_array)
+        else {
+            continue;
+        };
+        for text in texts {
+            let mut text = text.clone();
+            if has_layout {
+                bbox_count += compose_remap_bboxes(&mut text, options.columns, options.rows, index);
+            }
+            if let Value::Object(entries) = &mut text {
+                upsert_field(entries, "source_sif_index", Value::Number(index.to_string()));
+            }
+            ocr_texts.push(text);
+        }
+    }
+    if ocr_texts.is_empty() {
+        if let Some(pos) = root.iter().position(|(k, _)| k == "ocr") {
+            root.remove(pos);
+        }
+    } else {
+        upsert_field(
+            root,
+            "ocr",
+            Value::Object(vec![("texts".to_string(), Value::Array(ocr_texts))]),
+        );
+    }
+    if !objects.is_empty() {
+        upsert_field(root, "objects", Value::Array(objects));
+    }
+    if !persons.is_empty() {
+        upsert_field(root, "persons", Value::Array(persons));
+    }
+    if !faces.is_empty() {
+        upsert_field(root, "faces", Value::Array(faces));
+    }
+
+    // visual_style：第一张的字段保留，dominant_colors 全量合并。
+    let mut colors: Vec<Value> = Vec::new();
+    for semantic in &sems {
+        if let Some(items) = semantic
+            .get("visual_style")
+            .and_then(|v| v.get("dominant_colors"))
+            .and_then(Value::as_array)
+        {
+            colors.extend(items.iter().cloned());
+        }
+    }
+    if !colors.is_empty() {
+        let mut style = root
+            .iter()
+            .find(|(k, _)| k == "visual_style")
+            .map(|(_, v)| v.clone())
+            .unwrap_or(Value::Object(Vec::new()));
+        if let Value::Object(entries) = &mut style {
+            upsert_field(entries, "dominant_colors", Value::Array(colors));
+        }
+        upsert_field(root, "visual_style", style);
+    }
+
+    // extensions：按输入顺序收集，第一张优先；丢弃各自旧的 x_image_ops/x_compose。
+    let mut ext_entries: Vec<(String, Value)> = Vec::new();
+    for semantic in &sems {
+        if let Some(Value::Object(entries)) = semantic.get("extensions") {
+            for (key, value) in entries {
+                if key == "x_image_ops" || key == "x_compose" {
+                    continue;
+                }
+                if !ext_entries.iter().any(|(k, _)| k == key) {
+                    ext_entries.push((key.clone(), value.clone()));
+                }
+            }
+        }
+    }
+
+    let number = |n: usize| Value::Number(n.to_string());
+    let mut sources = Vec::with_capacity(inputs.len());
+    for (index, (_, semantic)) in decoded.iter().enumerate() {
+        let ir = semantic.get("image_ref");
+        let get = |k: &str| -> Value { ir.and_then(|v| v.get(k)).cloned().unwrap_or(Value::Null) };
+        let obj_count = semantic
+            .get("objects")
+            .and_then(Value::as_array)
+            .map_or(0, |items| items.len());
+        let ocr_count = semantic
+            .get("ocr")
+            .and_then(|v| v.get("texts"))
+            .and_then(Value::as_array)
+            .map_or(0, |items| items.len());
+        sources.push(Value::Object(vec![
+            ("index".to_string(), number(index)),
+            ("sif_sha256".to_string(), jstr(&sha256_hex(inputs[index]))),
+            (
+                "image_ref".to_string(),
+                Value::Object(vec![
+                    ("width".to_string(), get("width")),
+                    ("height".to_string(), get("height")),
+                    ("sha256".to_string(), get("sha256")),
+                    ("format".to_string(), get("format")),
+                ]),
+            ),
+            (
+                "caption_short".to_string(),
+                semantic
+                    .get("caption")
+                    .and_then(|v| v.get("short"))
+                    .cloned()
+                    .unwrap_or(Value::Null),
+            ),
+            ("objects".to_string(), number(obj_count)),
+            ("ocr_texts".to_string(), number(ocr_count)),
+        ]));
+    }
+    let layout = if has_layout {
+        Value::Object(vec![
+            ("columns".to_string(), number(options.columns)),
+            ("rows".to_string(), number(options.rows)),
+            ("policy".to_string(), jstr("non_overlapping_row_major")),
+        ])
+    } else {
+        Value::Null
+    };
+    let bbox_policy = if bbox_count > 0 {
+        "coords_norm_slot_remap"
+    } else {
+        "coords_norm_passthrough"
+    };
+    upsert_field(
+        &mut ext_entries,
+        "x_compose",
+        Value::Object(vec![
+            ("api".to_string(), jstr("sif-compose/1")),
+            ("input_count".to_string(), number(inputs.len())),
+            ("base_source".to_string(), jstr(base_source)),
+            ("layout".to_string(), layout),
+            ("sources".to_string(), Value::Array(sources)),
+            ("bbox_policy".to_string(), jstr(bbox_policy)),
+            ("bbox_count".to_string(), number(bbox_count)),
+            ("generator".to_string(), jstr("sif_core::compose_image_bytes")),
+        ]),
+    );
+
+    let old_ir = sems[0].get("image_ref");
+    let old_get = |k: &str| -> Value { old_ir.and_then(|v| v.get(k)).cloned().unwrap_or(Value::Null) };
+    let history_record = Value::Object(vec![
+        ("op".to_string(), jstr("compose")),
+        (
+            "params".to_string(),
+            Value::Object(vec![
+                ("input_count".to_string(), number(inputs.len())),
+                ("base_source".to_string(), jstr(base_source)),
+                ("columns".to_string(), number(options.columns)),
+                ("rows".to_string(), number(options.rows)),
+            ]),
+        ),
+        ("old_width".to_string(), old_get("width")),
+        ("old_height".to_string(), old_get("height")),
+        ("old_sha256".to_string(), old_get("sha256")),
+        ("new_width".to_string(), Value::Number(w.to_string())),
+        ("new_height".to_string(), Value::Number(h.to_string())),
+        ("new_sha256".to_string(), jstr(&out_sha)),
+        ("bbox_policy".to_string(), jstr(bbox_policy)),
+        ("bbox_count".to_string(), number(bbox_count)),
+        ("synced_image_ref".to_string(), sync),
+        ("note".to_string(), options.note.map(jstr).unwrap_or(Value::Null)),
+        ("generator".to_string(), jstr("sif_core::compose_image_bytes")),
+    ]);
+    write_history(&mut ext_entries, history_record, options.history);
+    upsert_field(root, "extensions", Value::Object(ext_entries));
+
+    encode_bytes(output_base, &next)
+}
+
+/// 便捷入口：沿用首图底图、不做坐标重映射、历史策略 Last。
+pub fn compose_sifs(inputs: &[&[u8]]) -> Result<Vec<u8>, SifError> {
+    compose_image_bytes(inputs, &ComposeOptions::default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

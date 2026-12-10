@@ -45,8 +45,9 @@
 | 逐帧/抽帧语义接口 | `attach_frame_index` / `recognize_video_frame`、`video2sifv --frames`、`sif recognize --frame` | 视频转 `.sifv` 时可挂载逐帧/抽帧索引（`frame_sampling` + `frames`），按帧号或时间查询帧级语义；精确/最近邻匹配；库不执行视觉识别 |
 | 图操作接口 | `rescale_image_bytes` / `crop_image_bytes` / `rotate_image_bytes` / `flip_image_bytes` / `update_semantic_bytes`、`sif edit <op>` | 底图缩放/裁剪/旋转/翻转/语义更新；重算 `image_ref`（尺寸+sha256）、按操作改写归一化框；底图变了须重封装，AI 语义不会自动同步（见 T37） |
 | 历史策略 | `*_with_history` + `HistoryPolicy`、`sif edit --history last\|full\|none` | 默认 `last`：`x_image_ops` 只保留一条与当前底图同步的记录（`synced_image_ref`），体积恒定；`full` 恢复追加、`none` 不写。解决历史线性膨胀（见 T38） |
+| 多图合成 | `compose_image_bytes` / `compose_sifs`、`sif compose` | 多张 `.sif` 合成一张；**不重叠**独立槽位，不做图层覆盖；默认仅合并语义并沿用首图底图，给定已拼贴底图时按 `列x行` 重映射 bbox（见 T39） |
 | 文件哈希 | `sha256_hex`、`sif hash --input` | 手写零依赖 SHA-256，与 `sha256sum` 标准向量一致 |
-| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
+| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `compose` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
 | 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版展示 `.sifv` magic，并保留旧 `.sif` 视频样本作兼容对照 |
 | 内置自测与集成测试 | `sif selftest`、`cargo test --all-targets` | 覆盖往返一致、magic 区分、类型保护、Python 历史样本兼容 |
 
@@ -176,6 +177,20 @@ sif edit rescale --sif in.sif --image big.png --width 512 --height 512 --output 
 
 **历史膨胀实测**（连续 200 次 rescale）：旧 `full` 行为 payload 79,123 B 且线性增长；默认 `last` 恒定 3,638 B（-95.4%），唯一记录的 `synced_image_ref` 与 `image_ref` 逐字段一致。
 
+### 多图合成：多张 `.sif` → 一张 `.sif`（不重叠）
+
+**不做图层叠加/覆盖**：每张输入占独立槽位，或只合并语义、画面仍用首图。
+
+```bash
+# 语义合并：底图沿用首图，AI 信息一次读完（无像素覆盖）
+sif compose --inputs a.sif,b.sif,c.sif --output all.sif
+
+# 真拼贴：调用方先拼好不重叠底图，再按 3x1 行优先槽位重映射 bbox
+sif compose --inputs a.sif,b.sif,c.sif --image stitched.png --layout 3x1 --output grid.sif
+```
+
+合并 `caption/objects/ocr/persons/faces/visual_style/extensions`，重算 `image_ref`，写 `x_compose` 来源清单与一条 `x_image_ops`（沿用 T38 `last`）。库**不解码/拼贴像素**；`--layout` 必须与 `--image` 同给，输入数不得超过槽位数。实测：两图语义合并 7,346 B；三图 3×1 拼接 12,249 B、`bbox_count=16`；旧 `.sif` 视频输入 exit=1 且不落盘。详见 `data/T39_多图合成规范.md` 与 `demo/_compose/measure.json`。
+
 ### 查看器
 
 直接用浏览器打开 `viewer/sif_viewer_video.html`，点击：
@@ -257,6 +272,8 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 | Python 删除 | 73 个 `.py` 全部移除；5 个 HTML / 28 份 data 文档 / demo 数据 / Rust 源码保留 |
 | 删 Python 后回归 | selftest、release 编译、两套 CDP 全绿 |
 
+**最新回归（T39 多图合成叠加后）**：`cargo test --all-targets` **45/45 PASS**（lib 6 + compat 11 + compose 6 + frame_info 5 + history_policy 5 + image_ops 9 + recognize 3 + bin 0），`sif selftest` 8 行全 PASS；三处既有断言哈希（`compat.rs` / `lib.rs` 测试块 / `cmd_selftest()`）与 T38 记录逐字节相等。上表为分期历史结果，保留不删。
+
 ## 诚实边界
 
 1. 主流大模型不会自动读取 `.sif` / `.sifv` trailer。必须把语义 JSON 转成文本注入上下文，才能实现“免像素识别”；本仓库只提供编解码与查看器，不含大模型调用。
@@ -280,4 +297,5 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T36_逐帧语义接口规范.md`：逐帧/抽帧语义挂载与按帧查询接口规范与验收
 - `data/T37_图操作接口规范.md`：缩放/裁剪/旋转/翻转/语义更新接口、`x_image_ops` 追溯与验收
 - `data/T38_历史策略规范.md`：默认 `last` 只留当前画面同步记录、`full`/`none` 切换、体积与同步实测
+- `data/T39_多图合成规范.md`：多张 `.sif` 合成一张、不重叠槽位坐标映射、合并规则与实测
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）

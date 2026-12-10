@@ -1,0 +1,63 @@
+{
+  "measured_at": "2026-12-11T00:38:06+08:00",
+  "scope": "T39 multi-SIF compose (non-overlapping)",
+  "cargo_test_all_targets": {
+    "total": 45,
+    "passed": 45,
+    "failed": 0,
+    "new_compose_tests": 6
+  },
+  "selftest": "8 PASS",
+  "protected_hashes": {
+    "tests/compat.rs": "037e7da4b067190faa9af87e2a54eb924fa13ccec6e3ddd803e592ec0ff10b93",
+    "lib.rs #[cfg(test)] block": "a3a4230a10cb1b01266d9817ac4c170d031764a80e7ad65811992159a76d927a",
+    "cmd_selftest()": "2db530c35f258d5d0f748c6df40fb74a09d75582b8a14902412307ed004c10bd"
+  },
+  "cases": [
+    {
+      "name": "two_semantic_only",
+      "command": "sif compose --inputs demo/sample.sif,demo/sample_mech.sif --output demo/_compose/two.sif",
+      "inputs": 2,
+      "base_source": "first",
+      "layout": "none",
+      "history": "last",
+      "total_bytes": 7346,
+      "base_bytes": 369,
+      "payload_bytes": 6961,
+      "crc32": "0d35dc4f",
+      "output_sha256": "392af547697cc400a55eeb00e7ac4b1bb92245a88f858bdb061c5a7ec7f17561",
+      "decode_semantic_valid": "PASS"
+    },
+    {
+      "name": "three_slots_3x1",
+      "command": "sif compose --inputs demo/sample.sif,demo/sample_hd.sif,demo/sample_mech.sif --image demo/base512.png --layout 3x1 --history full --output demo/_compose/three_layout.sif",
+      "inputs": 3,
+      "base_source": "provided",
+      "layout": "3x1",
+      "policy": "non_overlapping_row_major",
+      "history": "full",
+      "total_bytes": 12249,
+      "base_bytes": 2901,
+      "payload_bytes": 9332,
+      "crc32": "ca1aca10",
+      "bbox_count": 16,
+      "bbox_policy": "coords_norm_slot_remap",
+      "source_object_counts": [3, 3, 4],
+      "source_ocr_text_counts": [2, 2, 2],
+      "output_sha256": "b566dc014e806cea600b65a73bc2ddfb5d5329048b9b7d5d771aa0b152174e1d"
+    }
+  ],
+  "negative_cases": [
+    {
+      "name": "legacy_video_input_rejected",
+      "command": "sif compose --inputs demo/sample.sif,demo/sample_video.sif --output demo/_compose/should_not_exist.sif",
+      "exit_code": 1,
+      "output_file_created": false
+    }
+  ],
+  "notes": [
+    "所有数值来自本机实际命令输出与 sha256sum，不是估算。",
+    "CLI 未生成 should_not_exist.sif；该路径仅用于负例断言，不在仓库内。",
+    "库只做槽位几何映射，不解码像素、不做图像拼接；--image 必须由调用方提供已拼好的不重叠底图。"
+  ]
+}

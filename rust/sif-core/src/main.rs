@@ -21,6 +21,7 @@ fn main() {
     let result = match command {
         "encode" => cmd_encode(&args),
         "edit" => cmd_edit(&args),
+        "compose" => cmd_compose(&args),
         "hash" => cmd_hash(&args),
         "video2sifv" => cmd_encode_video(&args),
         "decode" => cmd_decode(&args),
@@ -48,6 +49,8 @@ fn print_help() {
                   操作: rescale (--width --height) | crop (--window x0,y0,x1,y1 [--width --height])\n\
                         | rotate (--deg 90|180|270) | flip (--axis h|v)\n\
                         | update (--patch <补丁.json>)   [--note <说明>]\n\
+  sif compose     --inputs <a.sif,b.sif,...> --output <合成.sif>
+                  [--image <已拼贴底图> --layout <列x行>] [--history last|full|none] [--note <说明>]\n\
   sif hash        --input <文件>            \n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
@@ -62,7 +65,9 @@ fn print_help() {
   - decode 只认 SIF，天然拒绝 .sifv；库层双 magic，CLI 对外只认 .sifv。\n\
   - sifv2video 走视频语义校验：缺 x_video_semantics 即拒绝、不落盘。\n\
   - --output 可显式指定任意文件名；推荐图片用 .sif、视频用 .sifv。\n\
-  - edit --history：last=只留当前画面同步记录（默认，体积恒定）；full=保留全部（旧行为）；none=不写历史。\n"
+  - edit --history：last=只留当前画面同步记录（默认，体积恒定）；full=保留全部（旧行为）；none=不写历史。\n\
+  - compose：多张 .sif 合成一张，采用不重叠独立槽位；不给 --image 时只合并语义、沿用首图底图，不做像素覆盖。\n\
+  - compose --layout 列x行 必须与 --image 同给；库只重算 bbox 坐标，不解码/拼贴像素。\n"
     );
 }
 
@@ -209,6 +214,77 @@ fn cmd_edit(args: &[String]) -> Result<(), String> {
     write_bytes(&output, &encoded)?;
     println!(
         "EDIT {op} OK  total={}B history={} -> {}",
+        encoded.len(),
+        match policy {
+            HistoryPolicy::Last => "last",
+            HistoryPolicy::Full => "full",
+            HistoryPolicy::None => "none",
+        },
+        output
+    );
+    Ok(())
+}
+
+/// 多张 .sif 合成一张：不重叠、按独立槽位排布；库层不解码/覆盖像素。
+fn cmd_compose(args: &[String]) -> Result<(), String> {
+    let list = arg(args, "--inputs")?;
+    let paths: Vec<&str> = list
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if paths.is_empty() {
+        return Err("--inputs 至少需要一个 .sif 路径".to_string());
+    }
+    let output = arg(args, "--output")?;
+    let policy = match optional_arg(args, "--history") {
+        Some(h) => HistoryPolicy::parse(&h).map_err(|e| e.to_string())?,
+        None => HistoryPolicy::Last,
+    };
+    let composed_base = match optional_arg(args, "--image") {
+        Some(path) => Some(read_bytes(&path)?),
+        None => None,
+    };
+    let (columns, rows) = match optional_arg(args, "--layout") {
+        Some(layout) => {
+            let parts: Vec<&str> = layout.split(['x', 'X']).collect();
+            if parts.len() != 2 {
+                return Err("--layout 格式必须是 列x行，例如 2x1".to_string());
+            }
+            let cols: usize = parts[0].trim().parse().map_err(|_| "--layout 列非法".to_string())?;
+            let r: usize = parts[1].trim().parse().map_err(|_| "--layout 行非法".to_string())?;
+            if cols == 0 || r == 0 {
+                return Err("--layout 列和行必须是正整数".to_string());
+            }
+            if composed_base.is_none() {
+                return Err("--layout 必须与 --image 同给：没有拼贴底图时不能改写 bbox 坐标".to_string());
+            }
+            (cols, r)
+        }
+        None => (0, 0),
+    };
+
+    let mut buffers: Vec<Vec<u8>> = Vec::with_capacity(paths.len());
+    for path in &paths {
+        let bytes = read_bytes(path)?;
+        reject_legacy_video_input(&bytes, path)?;
+        buffers.push(bytes);
+    }
+    let refs: Vec<&[u8]> = buffers.iter().map(|b| b.as_slice()).collect();
+    let note = optional_arg(args, "--note");
+    let options = sif_core::ComposeOptions {
+        composed_base: composed_base.as_deref(),
+        columns,
+        rows,
+        note: note.as_deref(),
+        history: policy,
+    };
+    let encoded = sif_core::compose_image_bytes(&refs, &options).map_err(|e| e.to_string())?;
+    write_bytes(&output, &encoded)?;
+    println!(
+        "COMPOSE OK inputs={} base={} layout={} total={}B history={} -> {}",
+        paths.len(),
+        if composed_base.is_some() { "provided" } else { "first" },
+        if columns > 0 { format!("{columns}x{rows}") } else { "none".to_string() },
         encoded.len(),
         match policy {
             HistoryPolicy::Last => "last",
