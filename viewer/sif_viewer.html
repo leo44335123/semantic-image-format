@@ -101,6 +101,18 @@ details summary{cursor:pointer;font-size:13px;color:var(--accent);user-select:no
 .notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d3a5f;color:#cfe6ff;border:1px solid var(--accent);border-radius:20px;padding:8px 18px;font-size:12px;opacity:0;transition:.2s;pointer-events:none;z-index:99}
 .notice.show{opacity:1}
 footer{color:var(--muted);font-size:11px;text-align:center;padding:20px;border-top:1px solid var(--line)}
+/* ---- 图操作面板（叠加，见 data/T41）---- */
+.op-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.op-tab{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer}
+.op-tab.active{background:var(--accent);color:#06101e;border-color:var(--accent);font-weight:600}
+.op-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.op-fields label{font-size:12px;color:var(--muted);display:block}
+.op-fields input[type=number],.op-fields select,.op-fields input[type=text]{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:7px 9px;font-size:13px;font-family:var(--mono)}
+.op-fields input[type=text]{flex:none}
+.op-output{background:#0c111c;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12px;margin-top:10px;display:none}
+.op-output.show{display:block}
+.op-output .good{color:var(--ok)} .op-output .bad{color:var(--err)} .op-output .key{color:var(--muted);font-family:var(--mono)}
+.patch-area{width:100%;min-height:74px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:9px;font-family:var(--mono);font-size:12px;resize:vertical}
 </style>
 </head>
 <body>
@@ -157,6 +169,34 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px;border-t
         <h3>OCR（文字 / 置信度）</h3>
         <div id="secOcr"></div>
       </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="dot"></span>SIF 图操作（本地重封装 · 不上传）</h2>
+      <p class="hint" style="margin:0 0 10px">对当前已加载的 .sif 做缩放 / 裁剪 / 旋转 / 翻转 / 语义更新：浏览器内用 canvas 处理底图像素，按归一化框做几何变换，重算 image_ref（尺寸 + SHA-256 + 格式），写 x_image_ops 记录，导出新的 .sif。口径与 Rust 库 T37/T38 一致。</p>
+      <div class="op-tabs" id="opTabs">
+        <button class="op-tab active" data-op="rescale">缩放</button>
+        <button class="op-tab" data-op="crop">裁剪</button>
+        <button class="op-tab" data-op="rotate">旋转</button>
+        <button class="op-tab" data-op="flip">翻转</button>
+        <button class="op-tab" data-op="update">语义更新</button>
+      </div>
+      <div class="op-fields" id="opFields"></div>
+      <div class="row" style="margin-top:6px;flex-wrap:wrap">
+        <label style="font-size:12px;color:var(--muted)">历史策略：
+          <select id="opHistory" style="background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:6px 8px;font-size:12px">
+            <option value="last" selected>last（默认，只留当前画面同步记录）</option>
+            <option value="full">full（保留全部，体积会膨胀）</option>
+            <option value="none">none（不写历史）</option>
+          </select>
+        </label>
+        <input type="text" id="opNote" placeholder="操作说明（可选）" style="flex:1;min-width:160px">
+        <button class="btn" id="opApplyBtn">应用操作</button>
+        <button class="btn ghost" id="opDownloadBtn" disabled>下载新 .sif</button>
+        <button class="btn ghost" id="opResetBtn" disabled>还原原始</button>
+      </div>
+      <div class="op-output" id="opOutput"></div>
+      <p class="hint" style="margin:8px 0 0">注意：canvas 导出为 PNG，底图字节会被重新编码（sha256 随之变化）；bbox 变换是几何规则改写，<b>不是重新看图</b>。语义更新（update）底图字节零改动。</p>
     </div>
 
     <div class="panel">
@@ -903,6 +943,8 @@ function handleBytes(bytes, name){
   try {
     var result = decodeSIF(bytes);
     currentSemantic = result.semantic;
+    // 图操作桥接：缓存当前完整 SIF 与底图字节（叠加，不改变既有解析/渲染逻辑）
+    currentSifBytes = bytes; currentImageBytes = result.imageBytes;
     setStatus(name+" · "+bytes.length+" 字节 · 解析成功（magic@尾部 / CRC32 OK / schema OK）", "ok");
     renderAll(result);
   } catch(err){
@@ -946,6 +988,305 @@ function copyRaw(){
     navigator.clipboard.writeText(text).then(function(){ showNotice("已复制原始 JSON"); }, fallbackCopy);
   else fallbackCopy();
 }
+/* ============================================================
+   SIF 图操作（叠加，见 data/T41）
+   纯 JS：SHA-256 / encodeSIF / bbox 几何变换 / canvas 像素变换。
+   口径对齐 Rust：lib.rs::transform_coords_norm(1160-1206)、rebase_image_bytes_impl(1303-1385)。
+   ============================================================ */
+var currentImageBytes = null;   // 当前展示的底图字节（随每次操作更新）
+var currentSifBytes = null;     // 当前完整 .sif 字节（用于还原与下载）
+var opResultBytes = null;       // 操作产出的新 .sif 字节
+var opActive = "rescale";
+var OP_FIELDS = {
+  rescale: [["width","新宽度",512],["height","新高度",512]],
+  crop:    [["x0","窗口 x0 (0-1)",0],["y0","窗口 y0 (0-1)",0],["x1","窗口 x1 (0-1)",0.5],["y1","窗口 y1 (0-1)",0.5],["width","输出宽度",256],["height","输出高度",256]],
+  rotate:  [["deg","角度",["90","180","270"]]],
+  flip:    [["axis","轴",["h","v"]]],
+  update:  [["patch","语义补丁 JSON（顶层字段；image_ref/extensions 被忽略）",'{"caption":{"short":"新标题"}}']]
+};
+
+/* ---- SHA-256（FIPS 180-4，零依赖，与 Rust 手写版同口径）---- */
+var SHA_K = [
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function rotr(x,n){ return ((x>>>n) | (x<<(32-n)))>>>0; }
+function sha256Hex(bytes){
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var len=bytes.length, bitLo=len*8, bitHi=Math.floor(bitLo/4294967296); bitLo=bitLo>>>0;
+  var total=((len+9+63)>>6)<<6;
+  var m=new Uint8Array(total); m.set(bytes); m[len]=0x80;
+  m[total-8]=(bitHi>>>24)&255; m[total-7]=(bitHi>>>16)&255; m[total-6]=(bitHi>>>8)&255; m[total-5]=bitHi&255;
+  m[total-4]=(bitLo>>>24)&255; m[total-3]=(bitLo>>>16)&255; m[total-2]=(bitLo>>>8)&255; m[total-1]=bitLo&255;
+  for (var off=0; off<total; off+=64){
+    var w=new Array(64);
+    for (var i=0;i<16;i++) w[i]=(((m[off+i*4]<<24)|(m[off+i*4+1]<<16)|(m[off+i*4+2]<<8)|m[off+i*4+3]))>>>0;
+    for (i=16;i<64;i++){
+      var s0=(rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3))>>>0;
+      var s1=(rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10))>>>0;
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+    }
+    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for (i=0;i<64;i++){
+      var S1=(rotr(e,6)^rotr(e,11)^rotr(e,25))>>>0;
+      var ch=((e&f)^((~e)&g))>>>0;
+      var t1=(h+S1+ch+SHA_K[i]+w[i])>>>0;
+      var S0=(rotr(a,2)^rotr(a,13)^rotr(a,22))>>>0;
+      var maj=((a&b)^(a&c)^(b&c))>>>0;
+      var t2=(S0+maj)>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
+    H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+  }
+  return H.map(function(x){ var s=(x>>>0).toString(16); while(s.length<8) s="0"+s; return s; }).join("");
+}
+
+/* ---- encodeSIF：底图 + MAGIC + 4B BE len + payload + 4B BE CRC32 ---- */
+function writeU32BE(arr,off,v){ arr[off]=(v>>>24)&255; arr[off+1]=(v>>>16)&255; arr[off+2]=(v>>>8)&255; arr[off+3]=v&255; }
+function encodeSIF(imageBytes, semantic){
+  var payload = new TextEncoder().encode(JSON.stringify(semantic));
+  var out = new Uint8Array(imageBytes.length + TRAILER_OVERWRITE_LEN(payload.length));
+  out.set(imageBytes,0);
+  out.set(MAGIC, imageBytes.length);
+  writeU32BE(out, imageBytes.length+MAGIC_LEN, payload.length);
+  out.set(payload, imageBytes.length+HEADER_OVERHEAD);
+  writeU32BE(out, imageBytes.length+HEADER_OVERHEAD+payload.length, crc32(payload));
+  return out;
+}
+function TRAILER_OVERWRITE_LEN(payloadLen){ return TRAILER_OVERHEAD + payloadLen; }
+
+/* ---- bbox 几何变换（严格照搬 Rust transform_coords_norm）---- */
+function coordVal(v){ var n=Number(v); return Math.round(n*1e10)/1e10; }
+function clamp01(v){ return Math.max(0, Math.min(1, v)); }
+function transformCoordsNorm(arr, op, params){
+  if (!Array.isArray(arr) || arr.length!==4 || !arr.every(isNum)) return null;
+  var x0=arr[0],y0=arr[1],x1=arr[2],y1=arr[3], n;
+  if (op==="crop"){
+    var w=params.window; if(!Array.isArray(w)||w.length!==4) return null;
+    var a=w[0],b=w[1],c=w[2],d=w[3]; if(!(c>a&&d>b)) return null;
+    n=[clamp01((x0-a)/(c-a)),clamp01((y0-b)/(d-b)),clamp01((x1-a)/(c-a)),clamp01((y1-b)/(d-b))];
+  } else if (op==="rotate"){
+    if(params.deg===90) n=[1-y1,x0,1-y0,x1];
+    else if(params.deg===180) n=[1-x1,1-y1,1-x0,1-y0];
+    else if(params.deg===270) n=[y0,1-x1,y1,1-x0];
+    else return null;
+  } else if (op==="flip"){
+    if(params.axis==="h") n=[1-x1,y0,1-x0,y1];
+    else if(params.axis==="v") n=[x0,1-y1,x1,1-y0];
+    else return null;
+  } else n=[x0,y0,x1,y1];
+  return n.map(coordVal);
+}
+function applyBboxOps(value, op, params){
+  var count=0;
+  if (Array.isArray(value)){ for(var i=0;i<value.length;i++) count+=applyBboxOps(value[i],op,params); return count; }
+  if (!isPlainObject(value)) return 0;
+  Object.keys(value).forEach(function(k){
+    if (k==="bbox_2d" && isPlainObject(value[k]) && Array.isArray(value[k].coords_norm)){
+      var next=transformCoordsNorm(value[k].coords_norm, op, params);
+      if (next){ value[k].coords_norm=next; count++; }
+    } else count+=applyBboxOps(value[k],op,params);
+  });
+  return count;
+}
+function currentSyncValue(root){
+  var ir=isPlainObject(root.image_ref)?root.image_ref:{};
+  return {width:ir.width===undefined?null:ir.width, height:ir.height===undefined?null:ir.height,
+          sha256:ir.sha256||null, format:ir.format||null};
+}
+function writeHistory(ext, record, policy){
+  if (policy==="none"){ delete ext.x_image_ops; return; }
+  if (policy==="last"){ ext.x_image_ops=[record]; return; }
+  if (!Array.isArray(ext.x_image_ops)) ext.x_image_ops=[];
+  ext.x_image_ops.push(record);
+}
+
+/* ---- canvas 像素变换：返回新底图 Uint8Array（PNG）---- */
+function loadImageBytes(bytes, mime){
+  return new Promise(function(resolve,reject){
+    var blob=new Blob([bytes],{type:mime||"image/png"});
+    var url=URL.createObjectURL(blob);
+    var img=new Image();
+    img.onload=function(){ resolve({img:img,url:url}); };
+    img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error("底图解码失败（浏览器无法解析该图片格式）")); };
+    img.src=url;
+  });
+}
+function canvasToBytes(canvas){
+  return new Promise(function(resolve){
+    canvas.toBlob(function(blob){
+      var fr=new FileReader();
+      fr.onload=function(){ resolve(new Uint8Array(fr.result)); };
+      fr.readAsArrayBuffer(blob);
+    },"image/png");
+  });
+}
+async function transformPixels(img, op, params){
+  var sw=img.naturalWidth, sh=img.naturalHeight;
+  var cw,ch;
+  if (op==="rescale"){ cw=params.width; ch=params.height; }
+  else if (op==="crop"){ cw=params.width; ch=params.height; }
+  else if (op==="rotate"){ cw=(params.deg===90||params.deg===270)?sh:sw; ch=(params.deg===90||params.deg===270)?sw:sh; }
+  else { cw=sw; ch=sh; }
+  if (!(cw>0&&ch>0&&cw<=8192&&ch<=8192)) throw new Error("输出尺寸非法或超过 8192 上限");
+  var canvas=document.createElement("canvas"); canvas.width=cw; canvas.height=ch;
+  var ctx=canvas.getContext("2d");
+  if (op==="rescale"){ ctx.drawImage(img,0,0,cw,ch); }
+  else if (op==="crop"){
+    var w=params.window;
+    var sx=w[0]*sw, sy=w[1]*sh, swid=(w[2]-w[0])*sw, shgt=(w[3]-w[1])*sh;
+    if(!(swid>0&&shgt>0)) throw new Error("裁剪窗口非法");
+    ctx.drawImage(img,sx,sy,swid,shgt,0,0,cw,ch);
+  } else if (op==="rotate"){
+    ctx.translate(cw/2,ch/2); ctx.rotate(params.deg*Math.PI/180);
+    ctx.drawImage(img,-sw/2,-sh/2);
+  } else if (op==="flip"){
+    if(params.axis==="h"){ ctx.translate(sw,0); ctx.scale(-1,1); }
+    else { ctx.translate(0,sh); ctx.scale(1,-1); }
+    ctx.drawImage(img,0,0);
+  }
+  return await canvasToBytes(canvas);
+}
+
+/* ---- 图操作编排：与 Rust rebase_image_bytes_impl 同流程 ---- */
+async function runImageOp(){
+  if (!currentSifBytes || !currentImageBytes){ showNotice("请先加载一个 .sif 文件"); return; }
+  var policy=$("opHistory").value;
+  var note=$("opNote").value || null;
+  var out=$("opOutput");
+  try {
+    var opParams=collectOpParams();
+    var op=opActive;
+    var semantic=clone(currentSemantic);
+    var oldW=(semantic.image_ref&&semantic.image_ref.width)||0;
+    var oldH=(semantic.image_ref&&semantic.image_ref.height)||0;
+    var oldSha=(semantic.image_ref&&semantic.image_ref.sha256)||"";
+    var newBytes, fmt, w, h, bboxCount=0;
+
+    if (op==="update"){
+      newBytes=currentImageBytes.slice(); // 底图字节零改动
+      var dims=imageDimensionsFromBytes(newBytes);
+      fmt=dims.fmt; w=paramsWidthHint(opParams,dims.w); h=paramsHeightHint(opParams,dims.h);
+      var merged=mergePatch(semantic, opParams.patch);
+      semantic=merged;
+    } else {
+      var loaded=await loadImageBytes(currentImageBytes, detectMime(currentImageBytes));
+      try {
+        newBytes=await transformPixels(loaded.img, op, opParams);
+      } finally { URL.revokeObjectURL(loaded.url); }
+      fmt="png";
+      var nd=imageDimensionsFromBytes(newBytes); w=nd.w; h=nd.h;
+      bboxCount=applyBboxOps(semantic, op, opParams);
+    }
+    var sha=sha256Hex(newBytes);
+
+    // 重算 image_ref（保留 uri/其他字段，仅覆盖客观元数据）
+    if(!isPlainObject(semantic.image_ref)) semantic.image_ref={};
+    semantic.image_ref.width=w; semantic.image_ref.height=h;
+    semantic.image_ref.sha256=sha; semantic.image_ref.format=fmt;
+    var synced=currentSyncValue(semantic);
+
+    var record={
+      op:op, params:opParams,
+      old_width:oldW, old_height:oldH, old_sha256:oldSha,
+      new_width:w, new_height:h, new_sha256:sha,
+      bbox_policy: bboxCount>0 ? "coords_norm_remapped" : "coords_norm_passthrough",
+      bbox_count:bboxCount,
+      synced_image_ref:synced,
+      note:note, generator:"sif_viewer::rebase_image_bytes"
+    };
+    if(!isPlainObject(semantic.extensions)) semantic.extensions={};
+    writeHistory(semantic.extensions, record, policy);
+
+    var encoded=encodeSIF(newBytes, semantic);
+    var check=decodeSIF(encoded); // 自校验：新文件必须可被同一解析器读回
+    currentImageBytes=newBytes;
+    currentSifBytes=encoded;
+    opResultBytes=encoded;
+    currentSemantic=check.semantic;
+    renderAll(check);
+    $("opDownloadBtn").disabled=false;
+    $("opResetBtn").disabled=false;
+    out.className="op-output show";
+    out.innerHTML='<span class="good">✓ 操作成功且回读校验通过</span><br>'+
+      '<span class="key">operation:</span> '+esc(op)+' &nbsp; '+
+      '<span class="key">history:</span> '+esc(policy)+' &nbsp; '+
+      '<span class="key">bbox_count:</span> '+bboxCount+'<br>'+
+      '<span class="key">image_ref:</span> '+w+'×'+h+' '+esc(fmt)+' sha256='+esc(sha.slice(0,16))+'…<br>'+
+      '<span class="key">payload:</span> '+(encoded.length-newBytes.length-TRAILER_OVERHEAD)+' B &nbsp; '+
+      '<span class="key">total:</span> '+encoded.length+' B';
+    setStatus(op+" 操作成功 · "+w+"×"+h+" · sha256 "+sha.slice(0,12)+"…","ok");
+  } catch(err){
+    out.className="op-output show";
+    out.innerHTML='<span class="bad">✗ 操作失败：</span>'+esc(err.message||String(err));
+    setStatus("图操作失败");
+  }
+}
+function paramsWidthHint(p, dv){ return isNum(p.width)&&p.width>0?p.width:dv; }
+function paramsHeightHint(p, dh){ return isNum(p.height)&&p.height>0?p.height:dh; }
+function imageDimensionsFromBytes(b){
+  if(b.length>=24 && b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47) return {w:readU32BE(b,16),h:readU32BE(b,20),fmt:"png"};
+  if(b.length>=4 && b[0]===0xFF&&b[1]===0xD8) return {w:0,h:0,fmt:"jpeg"};
+  return {w:0,h:0,fmt:"unknown"};
+}
+function mergePatch(semantic, patchText){
+  var patch;
+  try{ patch=JSON.parse(patchText); }
+  catch(e){ throw new Error("语义补丁 JSON 解析失败："+e.message); }
+  if(!isPlainObject(patch)) throw new Error("语义补丁顶层必须是 JSON object");
+  var next=clone(semantic);
+  Object.keys(patch).forEach(function(k){
+    if(k==="image_ref"||k==="extensions") return;
+    next[k]=clone(patch[k]);
+  });
+  return next;
+}
+function collectOpParams(){
+  var f=$("opFields");
+  function num(name){ var el=f.querySelector('[data-f="'+name+'"]'); if(!el) return undefined; var v=parseFloat(el.value); return isFinite(v)?v:undefined; }
+  if(opActive==="rescale") return {width:num("width"),height:num("height")};
+  if(opActive==="crop") return {window:[num("x0"),num("y0"),num("x1"),num("y1")],width:num("width"),height:num("height")};
+  if(opActive==="rotate"){ var el=f.querySelector('[data-f="deg"]'); return {deg:parseInt(el.value,10)}; }
+  if(opActive==="flip"){ var el2=f.querySelector('[data-f="axis"]'); return {axis:el2.value}; }
+  if(opActive==="update"){ var el3=f.querySelector('[data-f="patch"]'); return {patch:el3.value}; }
+  return {};
+}
+function renderOpFields(){
+  var defs=OP_FIELDS[opActive]||[];
+  $("opFields").innerHTML=defs.map(function(d){
+    var name=d[0],label=d[1],def=d[2];
+    if(Array.isArray(def)){
+      return '<div><label>'+esc(label)+'</label><select data-f="'+name+'">'+def.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join("")+'</select></div>';
+    }
+    if(name==="patch"){
+      return '<div style="grid-column:1/-1"><label>'+esc(label)+'</label><textarea class="patch-area" data-f="patch">'+esc(def)+'</textarea></div>';
+    }
+    return '<div><label>'+esc(label)+'</label><input type="number" step="any" data-f="'+name+'" value="'+esc(String(def))+'"></div>';
+  }).join("");
+}
+function resetToOriginal(){
+  if(!currentSifBytes) return;
+  handleBytes(currentSifBytes,"原始 .sif（已还原）");
+  opResultBytes=null;
+  $("opDownloadBtn").disabled=true;
+  $("opResetBtn").disabled=true;
+  $("opOutput").className="op-output";
+}
+function downloadOpResult(){
+  if(!opResultBytes){ showNotice("请先应用一次操作"); return; }
+  var blob=new Blob([opResultBytes],{type:"application/octet-stream"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download="edited.sif"; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+
 function init(){
   $("fileInput").addEventListener("change", function(e){ if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]); });
   var dz = $("dropZone");
@@ -963,6 +1304,18 @@ function init(){
   $("askBtn").addEventListener("click", function(){ runQuestion($("fastQuestion").value); });
   $("fastQuestion").addEventListener("keydown", function(e){ if (e.key === "Enter") runQuestion(this.value); });
   $("copyBtn").addEventListener("click", copyRaw);
+  // ---- 图操作面板事件（叠加）----
+  renderOpFields();
+  Array.prototype.forEach.call($("opTabs").querySelectorAll("button"), function(btn){
+    btn.addEventListener("click", function(){
+      opActive=btn.getAttribute("data-op");
+      Array.prototype.forEach.call($("opTabs").querySelectorAll("button"), function(b){ b.classList.toggle("active", b===btn); });
+      renderOpFields();
+    });
+  });
+  $("opApplyBtn").addEventListener("click", runImageOp);
+  $("opDownloadBtn").addEventListener("click", downloadOpResult);
+  $("opResetBtn").addEventListener("click", resetToOriginal);
   var quick = [
     ["describe","描述这张图片"],["objects","有哪些物体"],["ocr","写了什么文字"],
     ["spatial","位置关系"],["provenance","图片来源与模型"],["confidence","置信度如何"],["all","全部字段"]

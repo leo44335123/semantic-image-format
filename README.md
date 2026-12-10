@@ -205,6 +205,10 @@ sif compose --inputs a.sif,b.sif,c.sif --image stitched.png --layout 3x1 --outpu
 
 复现：`cargo run --release --manifest-path rust/sif-core/Cargo.toml --example bench_ops -- "$(date -Iseconds)"`。详见 `data/T40_图操作性能与效率报告.md` 与 `demo/_ops_perf/measure.json`。
 
+### 查看器图操作（浏览器端，T41）
+
+`viewer/sif_viewer.html` 加载 `.sif` 后，可在「SIF 图操作」面板直接做缩放 / 裁剪 / 旋转 / 翻转 / 语义更新：canvas 真实处理底图像素，按 Rust T37/T38 口径重算 `image_ref`（含纯 JS SHA-256）与归一化框，写 `x_image_ops`（last/full/none），导出可下载的新 `.sif`，支持「还原原始」。零外部依赖、零上传；实测 Node 对齐 20/20 + 真实 Edge 浏览器端到端 20/20（5 种操作全部成功）。详见 `data/T41_查看器图操作规范.md`、`tools/test_viewer_ops.js`、`tools/cdp_ops_test.js`。
+
 ### 查看器
 
 直接用浏览器打开 `viewer/sif_viewer_video.html`，点击：
@@ -313,4 +317,5 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T38_历史策略规范.md`：默认 `last` 只留当前画面同步记录、`full`/`none` 切换、体积与同步实测
 - `data/T39_多图合成规范.md`：多张 `.sif` 合成一张、不重叠槽位坐标映射、合并规则与实测
 - `data/T40_图操作性能与效率报告.md`：库层/CLI 双层实测、三种历史策略体积与速度、复现命令
+- `data/T41_查看器图操作规范.md`：浏览器端五种图操作、SHA-256/bbox/历史口径对齐与双层实测
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）

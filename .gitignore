@@ -31,3 +31,7 @@ demo/_mp4_vs_sifv/*.png
 # T40 image-ops benchmark scratch (keep lib.json/lib2.json/cli.json/measure.json as evidence)
 demo/_ops_perf/tmp/
 demo/_ops_perf/*.stderr
+
+# T41 viewer image-ops QA browser profile (machine-specific, large)
+demo/_qa_opedge/profile/
+demo/_qa_opedge_edge.log
