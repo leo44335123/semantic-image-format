@@ -1,0 +1,10 @@
+{
+  "mode": "sampled",
+  "interval_s": 15.0,
+  "sample_count": 13,
+  "total_frames": 5400,
+  "fps": 30.0,
+  "frame_idx_source": "t_s * fps",
+  "sha256_source": "actual_decoded_png_frame",
+  "notice": "帧号=时间×fps；图像SHA256来自真实解码帧；真实看过的帧标 model_vision_recognition，其余按场景轴投影标 scene_axis_projection，未逐帧视觉识别。"
+}

@@ -699,6 +699,299 @@ pub fn inspect_bytes(sif_bytes: &[u8]) -> Result<SifInfo, SifError> {
     })
 }
 
+// ---------------- Video recognition API (trailer only, no frame decoding) ----------------
+
+fn jstr(value: &str) -> Value {
+    Value::String(value.to_string())
+}
+
+fn jclone_or_null(value: Option<&Value>) -> Value {
+    value.cloned().unwrap_or(Value::Null)
+}
+
+fn build_video_recognition(semantic: &Value, video_len: usize, payload_len: usize) -> Value {
+    let x = semantic
+        .get("extensions")
+        .and_then(|e| e.get("x_video_semantics"));
+    let scenes = x
+        .and_then(|v| v.get("scenes"))
+        .and_then(Value::as_array)
+        .map(|a| a.to_vec())
+        .unwrap_or_default();
+    let number = |n: usize| Value::Number(n.to_string());
+    Value::Object(vec![
+        ("api".to_string(), jstr("sif-recognize/1")),
+        ("magic".to_string(), jstr(SifMagic::Video.hex())),
+        (
+            "schema_version".to_string(),
+            jclone_or_null(semantic.get("schema_version")),
+        ),
+        ("caption".to_string(), jclone_or_null(semantic.get("caption"))),
+        ("objects".to_string(), jclone_or_null(semantic.get("objects"))),
+        ("ocr".to_string(), jclone_or_null(semantic.get("ocr"))),
+        ("scenes".to_string(), Value::Array(scenes)),
+        ("provenance".to_string(), jclone_or_null(semantic.get("provenance"))),
+        (
+            "video_ref".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("video_ref"))),
+        ),
+        (
+            "data_status".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("data_status"))),
+        ),
+        (
+            "notice".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("notice"))),
+        ),
+        (
+            "probe_tool".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("probe_tool"))),
+        ),
+        (
+            "probed_at".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("probed_at"))),
+        ),
+        (
+            "time_source".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("time_source"))),
+        ),
+        (
+            "version".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("version"))),
+        ),
+        (
+            "frames".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("frames"))),
+        ),
+        (
+            "frame_sampling".to_string(),
+            jclone_or_null(x.and_then(|v| v.get("frame_sampling"))),
+        ),
+        ("video_bytes".to_string(), number(video_len)),
+        ("payload_bytes".to_string(), number(payload_len)),
+        ("frame_decode".to_string(), jstr("none")),
+        (
+            "usage".to_string(),
+            jstr("trailer_only; no frame extraction or visual inference at read time"),
+        ),
+    ])
+}
+
+/// 直接返回 .sifv 的 AI 语义信息。只读取 trailer，不解码视频、不抽帧、不做视觉推理。
+/// 只接受 SIV magic 且带 x_video_semantics 的 .sifv；旧 .sif 视频与普通图片均拒绝。
+pub fn recognize_video_bytes(sifv_bytes: &[u8]) -> Result<Value, SifError> {
+    let (video, semantic, magic) = decode_any_bytes(sifv_bytes)?;
+    if magic != SifMagic::Video {
+        return Err(SifError::NotSif(format!(
+            "识别接口只接受 .sifv（SIV magic {}），当前 magic 为 {}",
+            SifMagic::Video.hex(),
+            magic.hex()
+        )));
+    }
+    require_video_semantic(&semantic)?;
+    let payload_len = sifv_bytes.len() - video.len() - TRAILER_OVERHEAD;
+    Ok(build_video_recognition(&semantic, video.len(), payload_len))
+}
+
+/// 在 recognize_video_bytes 基础上追加时间点查询：返回 t_s 所属 scene（无匹配为 null）。
+/// scene 信息来自 trailer 内已写好的语义，不做任何逐帧读取。
+pub fn recognize_video_at(sifv_bytes: &[u8], t_s: f64) -> Result<Value, SifError> {
+    if !t_s.is_finite() || t_s < 0.0 {
+        return Err(SifError::Schema("--at 必须是非负有限秒数".to_string()));
+    }
+    let mut result = recognize_video_bytes(sifv_bytes)?;
+    let matched = result
+        .get("scenes")
+        .and_then(Value::as_array)
+        .and_then(|scenes| {
+            scenes
+                .iter()
+                .find(|scene| {
+                    let start = scene
+                        .get("start_s")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(f64::NEG_INFINITY);
+                    let end = scene
+                        .get("end_s")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(f64::INFINITY);
+                    t_s >= start && t_s < end
+                })
+                .cloned()
+        })
+        .unwrap_or(Value::Null);
+    if let Value::Object(entries) = &mut result {
+        entries.push((
+            "query".to_string(),
+            Value::Object(vec![
+                ("t_s".to_string(), Value::Number(t_s.to_string())),
+                ("scene".to_string(), matched),
+            ]),
+        ));
+    }
+    Ok(result)
+}
+
+/// 在语义层挂上逐帧/抽帧索引（叠加字段，不改已有 scenes）。
+/// frame_sampling 描述采样策略；frames 每项至少含 frame_idx / t_s / source，可带 caption / objects / sha256 / scene_id。
+/// 本函数只做结构校验与挂载，不替调用方做视觉识别；AI 信息的真实性由写入方负责。
+pub fn attach_frame_index(
+    semantic: &mut Value,
+    frame_sampling: Value,
+    frames: Value,
+) -> Result<(), SifError> {
+    let items = frames
+        .as_array()
+        .ok_or_else(|| SifError::Schema("frames 必须是数组".to_string()))?;
+    if items.is_empty() {
+        return Err(SifError::Schema("frames 不能为空数组".to_string()));
+    }
+    for (i, item) in items.iter().enumerate() {
+        if item.as_object().is_none() {
+            return Err(SifError::Schema(format!("frames[{i}] 必须是 object")));
+        }
+        if item.get("frame_idx").and_then(Value::as_i64).unwrap_or(-1) < 0 {
+            return Err(SifError::Schema(format!("frames[{i}].frame_idx 必须是非负整数")));
+        }
+        if !item
+            .get("t_s")
+            .and_then(Value::as_f64)
+            .map_or(false, |t| t.is_finite() && t >= 0.0)
+        {
+            return Err(SifError::Schema(format!("frames[{i}].t_s 必须是非负有限数")));
+        }
+        if item.get("source").and_then(Value::as_str).is_none() {
+            return Err(SifError::Schema(format!("frames[{i}].source 必须是非空字符串")));
+        }
+    }
+    if semantic.as_object().is_none() {
+        return Err(SifError::Schema("语义层顶层必须是 object".to_string()));
+    }
+    let extensions = semantic
+        .get("extensions")
+        .cloned()
+        .unwrap_or_else(|| Value::Object(Vec::new()));
+    if extensions.as_object().is_none() {
+        return Err(SifError::Schema("extensions 必须是 object".to_string()));
+    }
+    let mut extensions = extensions;
+    let mut video = extensions
+        .get("x_video_semantics")
+        .cloned()
+        .unwrap_or_else(|| Value::Object(Vec::new()));
+    if video.as_object().is_none() {
+        return Err(SifError::Schema("x_video_semantics 必须是 object".to_string()));
+    }
+    set_object_field(&mut video, "frame_sampling", frame_sampling);
+    set_object_field(&mut video, "frames", frames);
+    set_object_field(&mut extensions, "x_video_semantics", video);
+    set_object_field(semantic, "extensions", extensions);
+    Ok(())
+}
+
+fn set_object_field(target: &mut Value, key: &str, value: Value) {
+    if let Value::Object(entries) = target {
+        if let Some((_, slot)) = entries.iter_mut().find(|(k, _)| k == key) {
+            *slot = value;
+        } else {
+            entries.push((key.to_string(), value));
+        }
+    }
+}
+
+fn frame_similarity(frame: &Value, frame_idx: Option<usize>, t_s: Option<f64>) -> Option<(i64, f64)> {
+    let idx_delta = match frame_idx {
+        Some(want) => {
+            let got = frame.get("frame_idx").and_then(Value::as_i64)?;
+            (got - want as i64).abs()
+        }
+        None => 0,
+    };
+    let time_delta = match t_s {
+        Some(want) => {
+            let got = frame.get("t_s").and_then(Value::as_f64)?;
+            (got - want).abs()
+        }
+        None => 0.0,
+    };
+    Some((idx_delta, time_delta))
+}
+
+/// 按帧号或时间点查询逐帧/抽帧语义。两者都不传时返回错误。
+/// 精确命中返回 exact；否则返回时间/帧号距离最近的记录并标 nearest。
+/// 帧信息来自 trailer 内预写的索引，不做任何抽帧或视觉推理。
+pub fn recognize_video_frame(
+    sifv_bytes: &[u8],
+    frame_idx: Option<usize>,
+    t_s: Option<f64>,
+) -> Result<Value, SifError> {
+    if frame_idx.is_none() && t_s.is_none() {
+        return Err(SifError::Schema("需提供 frame_idx 或 t_s 之一".to_string()));
+    }
+    if let Some(t) = t_s {
+        if !t.is_finite() || t < 0.0 {
+            return Err(SifError::Schema("t_s 必须是非负有限数".to_string()));
+        }
+    }
+    let mut result = recognize_video_bytes(sifv_bytes)?;
+    let frames = result
+        .get("frames")
+        .and_then(Value::as_array)
+        .ok_or_else(|| {
+            SifError::Schema("当前 .sifv 没有逐帧信息（x_video_semantics.frames 缺失）".to_string())
+        })?
+        .to_vec();
+    if frames.is_empty() {
+        return Err(SifError::Schema("当前 .sifv 的 frames 为空".to_string()));
+    }
+
+    let mut best: Option<(usize, (i64, f64))> = None;
+    for (i, frame) in frames.iter().enumerate() {
+        let Some(score) = frame_similarity(frame, frame_idx, t_s) else {
+            continue;
+        };
+        let better = match &best {
+            None => true,
+            Some((_, prev)) => {
+                if frame_idx.is_some() && t_s.is_some() {
+                    score.0 < prev.0 || (score.0 == prev.0 && score.1 < prev.1)
+                } else if frame_idx.is_some() {
+                    score.0 < prev.0
+                } else {
+                    score.1 < prev.1
+                }
+            }
+        };
+        if better {
+            best = Some((i, score));
+        }
+    }
+    let (pos, score) = best.ok_or_else(|| {
+        SifError::Schema("frames 中没有可用于查询的记录（缺 frame_idx / t_s）".to_string())
+    })?;
+    let exact = score.0 == 0 && frame_idx.is_some() && score.1 == 0.0 && t_s.is_some();
+    let exact_by_idx = frame_idx.is_some() && score.0 == 0 && t_s.is_none();
+    let match_kind = if exact || exact_by_idx { "exact" } else { "nearest" };
+    let query = Value::Object(vec![
+        ("frame_idx".to_string(), frame_idx.map(|n| Value::Number(n.to_string())).unwrap_or(Value::Null)),
+        ("t_s".to_string(), t_s.map(|t| Value::Number(t.to_string())).unwrap_or(Value::Null)),
+        ("match".to_string(), jstr(match_kind)),
+        (
+            "index_delta".to_string(),
+            Value::Number(score.0.to_string()),
+        ),
+        (
+            "time_delta_s".to_string(),
+            Value::Number(score.1.to_string()),
+        ),
+        ("frame".to_string(), frames[pos].clone()),
+    ]);
+    if let Value::Object(entries) = &mut result {
+        entries.push(("query".to_string(), query));
+    }
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

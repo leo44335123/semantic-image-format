@@ -1,0 +1,7 @@
+{
+  "cli_recognize_ms_per_op": 82.875,
+  "json_bytes": 4060,
+  "json_tokens_o200k": 1301,
+  "reps": 200,
+  "scenes": 5
+}

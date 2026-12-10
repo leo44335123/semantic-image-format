@@ -1,0 +1,27 @@
+{
+  "file_bytes": 46923561,
+  "payload_bytes": 4087,
+  "fast_parse_us_per_op": 2.085,
+  "cli_info_ms_per_op": 51.791,
+  "payload_tokens_o200k": 1336,
+  "top_level_keys": [
+    "caption",
+    "extensions",
+    "image_ref",
+    "objects",
+    "provenance",
+    "schema_version"
+  ],
+  "video_semantics_keys": [
+    "data_status",
+    "notice",
+    "probe_tool",
+    "probed_at",
+    "scenes",
+    "time_source",
+    "version",
+    "video_ref"
+  ],
+  "scene_count": 5,
+  "caption_len": 3
+}

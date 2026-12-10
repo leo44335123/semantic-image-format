@@ -19,3 +19,11 @@ demo/_selftest_tmp/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Large derived demo artifacts (>1MB; reproducible via ffmpeg commands + SHA256 in reports).
+# Keep the small semantic/measurement JSON files and all reports.
+demo/_screen_sifv/*.sifv
+demo/_screen_sifv/frames/*.png
+demo/_screen_sifv/frame_index/*.sifv
+demo/_screen_sifv/frame_index/frames/*.png
+demo/_mp4_vs_sifv/*.png

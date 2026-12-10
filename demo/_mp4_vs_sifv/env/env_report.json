@@ -1,0 +1,98 @@
+{
+  "platform": {
+    "system": "Windows",
+    "release": "11",
+    "python": "3.13.14",
+    "executable": "C:\\Users\\Administrator\\.workbuddy\\binaries\\python\\versions\\3.13.12\\python.exe"
+  },
+  "nvidia_smi": {
+    "available": true,
+    "gpus": [
+      {
+        "index": "0",
+        "name": "NVIDIA GeForce RTX 3080 Ti",
+        "memory_total_mb": 12288,
+        "memory_used_mb": 2499,
+        "driver": "621.14"
+      }
+    ]
+  },
+  "torch": {
+    "torch_installed": false,
+    "cuda_available": false,
+    "device_count": 0,
+    "torch_version": null,
+    "cuda_version": null,
+    "devices": []
+  },
+  "gpu_ready": true,
+  "backends": {
+    "opencv": {
+      "installed": false,
+      "pip": "opencv-python"
+    },
+    "numpy": {
+      "installed": false,
+      "pip": "numpy"
+    },
+    "pillow": {
+      "installed": true,
+      "pip": "pillow"
+    },
+    "torch": {
+      "installed": false,
+      "pip": "torch"
+    },
+    "torchvision": {
+      "installed": false,
+      "pip": "torchvision"
+    },
+    "onnxruntime": {
+      "installed": false,
+      "pip": "onnxruntime"
+    },
+    "rapidocr_onnxruntime": {
+      "installed": false,
+      "pip": "rapidocr-onnxruntime"
+    },
+    "rapidocr_paddle": {
+      "installed": false,
+      "pip": "rapidocr-paddle"
+    },
+    "paddleocr": {
+      "installed": false,
+      "pip": "paddleocr"
+    },
+    "paddle": {
+      "installed": false,
+      "pip": "paddlepaddle-gpu"
+    },
+    "easyocr": {
+      "installed": false,
+      "pip": "easyocr"
+    },
+    "ultralytics": {
+      "installed": false,
+      "pip": "ultralytics"
+    },
+    "transformers": {
+      "installed": false,
+      "pip": "transformers"
+    },
+    "open_clip": {
+      "installed": false,
+      "pip": "open_clip_torch"
+    },
+    "realesrgan": {
+      "installed": false,
+      "pip": "realesrgan"
+    }
+  },
+  "recommendations": [
+    "安装 opencv-python（抽帧 / 图形识别 / 传统清晰化的基础依赖）",
+    "安装 numpy",
+    "检测到 NVIDIA GPU 但 torch 无 CUDA：安装 GPU 版 torch（见 --install-hint）",
+    "安装 rapidocr-onnxruntime + onnxruntime-gpu，启用 GPU 文字识别",
+    "（可选）安装 ultralytics 以启用 YOLO 目标检测"
+  ]
+}

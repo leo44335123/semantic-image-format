@@ -1,0 +1,9 @@
+{
+  "file_bytes": 406311,
+  "payload_bytes": 2151,
+  "fast_parse_us_per_op": 1.27,
+  "cli_info_ms_per_op": 12.998,
+  "payload_tokens_o200k": 686,
+  "scene_count": 5,
+  "schema": "1.0.0"
+}

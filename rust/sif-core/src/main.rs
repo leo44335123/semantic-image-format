@@ -23,6 +23,7 @@ fn main() {
         "sifv2video" => cmd_decode_video(&args),
         "validate" => cmd_validate(&args),
         "info" => cmd_info(&args),
+        "recognize" => cmd_recognize(&args),
         "bench" => cmd_bench(&args),
         "selftest" => cmd_selftest(),
         other => Err(format!("未知命令：{other}（用 help 查看用法）")),
@@ -41,10 +42,11 @@ fn print_help() {
   sif decode      --sif <输入.sif> [--image-out <文件>] [--semantic-out <文件>]\n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
+  sif recognize   --sifv <输入.sifv> [--at <秒> | --frame <帧号>] [--out <文件.json>]\n\
   sif bench       --sif <输入.sif> [--iterations 1000]\n\
   sif selftest\n\n\
 视频（SIFv，推荐 .sifv）：\n\
-  sif video2sifv  --video <视频> --semantic <语义.json> --output <输出.sifv>\n\
+  sif video2sifv  --video <视频> --semantic <语义.json> --output <输出.sifv> [--frames <帧索引.json> [--frame-sampling <采样说明.json>]]\n\
   sif sifv2video  --sifv <输入.sifv> --output <视频文件>\n\n\
 说明：\n\
   - 图片 magic = 895349460D0A1A0A (.sif)；视频 magic = 895349560D0A1A0A (.sifv)。\n\
@@ -126,15 +128,40 @@ fn cmd_encode_video(args: &[String]) -> Result<(), String> {
     reject_legacy_video_input(&base, "video2sifv 输入")?;
     let semantic_text = fs::read_to_string(&semantic_path)
         .map_err(|e| format!("读取 {semantic_path} 失败：{e}"))?;
-    let semantic = parse(&semantic_text)?;
+    let mut semantic = parse(&semantic_text)?;
+    // 可选：叠加逐帧/抽帧信息（视频转 sifv 接口同时支持帧级语义）。
+    // 不传 --frames 时行为与旧版完全一致，既有调用不受影响。
+    let mut frame_count = 0usize;
+    if let Some(frames_path) = optional_arg(args, "--frames") {
+        let frames_text = fs::read_to_string(&frames_path)
+            .map_err(|e| format!("读取 {frames_path} 失败：{e}"))?;
+        let frames = parse(&frames_text)?;
+        let sampling = match optional_arg(args, "--frame-sampling") {
+            Some(sampling_path) => {
+                let t = fs::read_to_string(&sampling_path)
+                    .map_err(|e| format!("读取 {sampling_path} 失败：{e}"))?;
+                parse(&t)?
+            }
+            None => sif_core::json::Value::Object(vec![
+                ("mode".to_string(), sif_core::json::Value::String("sampled".to_string())),
+                (
+                    "notice".to_string(),
+                    sif_core::json::Value::String("逐帧信息由调用方提供，库不执行视觉识别".to_string()),
+                ),
+            ]),
+        };
+        frame_count = frames.as_array().map_or(0, |a| a.len());
+        sif_core::attach_frame_index(&mut semantic, sampling, frames).map_err(|e| e.to_string())?;
+    }
     let encoded = encode_video_bytes(&base, &semantic).map_err(|e| e.to_string())?;
     write_bytes(&output, &encoded)?;
     println!(
-        "ENCODE VIDEO OK  video={}B payload={}B total={}B magic={} -> {}",
+        "ENCODE VIDEO OK  video={}B payload={}B total={}B magic={} frames={} -> {}",
         base.len(),
         encoded.len() - base.len() - sif_core::TRAILER_OVERHEAD,
         encoded.len(),
         SifMagic::Video.hex(),
+        frame_count,
         output
     );
     Ok(())
@@ -242,6 +269,39 @@ fn cmd_info(args: &[String]) -> Result<(), String> {
     println!("CRC32       : {:08x} / {:08x}（一致）", info.stored_crc, info.computed_crc);
     println!("schema      : {}", info.schema_version);
     println!("caption     : {}", info.caption_short);
+    Ok(())
+}
+
+/// 识别接口：只读 .sifv trailer 直接返回 AI 语义 JSON，不解码视频、不抽帧。
+fn cmd_recognize(args: &[String]) -> Result<(), String> {
+    let path = arg(args, "--sifv").or_else(|_| arg(args, "--input"))?;
+    let bytes = read_bytes(&path)?;
+    reject_legacy_video_input(&bytes, "recognize 输入")?;
+    let value = match optional_arg(args, "--frame") {
+        Some(frame) => {
+            let frame_idx: usize = frame
+                .parse()
+                .map_err(|_| "--frame 必须是非负整数帧号".to_string())?;
+            sif_core::recognize_video_frame(&bytes, Some(frame_idx), None).map_err(|e| e.to_string())?
+        }
+        None => match optional_arg(args, "--at") {
+            Some(at) => {
+                let t_s: f64 = at
+                    .parse()
+                    .map_err(|_| "--at 必须是非负秒数（例如 100 或 100.5）".to_string())?;
+                sif_core::recognize_video_at(&bytes, t_s).map_err(|e| e.to_string())?
+            }
+            None => sif_core::recognize_video_bytes(&bytes).map_err(|e| e.to_string())?,
+        },
+    };
+    let text = dumps(&value);
+    match optional_arg(args, "--out") {
+        Some(out) => {
+            write_bytes(&out, text.as_bytes())?;
+            println!("RECOGNIZE OK  file={}B payload={}B scenes={} -> {}", bytes.len(), text.len(), value.get("scenes").and_then(|s| s.as_array()).map_or(0, |a| a.len()), out);
+        }
+        None => println!("{text}"),
+    }
     Ok(())
 }
 

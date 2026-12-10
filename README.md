@@ -1,7 +1,7 @@
 # Semantic Image Format (SIF / SIFv)
 
 > 自带 AI 语义层的二进制格式：标准图片/视频字节原样保留，尾部叠加可校验的语义 JSON。读取端把语义转成文本注入大模型，无需逐像素识别。
-> 最后更新：`2026-12-10T21:20:47+08:00`（shell `date -Iseconds` 实取）
+> 最后更新：`2026-12-11T00:07:00+08:00`（shell `date -Iseconds` 实取）
 > 仓库：https://github.com/leo44335123/semantic-image-format
 
 ## 一句话
@@ -41,7 +41,9 @@
 | 语义 schema 校验 | `validate_semantic` | schema v1.0.0；必填 `schema_version` / `provenance` / `image_ref` / `caption` |
 | 完整性校验 | `crc32`（slicing-by-8） | CRC32 标准向量 `123456789 = cbf43926` |
 | 视频语义读取 | `describe` / `timeline` / `answer` 的数据来源 | `extensions.x_video_semantics`：时长/分辨率/fps/codec/场景轴；来自 ffmpeg 探测与制作脚本，非逐帧识别 |
-| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `decode` / `validate` / `info` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
+| AI 识别接口 | `recognize_video_bytes` / `recognize_video_at`、`sif recognize` | 只读 `.sifv` trailer 直接返回结构化 AI 语义 JSON；不解码视频、不抽帧、不做视觉推理；`--at` 返回该秒所属 scene |
+| 逐帧/抽帧语义接口 | `attach_frame_index` / `recognize_video_frame`、`video2sifv --frames`、`sif recognize --frame` | 视频转 `.sifv` 时可挂载逐帧/抽帧索引（`frame_sampling` + `frames`），按帧号或时间查询帧级语义；精确/最近邻匹配；库不执行视觉识别 |
+| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
 | 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版展示 `.sifv` magic，并保留旧 `.sif` 视频样本作兼容对照 |
 | 内置自测与集成测试 | `sif selftest`、`cargo test --all-targets` | 覆盖往返一致、magic 区分、类型保护、Python 历史样本兼容 |
 
@@ -101,6 +103,49 @@ cd rust/sif-core
 ```
 
 > 旧 `.sif` 视频命令（`video2sif` / `sif2video` / `sif2sifv`）已按用户要求移除；对外只提供 `.sifv` 视频命令。`demo/sample_video.sif` 仅作测试基线物理保留，无任何 CLI 会把它当视频读取。
+
+### AI 识别接口：直接返回语义，不抽帧
+
+```bash
+cd rust/sif-core
+# 全局 AI 信息（caption / tags / objects / scenes / provenance / video_ref）
+./target/release/sif recognize --sifv ../../demo/_screen_sifv/screen_recording.sifv
+# 追加时间点场景查询
+./target/release/sif recognize --sifv ../../demo/_screen_sifv/screen_recording.sifv --at 100
+# 写入文件而不是 stdout
+./target/release/sif recognize --sifv ../../demo/_screen_sifv/screen_recording.sifv --out /tmp/recognition.json
+```
+
+库函数：
+
+```rust
+use sif_core::{recognize_video_bytes, recognize_video_at};
+let bytes = std::fs::read("video.sifv").unwrap();
+let ai = recognize_video_bytes(&bytes).unwrap();       // Value JSON
+let at = recognize_video_at(&bytes, 100.0).unwrap();   // 多一个 query.scene
+```
+
+- 只接受 SIV magic + `x_video_semantics`；旧 `.sif` 视频、普通 `.sif` 图片一律拒绝。
+- `frame_decode = "none"` 是返回值的一部分，明确告知调用方没有发生抽帧或视觉推理。
+- 本接口返回的是 trailer 里**已写好的语义原文**，不是当场识别；若 trailer 的场景时间标注有误，接口如实返回原文（见 `data/T34_验收报告.md`）。
+
+实测（200 次 CLI 均值）：**82.875 ms/次**（含进程启动、CRC32 与 schema 校验），输出 4,060 B / 1,301 token；纯库调用函数不含进程启动，量级见 `sif bench`。这与“抽帧后让模型看图”不是同一口径。
+
+#### 逐帧 / 抽帧语义
+
+视频转 `.sifv` 时可同时写入逐帧索引，之后按帧号或时间直接查询帧级 AI 信息：
+
+```bash
+# 封装时挂载逐帧信息（--frames 可选；不传则与旧行为完全一致）
+sif video2sifv --video in.mp4 --semantic semantic.json --output out.sifv \
+  --frames frames.json [--frame-sampling frame_sampling.json]
+
+# 查询
+sif recognize --sifv out.sifv --frame 900     # 精确/最近邻帧
+sif recognize --sifv out.sifv --at 30         # 时间点所属场景
+```
+
+帧记录含 `frame_idx` / `t_s` / `source`，可选 `sha256` / `scene_id` / `caption`。精确命中返回 `match=exact`，否则最近邻并给 `index_delta`。库只挂载并校验结构，**不做视觉识别**；`source` 标明信息是 `model_vision_recognition` 还是 `scene_axis_projection`。详见 `data/T36_逐帧语义接口规范.md`。
 
 ### 查看器
 
@@ -200,4 +245,8 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T19_效率对比报告.md`：真实 tokenizer / patch 建模的效率实测（「实践效果」数值来源）
 - `data/T30_SIFv规范.md`、`data/T31_验收报告.md`：本轮 `.sifv` / SIV magic 拆分规范与验收
 - `data/T32_验收报告.md`：删除三个旧 `.sif` 视频命令、封闭全部等价出口的终验
+- `data/T33_验收报告.md`：真实大模型识别 mp4 vs 库读 `.sifv`（科普样片）
+- `data/T34_验收报告.md`：录屏 mp4 直接识别 vs 库读 `.sifv`，并记录场景时间标注瑕疵
+- `data/T35_识别接口规范.md`：`recognize` API / CLI 契约与验收
+- `data/T36_逐帧语义接口规范.md`：逐帧/抽帧语义挂载与按帧查询接口规范与验收
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）

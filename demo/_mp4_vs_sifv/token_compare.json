@@ -1,0 +1,8 @@
+{
+  "vision_transcript_tokens": 328,
+  "vision_transcript_chars": 555,
+  "sifv_full_payload_tokens": 686,
+  "sifv_full_payload_chars": 1754,
+  "vision_patches_1280x720_per_frame": 920,
+  "vision_patches_5frames": 4600
+}
