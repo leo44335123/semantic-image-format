@@ -1,7 +1,7 @@
 # Semantic Image Format (SIF / SIFv)
 
 > 自带 AI 语义层的二进制格式：标准图片/视频字节原样保留，尾部叠加可校验的语义 JSON。读取端把语义转成文本注入大模型，无需逐像素识别。
-> 最后更新：`2026-12-10T19:55:42+08:00`（shell `date -Iseconds` 实取）
+> 最后更新：`2026-12-10T21:20:47+08:00`（shell `date -Iseconds` 实取）
 > 仓库：https://github.com/leo44335123/semantic-image-format
 
 ## 一句话
@@ -12,6 +12,25 @@
 两者 magic 等长 8 字节、**只差一个字节**（`F`→`V`），trailer 布局完全相同；从文件尾读 magic 即可机械区分图片与视频。旧看图/播放软件仍能打开底图；解析器只读尾部文本即可回答“图里有什么”。
 
 > 本仓库现在**只保留 Rust 实现**——Python 源码已按用户要求全部删除（Git 历史与删除前备份可回滚）。HTML 查看器是纯前端单文件，运行时不依赖 Python。
+
+## 设计需求（诉求 → 拍板 → 落地）
+
+> 下表只记录**用户原始诉求**与**最终拍板**，不把中途废弃的方案写成现状；当前实现口径以「核心能力」「验收」「诚实边界」为准。
+
+| # | 用户诉求（原话摘要） | 最终拍板 | 落地状态 |
+|---|---|---|---|
+| R1 | 「图片识别都是一个个像素读取识别的，做一个新的图片格式，里面自带 AI 已经识别的数据。大模型拿到图片不用识别就可以认出图片内容」 | 原始图片/视频字节原样保留，尾部叠加可校验的语义 JSON；读取端把 JSON 转成文本注入模型 | ✅ `.sif`/`.sifv` codec + schema v1.0.0；⚠️ 主流模型**不会自动读 trailer**，须调用方注入文本（见「诚实边界」1） |
+| R2 | 「现有的图片格式是不是都包含元数据？…那就另做一层，不要被压缩会剥掉」 | 独立 trailer 层 + CRC32；不依赖 EXIF/XMP/IPTC（会被平台剥离） | ✅ 固定 16 B 开销 + payload；⚠️ 截图/重编码/上传链路仍可能剥掉尾部，价值场景是原始文件端到端（见「诚实边界」3） |
+| R3 | 「加入 AI 智能编码」「智能编码库，`.sif`↔PNG 转换」 | 作为扩展规范与历史实现留档；Rust-only 收敛后不进入当前核心库 | 📁 见 `data/T5_AI编码扩展规范.md`、`data/T25_智能编码库与格式转换规范.md`；当前 Rust CLI 只保留编码/解码/校验/基准 |
+| R4 | 「效率和性能还不达理想，我理想的是 50 倍甚至 100 倍」 | FastRead / UltraRead 微卡，按意图切片，只注入必要字段 | 📁 见 `data/T10_FastRead协议规范.md`、`data/T21_UltraRead规范.md`；⚠️ 真实 tokenizer 实测最高 **5.80x**（OCR 切片），不宣称 50–100x 普遍成立（见「实践效果」） |
+| R5 | 「做查看 `.sif` 图片工具」「无法选择文件」「显示太小」 | 纯前端单文件查看器，零外链、零网络；支持文件选择与大屏展示 | ✅ 5 个 `viewer/*.html`；`sif_viewer_video.html` CDP 真点 21/21、旧版 17/17 |
+| R6 | 「机械」「 `.sif` 文件结构图」「体积增加多少」 | 机械主题示例 + 结构文档 + 增量实测 | ✅ `demo/sample_mech.sif`、字节布局表、trailer 增量 2,167 B（+0.54%） |
+| R7 | 「 `.sif` 的视频」「就是支持 `.sif` 文件的视频」 | 视频语义放 `extensions.x_video_semantics`；客观元数据由 ffmpeg 探测 | ✅ `data/T28_视频SIF规范.md`；⚠️ demo 场景轴来自制作脚本常量，非逐帧识别（见「诚实边界」2） |
+| R8 | 「用 rust 做库，效率会不会比 py 高」「那就用 rust」 | 零依赖 Rust crate，release/LTO | ✅ `rust/sif-core`；`decode_bytes` 零拷贝；CRC32 slicing-by-8；实测见下表 |
+| R9 | 「上传到 github」「没有提交 readme」 | 仓库公开，README 必须随交付入库 | ✅ `https://github.com/leo44335123/semantic-image-format` |
+| R10 | 「sif 是图片，sifv 是视频」「区分开来更好辨别和扩展」 | 双 magic + 双扩展名；magic 等长 8 B，仅第 5 字节 `F→V` | ✅ magic 位差实证 `cmp -l` 唯一差异 `404148 106 126`；图片解码器拒绝 `.sifv` |
+| R11 | 「保留 Rust 版本就好了」 | 删除全部 Python 源码，只留 Rust + HTML + data + demo | ✅ 73 个 `.py` 全删；5 HTML / 28 data / demo / Rust 保留 |
+| R12 | 「不要 sif2video」 | 删除 `video2sif`/`sif2video`/`sif2sifv` 三命令，封闭全部等价出口 | ✅ 三命令 exit=1「未知命令」；全 CLI 出口穷举零落盘；终验 PASS（`data/T32_验收报告.md`） |
 
 ## 核心能力
 
@@ -91,6 +110,44 @@ cd rust/sif-core
 
 其余查看器：`sif_viewer.html`（基础）、`_panel.html`（面板）、`_hd.html`（高清）、`_mech.html`（机械主题）。
 
+## 实践效果（实测 → 结论）
+
+> 口径声明：以下数字均来自仓库内 `data/T*.md` 验收报告的磁盘/脚本实测，时间戳与 SHA256 用 shell 实取；demo 语义为**示例/虚构**，不接真实大模型 API，故不给出推理延迟、准确率或费用数字。
+
+### 效果总览
+
+| 设计目标 | 实践结果 | 判定 |
+|---|---|---|
+| 免逐像素识别 | trailer JSON 直接转文本注入；图片/视频底图字节零改，旧软件仍可打开 | ✅ 格式层达成；⚠️ 需调用方注入，模型不自动读 trailer |
+| 高效率读取（理想 50–100x） | 真实 tokenizer：全量 835 token → OCR 紧凑切片 144 token（**5.80x**）；六种意图切片压缩 3.03x–5.80x | ⚠️ 大图 + 窄意图 + 紧凑切片下省 token；**未达成 50–100x 普遍结论** |
+| 本地解析速度 | SIF 解析均值 0.0292 ms / 中位 0.0284 ms（repeats=200，sample.sif 3,498 B）；512×512 逐像素遍历均值 10.6964 ms（repeats=5） | ✅ 量级差明显；⚠️ 两者非同口径，均**不是模型推理延迟** |
+| 视觉侧量级参考 | 官方 32px patch 规则建模：64×64=4 patch、512×512=256 patch（乘数前） | ⚠️ billable token 数据不足未取值；与文本 token 不可精确换算 |
+| 体积增量 | 图片样本 3,498 B；视频 trailer 增量 2,167 B（+0.54%） | ✅ 底图字节零重编码，开销恒定结构 + JSON |
+| 图片/视频区分 | magic 仅 1 字节差；双 magic 解码 + 视频语义校验；三旧命令删除、CLI 出口穷举封闭 | ✅ 类型保护与「不要 sif2video」诉求闭环 |
+| 兼容性 | 图片/视频/SIFv 往返 `cmp` 逐字节一致；Python 历史样本兼容 | ✅ 17/17 集成测试 + selftest 8 行 PASS |
+| 查看器可用性 | 浏览器直开、零外链；SIFv CDP 21/21、旧版 17/17 | ✅ 文件选择、magic 显示、场景跳转、真播放均验证 |
+| 抗压缩水印（历史探索） | 520 组 JPEG 网格：322 组 biterr=0，0 组 RS 可纠窗口；42 组块扰动：4 组 RS 纠 1–7 bit 且 caption 完整 | ⚠️ 机制边界已确证；`data/T12_OBS01闭环实验报告.md`；**当前 Rust-only 仓库不含该水印模块** |
+
+### 效率与边界（来自 `data/T19_效率对比报告.md`）
+
+| 切片意图 | 紧凑真 token | 真实压缩比（全量 835 / 紧凑） | 旧字符比（历史快照） |
+|---|---:|---:|---:|
+| describe | 276 | 3.03x | 2.05x |
+| objects | 171 | 4.88x | 2.84x |
+| ocr | **144** | **5.80x** | 3.37x |
+| spatial | 229 | 3.65x | 2.07x |
+| provenance | 153 | 5.46x | 2.51x |
+| confidence | 225 | 3.71x | 1.42x |
+
+五条诚实边界（不美化）：① 512×512 图渲染后 OCR 提示词 337 token，反而多于 256 patch，**优势只在紧凑切片口径成立**；② 64×64 小图仅 4 patch，SIF 切片 144–229 token **未必更省**；③ 视觉 patch 是规则建模、文本是本地 tokenizer，两者**都不是 API 计费账单**；④ 推理延迟/准确率/费用**数据不足**，不接真实 API、demo 语义示例/虚构；⑤ 省 token 条件是**大图 + 窄意图 + 紧凑切片**，全量注入或渲染提示词时优势消失甚至反转。
+
+### 工程效果（来自验收报告）
+
+- `cargo test --all-targets` **17/17 PASS**；`sif selftest` **8 行全 PASS**；release build exit 0。
+- 类型保护：图片解码器拒绝 `.sifv`（exit 1）；`sifv2video` 拒绝纯图片与旧 `.sif` 视频（exit 1、零落盘）；旧三命令全部「未知命令」。
+- 断言零改硬规则：`lib.rs` SHA `03a0ea31…140f4`、`compat.rs` SHA `037e7da4…0b93`、`cmd_selftest` 函数体 SHA `2db530c3…10bd` 均与基线一致。
+- 独立验收两轮返工闭环：T31 修 `sif2video` 假 mp4 P1，T32 三轮封闭全部视频等价出口；详见 `data/T31_验收报告.md`、`data/T32_验收报告.md`。
+
 ## 实测数据
 
 | 项 | 实测值 |
@@ -139,5 +196,8 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `SPEC.md`：SIF v1 格式总规范（图片 magic 与字节布局）
 - `data/T2_语义schema.md`：语义层 schema v1.0.0
 - `data/T28_视频SIF规范.md`：视频 SIF 规范（`.sifv` 拆分的基线，本轮 magic 变更见下）
+- `data/T12_OBS01闭环实验报告.md`：DCT 中频共轭对水印抗 JPEG 机制边界（历史探索，非当前 Rust 交付）
+- `data/T19_效率对比报告.md`：真实 tokenizer / patch 建模的效率实测（「实践效果」数值来源）
 - `data/T30_SIFv规范.md`、`data/T31_验收报告.md`：本轮 `.sifv` / SIV magic 拆分规范与验收
+- `data/T32_验收报告.md`：删除三个旧 `.sif` 视频命令、封闭全部等价出口的终验
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）
