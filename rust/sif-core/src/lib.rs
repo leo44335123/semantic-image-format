@@ -2258,6 +2258,434 @@ pub fn encode_ai_generated_bytes(options: &AiGenerationOptions) -> Result<Vec<u8
     encode_bytes(options.image_bytes, &semantic)
 }
 
+// ---------------- 对象分类部件字典 + 独立软校验（T43 叠加层） ----------------
+// 叠加纪律：只挂 extensions.x_object_parts；validate_semantic / 核心 objects 结构零改；
+// 读取端取不到扩展即软降级，不抛 SchemaError，不用 seed:0 / 空串 / 默认步数冒充未知。
+
+/// 部件字典版本，写入 extensions.x_object_parts._dict_version。
+pub const OBJECT_PARTS_DICT_VERSION: &str = "1.0.0";
+
+/// 有序字典：(规范类别, 必需部件, 可选部件)。类别为英文小写蛇形。
+pub const OBJECT_PART_DICT: &[(
+    &'static str,
+    &'static [&'static str],
+    &'static [&'static str],
+)] = &[
+    ("person", &["head", "body", "hands", "feet"], &["arm", "leg", "neck"]),
+    ("face", &["glasses", "mouth", "ears", "hairstyle"], &["eyes", "nose", "eyebrows"]),
+    ("animal", &["head", "body", "legs", "tail"], &["ears", "eyes"]),
+    ("vehicle", &["body", "wheels"], &["windows", "lights", "doors"]),
+    ("building", &["body", "roof", "entrance"], &["windows", "floors"]),
+    ("plant", &["stem", "leaves"], &["flowers", "roots"]),
+    ("food", &["main_body"], &["packaging", "garnish"]),
+    ("electronic", &["body", "screen_or_interface"], &["buttons", "ports", "cables"]),
+];
+
+/// 类别别名 → 规范类别。查询时大小写不敏感，连字符归一为下划线。
+pub const OBJECT_PART_ALIASES: &[(&'static str, &'static str)] = &[
+    ("human", "person"), ("man", "person"), ("woman", "person"), ("people", "person"),
+    ("human_face", "face"), ("human-face", "face"), ("humanface", "face"),
+    ("cat", "animal"), ("dog", "animal"), ("pet", "animal"), ("bird", "animal"),
+    ("car", "vehicle"), ("automobile", "vehicle"), ("truck", "vehicle"), ("bus", "vehicle"),
+    ("house", "building"), ("home", "building"),
+    ("tree", "plant"), ("flower", "plant"),
+    ("dish", "food"), ("meal", "food"),
+    ("phone", "electronic"), ("computer", "electronic"), ("laptop", "electronic"),
+];
+
+fn normalize_object_category(category: &str) -> String {
+    category.trim().to_ascii_lowercase().replace('-', "_")
+}
+
+fn dict_definition(canonical: &str) -> Option<(&'static [&'static str], &'static [&'static str])> {
+    OBJECT_PART_DICT
+        .iter()
+        .find(|(name, _, _)| *name == canonical)
+        .map(|(_, required, optional)| (*required, *optional))
+}
+
+/// 解析类别为字典规范类别：精确 → 别名 → 前缀（以 `_` 分隔）。未命中返回 None（软降级）。
+pub fn canonical_object_category(category: &str) -> Option<&'static str> {
+    let key = normalize_object_category(category);
+    if key.is_empty() {
+        return None;
+    }
+    if let Some((name, _, _)) = OBJECT_PART_DICT.iter().find(|(name, _, _)| key == *name) {
+        return Some(*name);
+    }
+    for (alias, canonical) in OBJECT_PART_ALIASES {
+        if key == normalize_object_category(alias) && dict_definition(canonical).is_some() {
+            return Some(*canonical);
+        }
+    }
+    let mut keys: Vec<(String, &'static str)> = Vec::new();
+    for (name, _, _) in OBJECT_PART_DICT {
+        keys.push(((*name).to_string(), *name));
+    }
+    for (alias, canonical) in OBJECT_PART_ALIASES {
+        keys.push((normalize_object_category(alias), *canonical));
+    }
+    keys.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    for (candidate, canonical) in keys {
+        if key.starts_with(candidate.as_str())
+            && key.as_bytes().get(candidate.len()) == Some(&b'_')
+            && dict_definition(canonical).is_some()
+        {
+            return Some(canonical);
+        }
+    }
+    None
+}
+
+/// 查询 (必需部件, 可选部件)。未知类别返回 None，不抛错、不臆造必需部位。
+pub fn parts_for_category(category: &str) -> Option<(&'static [&'static str], &'static [&'static str])> {
+    canonical_object_category(category).and_then(dict_definition)
+}
+
+const PART_LABELS: &[(&str, &str)] = &[
+    ("head", "头部"), ("body", "身体"), ("hands", "手"), ("feet", "脚"),
+    ("arm", "手臂"), ("leg", "腿"), ("neck", "脖子"),
+    ("glasses", "眼镜"), ("mouth", "嘴巴"), ("ears", "耳朵"), ("hairstyle", "发型"),
+    ("eyes", "眼睛"), ("nose", "鼻子"), ("eyebrows", "眉毛"),
+    ("legs", "腿"), ("tail", "尾巴"),
+    ("wheels", "车轮"), ("windows", "窗户"), ("lights", "车灯"), ("doors", "车门"),
+    ("roof", "屋顶"), ("entrance", "入口"), ("floors", "楼层"),
+    ("stem", "茎干"), ("leaves", "叶子"), ("flowers", "花朵"), ("roots", "根部"),
+    ("main_body", "主体"), ("packaging", "包装"), ("garnish", "装饰"),
+    ("screen_or_interface", "屏幕或交互界面"), ("buttons", "按钮"), ("ports", "接口"),
+    ("cables", "线缆"),
+];
+
+const CATEGORY_LABELS: &[(&str, &str)] = &[
+    ("person", "人形"), ("face", "脸部"), ("animal", "动物"), ("vehicle", "交通工具"),
+    ("building", "建筑"), ("plant", "植物"), ("food", "食物"), ("electronic", "电子设备"),
+];
+
+fn label_of(key: &str, table: &[(&str, &str)]) -> String {
+    table
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, label)| (*label).to_string())
+        .unwrap_or_else(|| key.to_string())
+}
+
+/// 单类别 AI 标注提示词。未知类别软降级为通用提示，不臆造必需部位。
+pub fn object_parts_prompt(category: &str) -> String {
+    if let Some(canonical) = canonical_object_category(category) {
+        if let Some((required, optional)) = parts_for_category(canonical) {
+            let req: Vec<String> = required.iter().map(|part| label_of(part, PART_LABELS)).collect();
+            let mut out = format!(
+                "识别{}({})时，请分别标注以下必需部位：{}",
+                label_of(canonical, CATEGORY_LABELS),
+                canonical,
+                req.join("、")
+            );
+            if !optional.is_empty() {
+                let opt: Vec<String> = optional.iter().map(|part| label_of(part, PART_LABELS)).collect();
+                out.push_str(&format!("；可选：{}", opt.join("、")));
+            }
+            out.push_str("。缺失部位请显式标 null，不要臆造。");
+            return out;
+        }
+    }
+    format!(
+        "识别{category}时，请按对象结构逐项标注可观察到的部位与部件；本类别无内置字典，不得臆造必需部位，缺失部位请显式标 null，不要臆造。"
+    )
+}
+
+/// 字典全表提示词汇总。
+pub fn all_categories_prompt() -> String {
+    let mut lines = vec![format!(
+        "对象部件标注提示词总表（字典版本 {}）：",
+        OBJECT_PARTS_DICT_VERSION
+    )];
+    for (category, _, _) in OBJECT_PART_DICT {
+        lines.push(format!("- {}", object_parts_prompt(category)));
+    }
+    lines.push("- 未列入字典的类别使用通用提示：不得臆造必需部位，缺失部位显式标 null。".to_string());
+    lines.join("\n")
+}
+
+fn push_unique_string(out: &mut Vec<String>, value: String) {
+    if !value.is_empty() && !out.iter().any(|existing| existing == &value) {
+        out.push(value);
+    }
+}
+
+fn collect_string_array(value: Option<&Value>, out: &mut Vec<String>) {
+    if let Some(Value::Array(items)) = value {
+        for item in items {
+            if let Some(text) = item.as_str() {
+                push_unique_string(out, text.trim().to_string());
+            }
+        }
+    }
+}
+
+/// 扩展里显式标 null / absent / missing / unknown 的部件不算 present。
+fn part_declared_present(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.trim() != "0",
+        Value::String(text) => {
+            let lowered = text.trim().to_ascii_lowercase();
+            !lowered.is_empty()
+                && !matches!(
+                    lowered.as_str(),
+                    "null" | "none" | "absent" | "missing" | "unknown" | "no" | "false" | "0"
+                )
+        }
+        _ => false,
+    }
+}
+
+fn collect_declared_parts(value: Option<&Value>, out: &mut Vec<String>) {
+    if let Some(Value::Object(entries)) = value {
+        for (name, status) in entries {
+            if part_declared_present(status) {
+                push_unique_string(out, name.trim().to_string());
+            }
+        }
+    }
+}
+
+/// 独立软校验：只产出报告 JSON，不改 semantic、不拒绝编码、绝不返回 Err。
+/// 取不到 extensions.x_object_parts 时按核心字段软降级，缺失即报缺失，不抛 SchemaError。
+pub fn check_object_parts(semantic: &Value) -> Value {
+    let declared = semantic.get("extensions").and_then(|e| e.get("x_object_parts"));
+    let mut items: Vec<Value> = Vec::new();
+    let mut gaps = 0usize;
+    let mut unknown = 0usize;
+
+    for group in ["objects", "faces"] {
+        let arr = match semantic.get(group).and_then(Value::as_array) {
+            Some(arr) => arr,
+            None => continue,
+        };
+        for (index, obj) in arr.iter().enumerate() {
+            if obj.as_object().is_none() {
+                continue;
+            }
+            let declared_id = obj
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|id| !id.trim().is_empty());
+            let object_id = declared_id
+                .map(|id| id.to_string())
+                .unwrap_or_else(|| format!("{group}[{index}]"));
+            let (category, category_source) = match (group, obj.get("category").and_then(Value::as_str)) {
+                (_, Some(cat)) if !cat.trim().is_empty() => (Some(cat.trim().to_string()), "declared"),
+                ("faces", _) => (Some("face".to_string()), "faces_group"),
+                _ => (None, "none"),
+            };
+
+            let mut present: Vec<String> = Vec::new();
+            collect_string_array(obj.get("attributes"), &mut present);
+            if let Some(x) = declared {
+                if let Some(entry) = x.get(object_id.as_str()) {
+                    collect_declared_parts(entry.get("parts"), &mut present);
+                }
+            }
+            if let Some(local) = obj.get("extensions").and_then(|e| e.get("x_object_parts")) {
+                collect_declared_parts(local.get("parts"), &mut present);
+            }
+
+            let definition = category.as_deref().and_then(parts_for_category);
+            let (missing_required, optional, status) = match definition {
+                Some((required, optional)) => {
+                    let missing: Vec<Value> = required
+                        .iter()
+                        .filter(|part| !present.iter().any(|p| p.as_str() == **part))
+                        .map(|part| jstr(*part))
+                        .collect();
+                    present.retain(|part| {
+                        required.contains(&part.as_str()) || optional.contains(&part.as_str())
+                    });
+                    let status = if missing.is_empty() { "ok" } else { "needs_attention" };
+                    (
+                        missing,
+                        optional.iter().map(|part| jstr(*part)).collect::<Vec<Value>>(),
+                        status,
+                    )
+                }
+                None => (Vec::new(), Vec::new(), "unknown_category"),
+            };
+            if status == "needs_attention" {
+                gaps += 1;
+            }
+            if status == "unknown_category" {
+                unknown += 1;
+            }
+            items.push(Value::Object(vec![
+                ("object_id".to_string(), jstr(&object_id)),
+                ("id_from".to_string(), jstr(if declared_id.is_some() { "id" } else { "index" })),
+                ("source".to_string(), jstr(group)),
+                (
+                    "category".to_string(),
+                    category.as_deref().map(jstr).unwrap_or(Value::Null),
+                ),
+                ("category_source".to_string(), jstr(category_source)),
+                ("dict_hit".to_string(), Value::Bool(definition.is_some())),
+                ("missing_required".to_string(), Value::Array(missing_required)),
+                (
+                    "present".to_string(),
+                    Value::Array(present.iter().map(|part| jstr(part)).collect()),
+                ),
+                ("optional".to_string(), Value::Array(optional)),
+                ("status".to_string(), jstr(status)),
+            ]));
+        }
+    }
+    let top_status = if gaps > 0 {
+        "needs_attention"
+    } else if unknown > 0 {
+        "unknown_category"
+    } else {
+        "ok"
+    };
+    Value::Object(vec![
+        ("dict_version".to_string(), jstr(OBJECT_PARTS_DICT_VERSION)),
+        ("checked".to_string(), Value::Number(items.len().to_string())),
+        ("objects_with_gaps".to_string(), Value::Number(gaps.to_string())),
+        ("unknown_categories".to_string(), Value::Number(unknown.to_string())),
+        ("status".to_string(), jstr(top_status)),
+        ("items".to_string(), Value::Array(items)),
+    ])
+}
+
+fn ensure_object_entries<'a>(
+    entries: &'a mut Vec<(String, Value)>,
+    key: &str,
+) -> &'a mut Vec<(String, Value)> {
+    let index = match entries.iter().position(|(name, _)| name == key) {
+        Some(index) => index,
+        None => {
+            entries.push((key.to_string(), Value::Object(Vec::new())));
+            entries.len() - 1
+        }
+    };
+    if entries[index].1.as_object().is_none() {
+        entries[index].1 = Value::Object(Vec::new());
+    }
+    match &mut entries[index].1 {
+        Value::Object(object) => object,
+        _ => unreachable!(),
+    }
+}
+
+fn upsert_entry(entries: &mut Vec<(String, Value)>, key: &str, value: Value) {
+    if let Some((_, existing)) = entries.iter_mut().find(|(name, _)| name == key) {
+        *existing = value;
+    } else {
+        entries.push((key.to_string(), value));
+    }
+}
+
+/// 在 extensions.x_object_parts 下按 object_id 写入部件声明；核心 objects/persons/faces 零改。
+/// object_id 必须在 objects[]/faces[] 中真实存在，否则明确报错，不臆造归属。
+pub fn apply_object_parts(
+    semantic: &Value,
+    object_id: &str,
+    parts: &[(String, String)],
+) -> Result<Value, SifError> {
+    if semantic.as_object().is_none() {
+        return Err(SifError::Schema("语义层顶层必须是 JSON object".to_string()));
+    }
+    if object_id.trim().is_empty() {
+        return Err(SifError::Schema("object_id 必须是非空字符串".to_string()));
+    }
+    if parts.is_empty() {
+        return Err(SifError::Schema(
+            "parts 不能为空；缺失部位请显式写 null".to_string(),
+        ));
+    }
+
+    let mut matched: Option<String> = None;
+    'groups: for group in ["objects", "faces"] {
+        if let Some(arr) = semantic.get(group).and_then(Value::as_array) {
+            for obj in arr {
+                if obj.get("id").and_then(Value::as_str) == Some(object_id) {
+                    let category = match (group, obj.get("category").and_then(Value::as_str)) {
+                        (_, Some(cat)) if !cat.trim().is_empty() => cat.trim().to_string(),
+                        ("faces", _) => "face".to_string(),
+                        _ => "unknown".to_string(),
+                    };
+                    matched = Some(category);
+                    break 'groups;
+                }
+            }
+        }
+    }
+    let category = matched.ok_or_else(|| {
+        SifError::Schema(format!(
+            "object_id '{object_id}' 不存在于 objects[]/faces[]，拒绝臆造部件归属"
+        ))
+    })?;
+    let category_written = canonical_object_category(&category)
+        .unwrap_or(&category)
+        .to_string();
+
+    let mut part_entries: Vec<(String, Value)> = Vec::new();
+    for (name, value) in parts {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(SifError::Schema("部件名不能为空".to_string()));
+        }
+        let declared = jstr(value);
+        upsert_entry(&mut part_entries, name, declared);
+    }
+
+    let mut out = semantic.clone();
+    let root = match &mut out {
+        Value::Object(entries) => entries,
+        _ => unreachable!(),
+    };
+    let extensions = ensure_object_entries(root, "extensions");
+    let x_parts = ensure_object_entries(extensions, "x_object_parts");
+    if !x_parts.iter().any(|(name, _)| name == "_dict_version") {
+        x_parts.push((
+            "_dict_version".to_string(),
+            jstr(OBJECT_PARTS_DICT_VERSION),
+        ));
+    }
+    match x_parts.iter_mut().find(|(name, _)| name == object_id) {
+        Some((_, existing)) => {
+            if existing.as_object().is_none() {
+                *existing = Value::Object(Vec::new());
+            }
+            let entry = match existing {
+                Value::Object(object) => object,
+                _ => unreachable!(),
+            };
+            upsert_entry(entry, "category", jstr(&category_written));
+            match entry.iter_mut().find(|(name, _)| name == "parts") {
+                Some((_, existing_parts)) => {
+                    if existing_parts.as_object().is_none() {
+                        *existing_parts = Value::Object(Vec::new());
+                    }
+                    let target = match existing_parts {
+                        Value::Object(object) => object,
+                        _ => unreachable!(),
+                    };
+                    for (name, value) in part_entries {
+                        upsert_entry(target, &name, value);
+                    }
+                }
+                None => entry.push(("parts".to_string(), Value::Object(part_entries))),
+            }
+        }
+        None => x_parts.push((
+            object_id.to_string(),
+            Value::Object(vec![
+                ("category".to_string(), jstr(&category_written)),
+                ("parts".to_string(), Value::Object(part_entries)),
+            ]),
+        )),
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,11 +1,12 @@
 use sif_core::json::{dumps, parse};
 use sif_core::{
+    all_categories_prompt, apply_object_parts, check_object_parts, object_parts_prompt,
     crc32, crop_image_bytes_with_history, decode_any_bytes, decode_bytes, decode_video_bytes,
     encode_ai_generated_bytes, encode_bytes, encode_json, encode_video_bytes,
     flip_image_bytes_with_history, has_video_semantics, image_dimensions, inspect_bytes,
     rescale_image_bytes_with_history, rotate_image_bytes_with_history, sha256_hex,
     update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions, HistoryPolicy,
-    SifMagic, MAGIC, VIDEO_MAGIC,
+    SifMagic, MAGIC, OBJECT_PART_ALIASES, OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION, VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -25,6 +26,7 @@ fn main() {
         "edit" => cmd_edit(&args),
         "compose" => cmd_compose(&args),
         "ai-gen" => cmd_ai_gen(&args),
+        "parts" => cmd_parts(&args),
         "hash" => cmd_hash(&args),
         "video2sifv" => cmd_encode_video(&args),
         "decode" => cmd_decode(&args),
@@ -59,6 +61,10 @@ fn print_help() {
                   --output <输出.sif> [--negative-prompt <文本>] [--seed <整数>] [--sampler <名>]\n\
                   [--steps <整数>] [--cfg-scale <数>] [--data-status real|example] [--source-uri <标识>]\n\
                   [--generation-time <ISO8601>]   缺省时 shell date -Iseconds 实取\n\
+  sif parts list                    列出对象分类部件字典（必需/可选/别名）\n\
+  sif parts check --sif <输入> [--out <报告.json>]   独立软校验：只警告、不拒绝编码\n\
+  sif parts prompt [--category <类别>]   输出部件标注提示词（缺省输出全表）\n\
+  sif parts apply --sif <输入> --object-id <id> --part <部位>=<值> [--part ...] --output <输出.sif>\n\
   sif hash        --input <文件>            \n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
@@ -94,6 +100,25 @@ fn optional_arg(args: &[String], key: &str) -> Option<String> {
         .and_then(|i| args.get(i + 1))
         .cloned()
         .filter(|v| !v.starts_with("--"))
+}
+
+/// 收集可重复出现的参数（如 --part），按出现顺序返回。
+fn arg_values(args: &[String], key: &str) -> Vec<String> {
+    let mut values = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        if args[index] == key {
+            if let Some(value) = args.get(index + 1) {
+                if !value.starts_with("--") {
+                    values.push(value.clone());
+                    index += 2;
+                    continue;
+                }
+            }
+        }
+        index += 1;
+    }
+    values
 }
 
 fn read_bytes(path: &str) -> Result<Vec<u8>, String> {
@@ -672,6 +697,105 @@ fn cmd_bench(args: &[String]) -> Result<(), String> {
     report("json", json_time);
     report("validate", validate_time);
     Ok(())
+}
+
+/// T43：对象分类部件字典 / 独立软校验 / 提示词 / extensions.x_object_parts 写入。
+fn cmd_parts(args: &[String]) -> Result<(), String> {
+    match args.get(1).map(String::as_str).unwrap_or("") {
+        "list" => {
+            println!(
+                "对象部件字典 v{}（{} 类，{} 条别名）",
+                OBJECT_PARTS_DICT_VERSION,
+                OBJECT_PART_DICT.len(),
+                OBJECT_PART_ALIASES.len()
+            );
+            println!(
+                "{:<12} {:<40} {:<32} {}",
+                "类别", "必需部件", "可选部件", "别名"
+            );
+            for (category, required, optional) in OBJECT_PART_DICT {
+                let aliases: Vec<&str> = OBJECT_PART_ALIASES
+                    .iter()
+                    .filter(|(_, target)| *target == *category)
+                    .map(|(alias, _)| *alias)
+                    .collect();
+                println!(
+                    "{:<12} {:<40} {:<32} {}",
+                    category,
+                    required.join(","),
+                    optional.join(","),
+                    aliases.join(",")
+                );
+            }
+            Ok(())
+        }
+        "check" => {
+            let path = arg(args, "--sif")?;
+            let bytes = read_bytes(&path)?;
+            let (_, semantic, magic) = decode_any_bytes(&bytes).map_err(|e| e.to_string())?;
+            let report = check_object_parts(&semantic);
+            let text = format!("{}\n", dumps(&report));
+            match optional_arg(args, "--out") {
+                Some(out) => {
+                    write_bytes(&out, text.as_bytes())?;
+                    println!(
+                        "PARTS CHECK OK  sif={path} magic={} -> {out}  {}",
+                        magic.hex(),
+                        text.trim_end()
+                    );
+                }
+                None => print!("{text}"),
+            }
+            Ok(())
+        }
+        "prompt" => {
+            match optional_arg(args, "--category") {
+                Some(category) => println!("{}", object_parts_prompt(&category)),
+                None => println!("{}", all_categories_prompt()),
+            }
+            Ok(())
+        }
+        "apply" => {
+            let path = arg(args, "--sif")?;
+            let object_id = arg(args, "--object-id")?;
+            let output = arg(args, "--output")?;
+            let raw_parts = arg_values(args, "--part");
+            if raw_parts.is_empty() {
+                return Err("至少需要一组 --part <部位>=<值>；缺失部位请显式写 null".to_string());
+            }
+            let mut parts: Vec<(String, String)> = Vec::new();
+            for raw in raw_parts {
+                let (name, value) = raw.split_once('=').ok_or_else(|| {
+                    format!("--part 必须是 <部位>=<值>：{raw}")
+                })?;
+                let name = name.trim();
+                let value = value.trim();
+                if name.is_empty() {
+                    return Err("--part 部位名不能为空".to_string());
+                }
+                if value.is_empty() {
+                    return Err(format!("--part {name} 的值不能为空；未知/缺失请显式写 null"));
+                }
+                parts.push((name.to_string(), value.to_string()));
+            }
+
+            let sif = read_bytes(&path)?;
+            reject_legacy_video_input(&sif, "parts apply 输入")?;
+            let (image, semantic) = decode_bytes(&sif).map_err(|e| e.to_string())?;
+            let updated = apply_object_parts(&semantic, &object_id, &parts)
+                .map_err(|e| e.to_string())?;
+            let encoded = encode_bytes(image, &updated).map_err(|e| e.to_string())?;
+            write_bytes(&output, &encoded)?;
+            println!(
+                "PARTS APPLY OK  object_id={object_id} parts={} -> {output}",
+                parts.len()
+            );
+            Ok(())
+        }
+        other => Err(format!(
+            "parts 子命令未知：{other}（可用 list / check / prompt / apply）"
+        )),
+    }
 }
 
 fn demo_path(name: &str) -> PathBuf {

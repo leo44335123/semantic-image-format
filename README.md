@@ -1,7 +1,7 @@
 # Semantic Image Format (SIF / SIFv)
 
 > 自带 AI 语义层的二进制格式：标准图片/视频字节原样保留，尾部叠加可校验的语义 JSON。读取端把语义转成文本注入大模型，无需逐像素识别。
-> 最后更新：`2026-12-11T01:20:03+08:00`（shell `date -Iseconds` 实取）
+> 最后更新：`2026-12-11T01:52:39+08:00`（shell `date -Iseconds` 实取）
 > 仓库：https://github.com/leo44335123/semantic-image-format
 
 ## 一句话
@@ -70,8 +70,9 @@ SIF 的设计目的，是把“识别”从**每次读取**前移到**制作时�
 | 历史策略 | `*_with_history` + `HistoryPolicy`、`sif edit --history last\|full\|none` | 默认 `last`：`x_image_ops` 只保留一条与当前底图同步的记录（`synced_image_ref`），体积恒定；`full` 恢复追加、`none` 不写。解决历史线性膨胀（见 T38） |
 | 多图合成 | `compose_image_bytes` / `compose_sifs`、`sif compose` | 多张 `.sif` 合成一张；**不重叠**独立槽位，不做图层覆盖；默认仅合并语义并沿用首图底图，给定已拼贴底图时按 `列x行` 重映射 bbox（见 T39） |
 | AI 生成图封装 | `encode_ai_generated_bytes` + `AiGenerationOptions`、`sif ai-gen` | **模型无关**：把任意大模型生成的图片字节 + 生成意图（prompt/seed/model/sampler/steps/cfg）封装成含 `x_ai_encoding` 的 `.sif`；库不生成图片、不接 API、不枚举厂商；可选字段缺席即真正缺席、不造假值；caption 由 prompt 派生且不臆造识别字段（见 T42） |
+| 对象分类部件细化 | `OBJECT_PART_DICT` / `check_object_parts` / `apply_object_parts`、`sif parts` | **AI 信息分类细化**：8 类部件字典（人形需头/身/手/脚、脸部需眼镜/嘴/耳/发型，类推动物/车/建筑/植物/食物/电子）；独立软校验只警告不拒绝，挂 `extensions.x_object_parts`，核心 `validate_semantic` 零改、旧 SIF 全兼容（见 T43） |
 | 文件哈希 | `sha256_hex`、`sif hash --input` | 手写零依赖 SHA-256，与 `sha256sum` 标准向量一致 |
-| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `compose` / `ai-gen` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
+| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `compose` / `ai-gen` / `parts` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
 | 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版展示 `.sifv` magic，并保留旧 `.sif` 视频样本作兼容对照 |
 | 内置自测与集成测试 | `sif selftest`、`cargo test --all-targets` | 覆盖往返一致、magic 区分、类型保护、Python 历史样本兼容 |
 
@@ -235,6 +236,19 @@ sif ai-gen --image-base64 "$B64" --prompt "示例：一只杯子" \
 
 可选字段（negative_prompt/seed/sampler/steps/cfg_scale）**缺席即真正缺席**，不用 `0`/空串冒充；`image_ref` 的尺寸与 SHA-256 从图片字节实测；caption.short 取自 prompt 并明写「未做视觉识别」，不臆造 objects/ocr。实测：本地图 real payload 1,880 B / CRC32 `945172f6`，base64 example payload 1,889 B；全量 57/57 PASS。详见 `data/T42_AI生成图片封装接口规范.md`。
 
+### 对象分类部件细化（T43）
+
+按用户要求把「AI 信息分类细化」做成可执行字典 + 独立软校验：人形（`person`）必须有 `head/body/hands/feet`，脸部（`face`）必须有 `glasses/mouth/ears/hairstyle`，并类推动物/交通工具/建筑/植物/食物/电子设备共 8 类。24 条别名（human→person、cat→animal、car→vehicle…），解析走「精确→别名→前缀」三级。
+
+```
+sif parts list                                       # 字典全表（8 类 + 24 别名）
+sif parts prompt --category person                    # 「…标注头部、身体、手、脚；可选手臂、腿、脖子。缺失部位请显式标 null，不要臆造。」
+sif parts check   --sif x.sif [--out report.json]     # 软校验报告：missing_required / needs_attention
+sif parts apply   --sif x.sif --object-id p1 --part hands=present --part feet=present --output out.sif
+```
+
+**只警告不拒绝**：`check_object_parts` 是独立函数，永不报错、不改语义，缺部位仅报告 `needs_attention`；`validate_semantic` 与核心 `objects`/`faces` 结构零改，部件一律写进 `extensions.x_object_parts`。旧 `.sif`（无该扩展）走软降级返回 `unknown_category`，不抛 SchemaError。object_id 不存在则拒绝写入（防臆造部件归属）。实测：person 夹具缺 hands/feet 时报告 `objects_with_gaps=2`，apply 后再查 `missing_required=[] / status=ok`；全量 70/70 PASS。详见 `data/T43_对象分类部件字典规范.md`。
+
 ### 图操作性能与效率（T40 实测）
 
 独立基准 `rust/sif-core/examples/bench_ops.rs`（不改任何既有函数/断言）实测，release + 两次独立进程复跑：
@@ -334,7 +348,7 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 | Python 删除 | 73 个 `.py` 全部移除；5 个 HTML / 28 份 data 文档 / demo 数据 / Rust 源码保留 |
 | 删 Python 后回归 | selftest、release 编译、两套 CDP 全绿 |
 
-**最新回归（T42 AI 生成封装叠加后）**：`cargo test --all-targets` **57/57 PASS**（lib 6 + compat 11 + ai_generation 12 + compose 6 + frame_info 5 + history_policy 5 + image_ops 9 + recognize 3 + bin 0），`sif selftest` 8 行全 PASS；三处既有断言哈希（`compat.rs` / `lib.rs` 测试块 / `cmd_selftest()`）与 T38 记录逐字节相等。上表及以下分期历史结果保留不删。
+**最新回归（T43 对象分类部件细化叠加后）**：`cargo test --all-targets` **70/70 PASS**（lib 6 + compat 11 + ai_generation 12 + compose 6 + frame_info 5 + history_policy 5 + image_ops 9 + object_parts 13 + recognize 3 + bin 0），`sif selftest` 8 行全 PASS；三处既有断言哈希（`compat.rs` / `lib.rs` 测试块 / `cmd_selftest()`）与 T38 记录逐字节相等。上表及以下分期历史结果保留不删。
 
 ## 诚实边界
 
@@ -363,4 +377,5 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T40_图操作性能与效率报告.md`：库层/CLI 双层实测、三种历史策略体积与速度、复现命令
 - `data/T41_查看器图操作规范.md`：浏览器端五种图操作、SHA-256/bbox/历史口径对齐与双层实测
 - `data/T42_AI生成图片封装接口规范.md`：任意大模型生成图片→SIF 的模型无关封装、字段口径、CLI 与实测
+- `data/T43_对象分类部件字典规范.md`：8 类对象部件字典 + 24 别名、独立软校验、`extensions.x_object_parts` 写入、CLI 与实测
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）
