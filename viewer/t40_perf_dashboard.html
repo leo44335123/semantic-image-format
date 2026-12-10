@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIF 图操作性能与效率 · T40 实测看板</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121922; --panel2:#0f151d; --line:#233040;
+    --ink:#dbe4ef; --muted:#7f92a8; --dim:#546579;
+    --amber:#f0a500; --cyan:#3dd6c0; --red:#e5484d; --blue:#5b9dff;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;
+       background-image:linear-gradient(rgba(61,214,192,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(61,214,192,.025) 1px,transparent 1px);
+       background-size:32px 32px}
+  .wrap{max-width:1080px;margin:0 auto;padding:34px 22px 70px}
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:26px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:var(--amber);
+       border:1px solid rgba(240,165,0,.35);padding:3px 9px;border-radius:3px;margin-bottom:14px}
+  h1{font-size:30px;margin:0 0 8px;letter-spacing:.5px}
+  h1 em{font-style:normal;color:var(--cyan)}
+  .sub{color:var(--muted);font-size:13px;font-family:var(--mono)}
+  .sub b{color:var(--ink);font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 34px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--amber);border-radius:4px;padding:15px 16px}
+  .kpi .v{font-family:var(--mono);font-size:25px;font-weight:700;color:var(--amber);line-height:1.1}
+  .kpi .v.cy{color:var(--cyan)} .kpi .v.rd{color:var(--red)} .kpi .v.bl{color:var(--blue)}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:7px}
+  section{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:20px 22px;margin-bottom:18px}
+  h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+  h2::before{content:"";width:3px;height:16px;background:var(--cyan);border-radius:1px}
+  .desc{color:var(--muted);font-size:12px;margin:0 0 18px;font-family:var(--mono)}
+  .bar-row{display:grid;grid-template-columns:210px 1fr 84px;align-items:center;gap:12px;margin:9px 0;font-size:12.5px}
+  .bar-row .nm{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+  .track{background:#0a0e13;border:1px solid var(--line);border-radius:3px;height:20px;position:relative;overflow:hidden}
+  .fill{height:100%;border-radius:2px;background:linear-gradient(90deg,rgba(61,214,192,.35),var(--cyan));min-width:2px}
+  .fill.am{background:linear-gradient(90deg,rgba(240,165,0,.35),var(--amber))}
+  .fill.rd{background:linear-gradient(90deg,rgba(229,72,77,.35),var(--red))}
+  .fill.bl{background:linear-gradient(90deg,rgba(91,157,255,.35),var(--blue))}
+  .val{font-family:var(--mono);text-align:right;color:var(--ink)}
+  .val small{color:var(--dim)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+  .note{font-size:11.5px;color:var(--dim);margin-top:14px;font-family:var(--mono);border-left:2px solid var(--line);padding-left:10px}
+  .hl{color:var(--amber)} .hc{color:var(--cyan)} .hr{color:var(--red)}
+  svg{display:block;width:100%;height:auto}
+  .grid-l{stroke:#1d2836;stroke-width:1} .axis-t{fill:var(--dim);font:10px var(--mono)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.5px;font-family:var(--mono)}
+  td{font-family:var(--mono)} td.n{text-align:right;color:var(--ink)}
+  tr:last-child td{border-bottom:none}
+  .ok{color:var(--cyan)} .warn{color:var(--amber)}
+  .verify{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
+  .vcard{background:#0a0e13;border:1px solid var(--line);border-radius:3px;padding:12px 14px;font-size:12px;color:var(--muted)}
+  .vcard b{display:block;font-family:var(--mono);font-size:18px;color:var(--cyan);margin-bottom:4px}
+  footer{margin-top:26px;color:var(--dim);font-size:11.5px;font-family:var(--mono);line-height:1.9;
+         border-top:1px solid var(--line);padding-top:16px}
+  footer code{color:var(--muted);background:#0a0e13;padding:2px 6px;border-radius:3px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}
+    .bar-row{grid-template-columns:120px 1fr 70px}.verify{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="tag">T40 · BENCHMARK REPORT</span>
+  <h1>SIF 图操作 <em>性能与效率</em> 实测看板</h1>
+  <div class="sub">实测时间 <b>2026-12-11T00:43:41+08:00</b> &nbsp;·&nbsp; 工具链 <b>rustc 1.100.1 / release+lto</b> &nbsp;·&nbsp; 两次独立进程复跑一致</div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">25.6<small style="font-size:13px">µs</small></div><div class="l">decode 3,498B .sif（原语最慢）</div></div>
+  <div class="kpi"><div class="v cy">38–67<small style="font-size:13px">µs</small></div><div class="l">五种图操作（history=last）</div></div>
+  <div class="kpi"><div class="v rd">29.3<small style="font-size:13px">×</small></div><div class="l">full 比 last 200 步后体积膨胀</div></div>
+  <div class="kpi"><div class="v bl">&gt;99<small style="font-size:13px">%</small></div><div class="l">CLI 墙钟被进程启动占据</div></div>
+</div>
+
+<section>
+  <h2>一、库层原语耗时</h2>
+  <p class="desc">单次 µs · 纵轴为操作 · 横条按本组最大值归一 · warmup 后重复多次取均值</p>
+  <div class="bar-row"><span class="nm">image_dimensions（仅读头）</span><div class="track"><div class="fill" style="width:0.5%"></div></div><span class="val">0.020 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">sha256_hex（369 B）</span><div class="track"><div class="fill" style="width:4.9%"></div></div><span class="val">1.261 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">encode_bytes（369B+语义）</span><div class="track"><div class="fill" style="width:24.0%"></div></div><span class="val">6.142 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">sha256_hex（2,901 B）</span><div class="track"><div class="fill" style="width:28.5%"></div></div><span class="val">7.301 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">decode_bytes（3,498 B）</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="val">25.601 <small>µs</small></span></div>
+  <div class="note">decode 比 encode 慢 ≈4.2×：反向找 magic + CRC32 + JSON 解析 + schema 校验。image_dimensions 只读文件头不解码像素，比整图哈希快约 63×。</div>
+</section>
+
+<section>
+  <h2>二、图操作耗时（history=last，CLI 默认路径）</h2>
+  <p class="desc">单次 µs · 每组重复 5,000 次 · 图操作 = decode + 几何变换 + image_ref 重算(含 SHA-256) + encode</p>
+  <div class="bar-row"><span class="nm">update caption</span><div class="track"><div class="fill am" style="width:57.9%"></div></div><span class="val">38.660 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">flip h</span><div class="track"><div class="fill am" style="width:68.7%"></div></div><span class="val">45.900 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">rotate 90°</span><div class="track"><div class="fill am" style="width:71.0%"></div></div><span class="val">47.423 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">crop 上半→256</span><div class="track"><div class="fill am" style="width:73.5%"></div></div><span class="val">49.116 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">rescale 64→512</span><div class="track"><div class="fill am" style="width:100%"></div></div><span class="val">66.803 <small>µs</small></span></div>
+  <div class="note">rescale 最慢：底图从 369B 换成 2,901B，SHA-256 从 1.26µs 升到 7.3µs，是其多出 ~20µs 的主因。update 底图零改动、不重算哈希，故最快。</div>
+</section>
+
+<section>
+  <h2>三、历史策略：200 次连续 rescale</h2>
+  <p class="desc">左：200 步后语义 payload 体积 · 右：200 步累计耗时 · 全为独立复跑实测</p>
+  <div class="cols">
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-family:var(--mono)">payload 体积（B）</div>
+      <div class="bar-row" style="grid-template-columns:74px 1fr 88px"><span class="nm">none</span><div class="track"><div class="fill bl" style="width:2.9%"></div></div><span class="val">3,109</span></div>
+      <div class="bar-row" style="grid-template-columns:74px 1fr 88px"><span class="nm">last</span><div class="track"><div class="fill" style="width:3.4%"></div></div><span class="val">3,646</span></div>
+      <div class="bar-row" style="grid-template-columns:74px 1fr 88px"><span class="nm hr">full</span><div class="track"><div class="fill rd" style="width:100%"></div></div><span class="val hr">106,923</span></div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-family:var(--mono)">累计耗时（ms）</div>
+      <div class="bar-row" style="grid-template-columns:74px 1fr 88px"><span class="nm">none</span><div class="track"><div class="fill bl" style="width:6.1%"></div></div><span class="val">9.506</span></div>
+      <div class="bar-row" style="grid-template-columns:74px 1fr 88px"><span class="nm">last</span><div class="track"><div class="fill" style="width:7.4%"></div></div><span class="val">11.521</span></div>
+      <div class="bar-row" style="grid-template-columns:74px 1fr 88px"><span class="nm hr">full</span><div class="track"><div class="fill rd" style="width:100%"></div></div><span class="val hr">155.131</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:6px">payload 随步数增长趋势（log 视觉：full 陡升，last 恒定）</div>
+  <svg viewBox="0 0 680 200" role="img" aria-label="历史策略 payload 随步数增长趋势折线图">
+    <!-- grid -->
+    <line class="grid-l" x1="52" y1="20" x2="660" y2="20"/><text class="axis-t" x="6" y="23">110K</text>
+    <line class="grid-l" x1="52" y1="65" x2="660" y2="65"/><text class="axis-t" x="12" y="68">73K</text>
+    <line class="grid-l" x1="52" y1="110" x2="660" y2="110"/><text class="axis-t" x="12" y="113">37K</text>
+    <line class="grid-l" x1="52" y1="155" x2="660" y2="155"/><text class="axis-t" x="24" y="158">0</text>
+    <!-- x labels -->
+    <text class="axis-t" x="52" y="178" text-anchor="middle">0</text>
+    <text class="axis-t" x="203" y="178" text-anchor="middle">50</text>
+    <text class="axis-t" x="354" y="178" text-anchor="middle">100</text>
+    <text class="axis-t" x="505" y="178" text-anchor="middle">150</text>
+    <text class="axis-t" x="656" y="178" text-anchor="middle">200 步</text>
+    <!-- full: 0@3113→~155, 1@3638, 10@8313, 50@29073, 100@55023, 200@106923 -->
+    <polyline fill="none" stroke="#e5484d" stroke-width="2.4"
+      points="52,155 58,155 75,153 203,116 354,80 505,45 656,22"/>
+    <!-- last: flat ~3640 -->
+    <polyline fill="none" stroke="#3dd6c0" stroke-width="2.4"
+      points="52,155 58,155 75,155 203,155 354,155 505,155 656,155"/>
+    <!-- markers full -->
+    <circle cx="75" cy="153" r="3" fill="#e5484d"/><circle cx="203" cy="116" r="3" fill="#e5484d"/>
+    <circle cx="354" cy="80" r="3" fill="#e5484d"/><circle cx="505" cy="45" r="3" fill="#e5484d"/>
+    <circle cx="656" cy="22" r="3.5" fill="#e5484d"/>
+    <!-- labels -->
+    <text class="axis-t" x="600" y="16" fill="#e5484d">full 106,923 B</text>
+    <text class="axis-t" x="600" y="150" fill="#3dd6c0">last 3,646 B</text>
+  </svg>
+  <div class="note">
+    体积：full 是 last 的 <span class="hr">29.3×</span>，last 恒定（1/10/50/100/200 步均 3,638–3,646B）。
+    速度：full 平均 <span class="hr">775.657 µs/步</span>，是 last（57.604 µs）的 <span class="hl">13.5×</span>——历史越长 JSON 序列化开销越大，O(n²) 退化。
+    印证 T38 把 <span class="hc">last 设为默认</span> 是正确决策。
+  </div>
+</section>
+
+<section>
+  <h2>四、多图合成（非重叠）</h2>
+  <p class="desc">单次 µs · 成本随输入张数线性增长，每多一张 ≈ +78µs（多一次 decode + 语义合并 + bbox 重映射）</p>
+  <div class="bar-row"><span class="nm">合成 2 张 .sif</span><div class="track"><div class="fill bl" style="width:66.0%"></div></div><span class="val">151.915 <small>µs</small></span></div>
+  <div class="bar-row"><span class="nm">合成 3 张 .sif</span><div class="track"><div class="fill bl" style="width:100%"></div></div><span class="val">230.220 <small>µs</small></span></div>
+</section>
+
+<section>
+  <h2>五、CLI 端到端墙钟（含进程启动）</h2>
+  <p class="desc">每命令 40 次均值 ms · 各命令差异极小，进程启动+文件 IO 占 99% 以上</p>
+  <div class="bar-row"><span class="nm">hash</span><div class="track"><div class="fill" style="width:72.7%"></div></div><span class="val">14.587</span></div>
+  <div class="bar-row"><span class="nm">decode</span><div class="track"><div class="fill" style="width:81.6%"></div></div><span class="val">16.374</span></div>
+  <div class="bar-row"><span class="nm">info</span><div class="track"><div class="fill" style="width:82.7%"></div></div><span class="val">16.607</span></div>
+  <div class="bar-row"><span class="nm">edit rescale</span><div class="track"><div class="fill" style="width:83.9%"></div></div><span class="val">16.847</span></div>
+  <div class="bar-row"><span class="nm">edit crop</span><div class="track"><div class="fill" style="width:88.3%"></div></div><span class="val">17.727</span></div>
+  <div class="bar-row"><span class="nm">edit rotate</span><div class="track"><div class="fill" style="width:89.8%"></div></div><span class="val">18.025</span></div>
+  <div class="bar-row"><span class="nm">edit flip</span><div class="track"><div class="fill" style="width:91.5%"></div></div><span class="val">18.378</span></div>
+  <div class="bar-row"><span class="nm">selftest</span><div class="track"><div class="fill" style="width:93.0%"></div></div><span class="val">18.661</span></div>
+  <div class="bar-row"><span class="nm">compose 2</span><div class="track"><div class="fill" style="width:96.6%"></div></div><span class="val">19.389</span></div>
+  <div class="bar-row"><span class="nm">edit update</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="val">20.071</span></div>
+  <div class="note">
+    <span class="hl">hash CLI 14.587 ms vs 库层 sha256 1.261 µs ≈ 11,565×</span>——差距全部来自进程/IO，不是算法。
+    批量编辑应走库 API（每次 ~50–70µs）而非反复启 CLI（每次 ~17ms），两者相差 <span class="hc">250–340×</span>。
+  </div>
+</section>
+
+<section>
+  <h2>六、验收状态</h2>
+  <div class="verify">
+    <div class="vcard"><b>45 / 45</b>cargo test --all-targets 全绿（新增基准为 example，不进测试集）</div>
+    <div class="vcard"><b>8 行 PASS</b>sif selftest 全通过；源码/测试 git diff 为空（零改确认）</div>
+    <div class="vcard"><b>哈希零改</b>compat / lib 测试块 / cmd_selftest 三处与 T38 逐字节相等</div>
+  </div>
+  <div style="margin-top:14px;overflow-x:auto">
+  <table>
+    <tr><th>校验项</th><th>实测 SHA-256</th><th>状态</th></tr>
+    <tr><td>tests/compat.rs</td><td>037e7da4…0b93</td><td class="ok">一致</td></tr>
+    <tr><td>lib.rs 测试块</td><td>a3a4230a…76d927a</td><td class="ok">一致</td></tr>
+    <tr><td>cmd_selftest()</td><td>2db530c3…4c10bd</td><td class="ok">一致</td></tr>
+  </table>
+  </div>
+</section>
+
+<footer>
+  <div><b style="color:var(--muted)">复现命令</b> &nbsp;<code>cargo run --release --manifest-path rust/sif-core/Cargo.toml --example bench_ops -- "$(date -Iseconds)"</code></div>
+  <div><b style="color:var(--muted)">数据源</b> &nbsp;demo/_ops_perf/{lib,lib2,cli,measure}.json &nbsp;·&nbsp; 报告 data/T40_图操作性能与效率报告.md &nbsp;·&nbsp; Git 575aefc</div>
+  <div><b style="color:var(--muted)">边界</b> &nbsp;本机单次进程实测，跨机器仅比量级与比值；CLI 墙钟不代表算法成本；token 数请用 T19/T21 的 o200k_base 口径，勿以字符数估算冒充。</div>
+</footer>
+
+</div>
+</body>
+</html>
