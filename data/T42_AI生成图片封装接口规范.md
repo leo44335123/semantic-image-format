@@ -107,6 +107,6 @@ B64=$(base64 -w0 demo/base.png)
 
 ## 六、Git 与归档
 
-- 提交：（本轮完成后填入 commit hash）
+- 提交：`132bb10 feat: model-agnostic AI-generated image to SIF wrapper (T42)`，已推 GitHub main（本地/远端 `ls-remote` 一致）
 - 仓库：`github.com/leo44335123/semantic-image-format`
 - 云端资料库归档：T42 本文档
