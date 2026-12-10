@@ -1,7 +1,7 @@
 # Semantic Image Format (SIF / SIFv)
 
 > 自带 AI 语义层的二进制格式：标准图片/视频字节原样保留，尾部叠加可校验的语义 JSON。读取端把语义转成文本注入大模型，无需逐像素识别。
-> 最后更新：`2026-12-10T19:36:05+08:00`（shell `date -Iseconds` 实取）
+> 最后更新：`2026-12-10T19:55:42+08:00`（shell `date -Iseconds` 实取）
 > 仓库：https://github.com/leo44335123/semantic-image-format
 
 ## 一句话
@@ -18,12 +18,12 @@
 | 能力 | 入口 | 说明 |
 |---|---|---|
 | SIF 图片编解码 | `rust/sif-core` 的 `encode_bytes` / `decode_bytes` | 零依赖；`decode_bytes` 返回零拷贝借用切片；图片 magic 只认 `SIF` |
-| SIFv 视频编解码 | `encode_video_bytes` / `decode_video_bytes` / `decode_any_bytes` | 视频 magic `SIV`；双 magic 解码；`sif2sifv` 迁移只换 magic、字节零漂移 |
+| SIFv 视频编解码 | `encode_video_bytes` / `decode_video_bytes` / `decode_any_bytes` | 视频 magic `SIV`；双 magic 解码；对外只提供 `.sifv` 视频命令 |
 | 语义 schema 校验 | `validate_semantic` | schema v1.0.0；必填 `schema_version` / `provenance` / `image_ref` / `caption` |
 | 完整性校验 | `crc32`（slicing-by-8） | CRC32 标准向量 `123456789 = cbf43926` |
 | 视频语义读取 | `describe` / `timeline` / `answer` 的数据来源 | `extensions.x_video_semantics`：时长/分辨率/fps/codec/场景轴；来自 ffmpeg 探测与制作脚本，非逐帧识别 |
-| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `decode` / `validate` / `info` / `bench` / `selftest` + 视频四命令 |
-| 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版支持 `.sif` 与 `.sifv` 双 magic |
+| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `decode` / `validate` / `info` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
+| 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版展示 `.sifv` magic，并保留旧 `.sif` 视频样本作兼容对照 |
 | 内置自测与集成测试 | `sif selftest`、`cargo test --all-targets` | 覆盖往返一致、magic 区分、类型保护、Python 历史样本兼容 |
 
 ## 字节布局
@@ -71,27 +71,17 @@ cd rust/sif-core
 ./target/release/sif validate --semantic ../../demo/semantic.json
 ```
 
-### 视频：旧 `.sif` → 新 `.sifv`（推荐）
+### 视频：`.sifv`
 
 ```bash
 cd rust/sif-core
-# 迁移只换 magic：视频字节与语义 JSON 逐字节不变
-./target/release/sif sif2sifv --sif ../../demo/sample_video.sif \
-  --output ../../demo/sample_video.sifv
-./target/release/sif info --sifv ../../demo/sample_video.sifv
-./target/release/sif sifv2video --sifv ../../demo/sample_video.sifv \
-  --output /tmp/back.mp4
-```
-
-从视频 + 语义 JSON 直接生成 `.sifv`，以及旧别名（继续兼容既有 `.sif` 视频）：
-
-```bash
 ./target/release/sif video2sifv --video ../../demo/sif_explainer.mp4 \
   --semantic ../../demo/_qa_rust/video_semantic.json --output /tmp/out.sifv
-./target/release/sif video2sif  --video ../../demo/sif_explainer.mp4 \
-  --semantic ../../demo/_qa_rust/video_semantic.json --output /tmp/out.sif
-./target/release/sif sif2video  --sif ../../demo/sample_video.sif --output /tmp/back.mp4
+./target/release/sif info --sifv /tmp/out.sifv
+./target/release/sif sifv2video --sifv /tmp/out.sifv --output /tmp/back.mp4
 ```
+
+> 旧 `.sif` 视频命令（`video2sif` / `sif2video` / `sif2sifv`）已按用户要求移除；对外只提供 `.sifv` 视频命令。`demo/sample_video.sif` 仅作测试基线物理保留，无任何 CLI 会把它当视频读取。
 
 ### 查看器
 
@@ -132,7 +122,7 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 | SIFv 浏览器 CDP 真点 | 21/21 PASS |
 | 旧视频浏览器 CDP（兼容回归） | 17/17 PASS |
 | 图片/视频/SIFv 往返 | `cmp` 逐字节完全一致 |
-| 类型保护 | 图片解码器拒绝 `.sifv`（exit 1）；视频解码入口共用 `require_video_semantic`，`sif2video` / `sifv2video` 均拒绝纯图片（exit 1、不落盘） |
+| 类型保护 | 图片解码器拒绝 `.sifv`（exit 1）；视频解码入口共用 `require_video_semantic`，`sifv2video` 拒绝纯图片（exit 1、不落盘） |
 | Python 删除 | 73 个 `.py` 全部移除；5 个 HTML / 28 份 data 文档 / demo 数据 / Rust 源码保留 |
 | 删 Python 后回归 | selftest、release 编译、两套 CDP 全绿 |
 
@@ -142,7 +132,7 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 2. demo 的识别/场景字段均为“示例/虚构”或来自制作脚本常量（`source=production_script`），**不是 AI 逐帧识别结果**；客观元数据（时长/分辨率/fps/codec/sha256）来自本机 ffmpeg 探测。
 3. 经截图、重编码或会剥离尾部字节的上传链路后，语义层可能丢失；价值场景是原始文件端到端传递。
 4. trailer 只有 CRC32 完整性校验，可发现意外损坏，但不能证明语义来源可信；本项目未实现 C2PA 签名。
-5. `sif2sifv` 只换 magic、不重编码视频；`decode_bytes`（图片路径）天然拒绝 `.sifv`，需用 `decode_any_bytes` / `sifv2video` 读取视频。
+5. `decode_bytes`（图片路径）天然拒绝 `.sifv`，需用 `decode_any_bytes` / `sifv2video` 读取视频；旧 `.sif` 视频命令已移除，`demo/sample_video.sif` 仅作断言输入保留。
 
 ## 文档索引
 

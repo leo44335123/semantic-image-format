@@ -1,8 +1,8 @@
 use sif_core::json::{dumps, parse};
 use sif_core::{
     crc32, decode_any_bytes, decode_bytes, decode_video_bytes, encode_bytes, encode_json,
-    encode_video_bytes, inspect_bytes, require_video_semantic, validate_semantic, SifMagic, MAGIC,
-    MAGIC_LEN, VIDEO_MAGIC,
+    encode_video_bytes, has_video_semantics, inspect_bytes, validate_semantic, SifMagic, MAGIC,
+    VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -17,11 +17,10 @@ fn main() {
     }
     let command = args[0].as_str();
     let result = match command {
-        "encode" | "video2sif" => cmd_encode(&args),
+        "encode" => cmd_encode(&args),
         "video2sifv" => cmd_encode_video(&args),
-        "decode" | "sif2video" => cmd_decode(&args),
+        "decode" => cmd_decode(&args),
         "sifv2video" => cmd_decode_video(&args),
-        "sif2sifv" => cmd_sif2sifv(&args),
         "validate" => cmd_validate(&args),
         "info" => cmd_info(&args),
         "bench" => cmd_bench(&args),
@@ -46,16 +45,11 @@ fn print_help() {
   sif selftest\n\n\
 视频（SIFv，推荐 .sifv）：\n\
   sif video2sifv  --video <视频> --semantic <语义.json> --output <输出.sifv>\n\
-  sif sifv2video  --sifv <输入.sifv> --output <视频文件>\n\
-  sif sif2sifv    --sif <旧视频.sif> --output <新.sifv>\n\n\
-旧别名（继续可用，兼容既有 .sif 视频）：\n\
-  sif video2sif   --video <视频> --semantic <语义.json> --output <输出.sif>\n\
-  sif sif2video   --sif <输入.sif> --output <视频文件>\n\n\
+  sif sifv2video  --sifv <输入.sifv> --output <视频文件>\n\n\
 说明：\n\
   - 图片 magic = 895349460D0A1A0A (.sif)；视频 magic = 895349560D0A1A0A (.sifv)。\n\
-  - decode / sif2video 只认 SIF，天然拒绝 .sifv；sifv2video 走双 magic 解码。\n\
-  - sif2video 与 sifv2video 共用视频语义校验：缺 x_video_semantics 即拒绝、不落盘。\n\
-  - sif2sifv 只换 magic：视频字节与语义 JSON 逐字节不变。\n\
+  - decode 只认 SIF，天然拒绝 .sifv；库层双 magic，CLI 对外只认 .sifv。\n\
+  - sifv2video 走视频语义校验：缺 x_video_semantics 即拒绝、不落盘。\n\
   - --output 可显式指定任意文件名；推荐图片用 .sif、视频用 .sifv。\n"
     );
 }
@@ -90,13 +84,23 @@ fn write_bytes(path: &str, data: &[u8]) -> Result<(), String> {
     fs::write(path, data).map_err(|e| format!("写入 {path} 失败：{e}"))
 }
 
+/// CLI 层共用护栏：旧 .sif 视频（SIF magic + 视频语义）对所有 CLI 入口一律拒绝。
+/// 库层双 magic 解码能力不受影响；纯图片 .sif、正常 .sifv、非 SIF 文件均不拦。
+fn reject_legacy_video_input(bytes: &[u8], label: &str) -> Result<(), String> {
+    if let Ok((_, semantic, kind)) = decode_any_bytes(bytes) {
+        if kind == SifMagic::Image && has_video_semantics(&semantic) {
+            return Err(format!(
+                "{label} 是旧 .sif 视频（magic {}，含视频语义），旧视频命令已移除；请使用 .sifv 视频（magic {}）",
+                SifMagic::Image.hex(),
+                SifMagic::Video.hex()
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn cmd_encode(args: &[String]) -> Result<(), String> {
-    let input_key = if args[0] == "video2sif" {
-        "--video"
-    } else {
-        "--input"
-    };
-    let input = arg(args, input_key)?;
+    let input = arg(args, "--input")?;
     let semantic_path = arg(args, "--semantic")?;
     let output = arg(args, "--output")?;
     let base = read_bytes(&input)?;
@@ -119,6 +123,7 @@ fn cmd_encode_video(args: &[String]) -> Result<(), String> {
     let semantic_path = arg(args, "--semantic")?;
     let output = arg(args, "--output")?;
     let base = read_bytes(&input)?;
+    reject_legacy_video_input(&base, "video2sifv 输入")?;
     let semantic_text = fs::read_to_string(&semantic_path)
         .map_err(|e| format!("读取 {semantic_path} 失败：{e}"))?;
     let semantic = parse(&semantic_text)?;
@@ -135,53 +140,10 @@ fn cmd_encode_video(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// 旧 .sif 视频 -> 新 .sifv：解出 video+semantic 后用 SIV magic 重编码。
-/// 强校验：除 magic 那一个字节外，输出必须与输入逐字节一致。
-fn cmd_sif2sifv(args: &[String]) -> Result<(), String> {
-    let sif_path = arg(args, "--sif")?;
-    let output = arg(args, "--output")?;
-    let bytes = read_bytes(&sif_path)?;
-    let (video, semantic) = decode_bytes(&bytes).map_err(|e| e.to_string())?;
-    let migrated = encode_video_bytes(video, &semantic).map_err(|e| e.to_string())?;
-    if migrated.len() != bytes.len() {
-        return Err(format!(
-            "迁移长度变化：{} != {}（magic 等长，长度必须不变）",
-            migrated.len(),
-            bytes.len()
-        ));
-    }
-    let (magic_at, found_kind) = sif_core::magic_offset(&bytes)
-        .ok_or_else(|| "输入中未找到 SIF trailer magic".to_string())?;
-    if found_kind != SifMagic::Image || &bytes[magic_at..magic_at + MAGIC_LEN] != MAGIC {
-        return Err(format!(
-            "输入不是 SIF 图片 magic：实际位于偏移 {magic_at} 的 8 字节不是 {}",
-            SifMagic::Image.hex()
-        ));
-    }
-    let mut expected = bytes.clone();
-    for (i, (old, new)) in MAGIC.iter().zip(VIDEO_MAGIC.iter()).enumerate() {
-        if old != new {
-            expected[magic_at + i] = *new;
-        }
-    }
-    if migrated != expected {
-        return Err("迁移后除 magic 外出现字节差异（语义 JSON 未逐字节保留）".to_string());
-    }
-    write_bytes(&output, &migrated)?;
-    println!(
-        "MIGRATE OK  {} -> {}  magic {} -> {}  total={}B（视频字节与语义 JSON 逐字节不变）",
-        sif_path,
-        output,
-        SifMagic::Image.hex(),
-        SifMagic::Video.hex(),
-        migrated.len()
-    );
-    Ok(())
-}
-
 fn cmd_decode(args: &[String]) -> Result<(), String> {
     let sif_path = arg(args, "--sif")?;
     let sif = read_bytes(&sif_path)?;
+    reject_legacy_video_input(&sif, "decode 输入")?;
     let (image, semantic) = match decode_bytes(&sif) {
         Ok(decoded) => decoded,
         Err(err) => {
@@ -197,19 +159,9 @@ fn cmd_decode(args: &[String]) -> Result<(), String> {
             return Err(err.to_string());
         }
     };
-    // sif2video 旧别名与 sifv2video 共用同一视频语义校验，且必须在任何写文件之前。
-    // 纯图片 .sif 在这里被拒绝，旧 .sif 视频（有视频语义）继续放行。
-    if args[0] == "sif2video" {
-        require_video_semantic(&semantic).map_err(|e| e.to_string())?;
-    }
     let image_out = optional_arg(args, "--image-out");
     let semantic_out = optional_arg(args, "--semantic-out");
-    let output_alias = if args[0] == "sif2video" {
-        arg(args, "--output").ok()
-    } else {
-        None
-    };
-    let image_target = image_out.or(output_alias);
+    let image_target = image_out;
 
     if let Some(path) = &image_target {
         write_bytes(path, image)?;
@@ -234,6 +186,15 @@ fn cmd_decode_video(args: &[String]) -> Result<(), String> {
     let sifv_path = arg(args, "--sifv").or_else(|_| arg(args, "--sif"))?;
     let bytes = read_bytes(&sifv_path)?;
     let (video, semantic, magic) = decode_video_bytes(&bytes).map_err(|e| e.to_string())?;
+    // CLI 层 magic gate：对外只认 .sifv（SIV），旧 .sif 视频即便有视频语义也拒绝导出。
+    // 必须前置于 write_bytes，失败时绝对不落盘。库层双 magic 解码能力保持不变。
+    if magic != SifMagic::Video {
+        return Err(format!(
+            "检测到旧 .sif 视频（magic {}），旧视频命令已移除；请使用 .sifv 视频（magic {}）",
+            magic.hex(),
+            SifMagic::Video.hex()
+        ));
+    }
     let output = arg(args, "--output").or_else(|_| arg(args, "--video-out"))?;
     let scene_count = semantic
         .get("extensions")

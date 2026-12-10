@@ -51,6 +51,8 @@
 
 ## 3. 迁移与兼容
 
+> ⚠️ **本节描述的迁移/旧别名命令已于 2026-12-10 按用户要求全部移除，不再可执行。** 以下文字作为当时的设计记录保留不删；当前有效口径见文末 §7 注记与 README。
+
 - `sif sif2sifv --sif <旧视频.sif> --output <新.sifv>`：走 `decode_bytes`→`encode_video_bytes`，**只换 magic**。
   - 强守护：写出前把输入在 magic 偏移处按 `F→V` 替换后与结果全量逐字节比对，任何视频字节/语义 JSON 漂移都报错不落盘。
   - magic 偏移必须用 `magic_offset()`（尾部 rfind 实际位置），**禁止用 `len - TRAILER_OVERHEAD` 推算**——payload 变长（本例 2151 B）时推算会错位。这是本轮真实踩坑。
@@ -80,3 +82,11 @@
 2. 图片解码器拒绝 `.sifv` 是设计选择（类型保护），读取视频须用 `decode_any_bytes` / `sifv2video`。
 3. 视频场景时间轴来自制作脚本常量（`production_script`），不是 AI 逐帧识别；客观元数据来自 ffmpeg 探测。
 4. Python 实现已删除，历史报告中的 Python 命令仅作历史记录，不再可执行；Rust 是当前唯一运行时。
+
+## 7. 追加注记：旧 `.sif` 视频命令移除（2026-12-10T19:55:42+08:00）
+
+> 主理人注记。**上文本节 3 描述的三个命令 `video2sif` / `sif2video` / `sif2sifv` 已按用户本轮拍板移除**，对外只保留 `.sifv` 视频命令（`video2sifv` / `sifv2video`）。本节 3 的迁移命令描述作为历史设计记录保留不删，但不再可执行。
+>
+> `demo/sample_video.sif` 按用户第二项拍板**物理保留，仅作断言输入**（纯测试基线）；无任何 CLI 会把它当视频读取。其 SHA256 `16440f2729b84cd79692bbbdab4beff20b03daa10e8384a506bf347c6c9f5884` 与 `.sifv` 样本均零改动。
+>
+> 库层 `decode_any_bytes` 的双 magic 解码能力保留（断言与类型保护依赖），删除的仅是 CLI 的三个旧命令名。断言文件 `tests/compat.rs` 与 `cmd_selftest` 函数体字节零改动。
