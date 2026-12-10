@@ -2026,6 +2026,238 @@ pub fn compose_sifs(inputs: &[&[u8]]) -> Result<Vec<u8>, SifError> {
     compose_image_bytes(inputs, &ComposeOptions::default())
 }
 
+// ---------------- AI-generated image → SIF (model-agnostic wrapper) ----------------
+
+/// 大模型生成图片封装选项：**模型无关**——库不生成图片、不接任何生图 API。
+/// 调用方把任意来源（本地生成/base64/网络响应落盘）的图片字节与生成意图交给本接口，
+/// 库只负责构造 schema v1.0.0 语义并封装成 `.sif`。
+#[derive(Clone, Debug)]
+pub struct AiGenerationOptions<'a> {
+    /// 已生成的图片字节（PNG/JPEG/GIF/WebP）；必须是图片（解析头失败即拒绝）。
+    pub image_bytes: &'a [u8],
+    /// 正向提示词，必填非空。AI 生成图的内容描述来源，不臆造识别结果。
+    pub prompt: &'a str,
+    /// 反向提示词；None = 不写该字段，禁止用空串冒充。
+    pub negative_prompt: Option<&'a str>,
+    /// 随机种子；None = 不写，禁止用 0 冒充未记录。
+    pub seed: Option<i64>,
+    /// 生成模型名，开放取值（任意大模型），非空；不可用填 "unknown"。
+    pub model_name: &'a str,
+    /// 生成模型版本/权重，开放取值，非空；不可用填 "unknown"。
+    pub model_version: &'a str,
+    /// 采样器名；None = 不写。
+    pub sampler: Option<&'a str>,
+    /// 采样步数；None = 不写（Some 需 > 0）。
+    pub steps: Option<i64>,
+    /// 提示词引导系数；None = 不写（Some 需有限且 >= 0）。
+    pub cfg_scale: Option<f64>,
+    /// 生成完成时间（ISO8601 带时区）；由调用方系统时间实取，库不硬编码、不生成。
+    pub generation_time: &'a str,
+    /// `"real"` = 真实生成记录；`"example"` = 示例/虚构演示（强制带 example_notice）。
+    pub data_status: &'a str,
+    /// 图片在调用方侧的相对来源标识（可选，如文件名/URL 摘要），写入 image_ref.uri。
+    pub source_uri: Option<&'a str>,
+}
+
+fn jnum_i64(n: i64) -> Value {
+    Value::Number(n.to_string())
+}
+
+fn jnum_f64(n: f64) -> Value {
+    // 有限性由调用侧校验；这里用最短十进制表示，避免多余尾零。
+    Value::Number(format!("{n}"))
+}
+
+/// 把已生成图片 + 生成意图封装为 `.sif`（图片 magic）。零依赖、不生成图片、不接 API。
+///
+/// 字段口径逐字对齐 `data/T5_AI编码扩展规范.md`：
+/// `extensions.x_ai_encoding = { version, intent_type, generation_intent, decode_profile,
+/// data_status, example_notice? }`；`generation_intent` 可选字段缺席即真正缺席，不用假值占位。
+/// `caption.short` 取自调用方 prompt（AI 生成内容描述），并置 `data_status` 标注来源，
+/// 不声称做过视觉识别；`objects/ocr` 等识别字段一律不臆造、不写入。
+pub fn encode_ai_generated_bytes(options: &AiGenerationOptions) -> Result<Vec<u8>, SifError> {
+    if options.prompt.trim().is_empty() {
+        return Err(SifError::Schema("prompt 必须是非空字符串".to_string()));
+    }
+    if options.model_name.trim().is_empty() || options.model_version.trim().is_empty() {
+        return Err(SifError::Schema(
+            "model_name / model_version 必须是非空字符串（不可用填 unknown）".to_string(),
+        ));
+    }
+    if !options.generation_time.contains('T') {
+        return Err(SifError::Schema(
+            "generation_time 必须是 ISO8601 带时区字符串（含 T）".to_string(),
+        ));
+    }
+    if options.data_status != "real" && options.data_status != "example" {
+        return Err(SifError::Schema(
+            "data_status 只能是 real 或 example".to_string(),
+        ));
+    }
+    if let Some(n) = options.seed {
+        if n < 0 {
+            return Err(SifError::Schema("seed 必须 >= 0".to_string()));
+        }
+    }
+    if let Some(s) = options.steps {
+        if s <= 0 {
+            return Err(SifError::Schema("steps 必须 > 0".to_string()));
+        }
+    }
+    if let Some(c) = options.cfg_scale {
+        if !c.is_finite() || c < 0.0 {
+            return Err(SifError::Schema("cfg_scale 必须是有限 number 且 >= 0".to_string()));
+        }
+    }
+    if let Some(np) = options.negative_prompt {
+        if np.trim().is_empty() {
+            return Err(SifError::Schema("negative_prompt 非空；无值请传 None".to_string()));
+        }
+    }
+    if let Some(sampler) = options.sampler {
+        if sampler.trim().is_empty() {
+            return Err(SifError::Schema("sampler 非空；无值请传 None".to_string()));
+        }
+    }
+
+    // 客观元数据：从图片字节头实测，绝不伪造。
+    let (width, height, format) = image_dimensions(options.image_bytes)?;
+    let sha = sha256_hex(options.image_bytes);
+
+    let mut gi = vec![
+        ("prompt".to_string(), jstr(options.prompt)),
+    ];
+    if let Some(np) = options.negative_prompt {
+        gi.push(("negative_prompt".to_string(), jstr(np)));
+    }
+    if let Some(seed) = options.seed {
+        gi.push(("seed".to_string(), jnum_i64(seed)));
+    }
+    gi.push((
+        "model".to_string(),
+        Value::Object(vec![
+            ("name".to_string(), jstr(options.model_name)),
+            ("version".to_string(), jstr(options.model_version)),
+        ]),
+    ));
+    if let Some(sampler) = options.sampler {
+        gi.push(("sampler".to_string(), jstr(sampler)));
+    }
+    if let Some(steps) = options.steps {
+        gi.push(("steps".to_string(), jnum_i64(steps)));
+    }
+    if let Some(cfg) = options.cfg_scale {
+        gi.push(("cfg_scale".to_string(), jnum_f64(cfg)));
+    }
+    gi.push(("generation_time".to_string(), jstr(options.generation_time)));
+
+    let x_ai_encoding = Value::Object(vec![
+        ("version".to_string(), jstr("1.0.0")),
+        ("intent_type".to_string(), jstr("generation_intent")),
+        ("generation_intent".to_string(), Value::Object(gi)),
+        (
+            "decode_profile".to_string(),
+            Value::Object(vec![
+                (
+                    "decode_instruction".to_string(),
+                    jstr("读取本图 x_ai_encoding.generation_intent 与 caption.short，拼为一段场景说明；不得调用任何外部 API。"),
+                ),
+                (
+                    "target_model_prompt".to_string(),
+                    jstr("你是图片描述助手。仅依据语义层字段输出连贯说明，不编造字段中不存在的细节。输入：{{caption.short}}；{{generation_intent.prompt}}"),
+                ),
+                (
+                    "output_expectation".to_string(),
+                    Value::Object(vec![
+                        ("description".to_string(), jstr("输出一段 200 字以内的中文场景说明，不添加未标注内容")),
+                        ("format".to_string(), jstr("plain_text")),
+                        ("language".to_string(), jstr("zh-CN")),
+                        ("max_length".to_string(), jnum_i64(200)),
+                    ]),
+                ),
+            ]),
+        ),
+        ("data_status".to_string(), jstr(options.data_status)),
+        (
+            "example_notice".to_string(),
+            if options.data_status == "example" {
+                jstr("示例/虚构：本记录仅演示字段结构，不代表任何真实大模型的生成记录")
+            } else {
+                Value::Null
+            },
+        ),
+    ]);
+
+    let mut ir = vec![
+        ("width".to_string(), jnum_i64(width as i64)),
+        ("height".to_string(), jnum_i64(height as i64)),
+        ("format".to_string(), jstr(&format)),
+        ("sha256".to_string(), jstr(&sha)),
+    ];
+    if let Some(uri) = options.source_uri {
+        ir.push(("uri".to_string(), jstr(uri)));
+    }
+
+    let sync = Value::Object(vec![
+        ("width".to_string(), jnum_i64(width as i64)),
+        ("height".to_string(), jnum_i64(height as i64)),
+        ("sha256".to_string(), jstr(&sha)),
+        ("format".to_string(), jstr(&format)),
+    ]);
+    let history_record = Value::Object(vec![
+        ("op".to_string(), jstr("ai_generate")),
+        (
+            "params".to_string(),
+            Value::Object(vec![
+                ("model_name".to_string(), jstr(options.model_name)),
+                ("model_version".to_string(), jstr(options.model_version)),
+                ("prompt".to_string(), jstr(options.prompt)),
+            ]),
+        ),
+        ("new_width".to_string(), jnum_i64(width as i64)),
+        ("new_height".to_string(), jnum_i64(height as i64)),
+        ("new_sha256".to_string(), jstr(&sha)),
+        ("synced_image_ref".to_string(), sync),
+        ("generator".to_string(), jstr("sif_core::encode_ai_generated_bytes")),
+    ]);
+    let mut ext_entries = vec![("x_ai_encoding".to_string(), x_ai_encoding)];
+    write_history(&mut ext_entries, history_record, HistoryPolicy::Last);
+
+    let semantic = Value::Object(vec![
+        ("schema_version".to_string(), jstr(SCHEMA_VERSION_SUPPORTED)),
+        (
+            "provenance".to_string(),
+            Value::Object(vec![
+                ("pipeline_name".to_string(), jstr("sif-ai-generation")),
+                ("pipeline_version".to_string(), jstr("1.0.0")),
+                ("recognition_time".to_string(), jstr(options.generation_time)),
+                (
+                    "models".to_string(),
+                    Value::Array(vec![Value::Object(vec![
+                        ("name".to_string(), jstr(options.model_name)),
+                        ("version".to_string(), jstr(options.model_version)),
+                        ("task".to_string(), jstr("classification")),
+                        ("confidence_threshold".to_string(), Value::Number("0".to_string())),
+                    ])]),
+                ),
+            ]),
+        ),
+        ("image_ref".to_string(), Value::Object(ir)),
+        (
+            "caption".to_string(),
+            Value::Object(vec![
+                ("short".to_string(), jstr(options.prompt)),
+                ("detailed".to_string(), jstr("由 AI 生成提示词派生的画面描述；本接口未做视觉识别")),
+                ("tags".to_string(), Value::Array(vec![jstr("ai-generated"), jstr(options.data_status)])),
+                ("confidence".to_string(), Value::Number("1".to_string())),
+            ]),
+        ),
+        ("extensions".to_string(), Value::Object(ext_entries)),
+    ]);
+
+    encode_bytes(options.image_bytes, &semantic)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,14 +1,16 @@
 use sif_core::json::{dumps, parse};
 use sif_core::{
     crc32, crop_image_bytes_with_history, decode_any_bytes, decode_bytes, decode_video_bytes,
-    encode_bytes, encode_json, encode_video_bytes, flip_image_bytes_with_history,
-    has_video_semantics, image_dimensions, inspect_bytes, rescale_image_bytes_with_history,
-    rotate_image_bytes_with_history, sha256_hex, update_semantic_bytes_with_history,
-    validate_semantic, HistoryPolicy, SifMagic, MAGIC, VIDEO_MAGIC,
+    encode_ai_generated_bytes, encode_bytes, encode_json, encode_video_bytes,
+    flip_image_bytes_with_history, has_video_semantics, image_dimensions, inspect_bytes,
+    rescale_image_bytes_with_history, rotate_image_bytes_with_history, sha256_hex,
+    update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions, HistoryPolicy,
+    SifMagic, MAGIC, VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
 use std::path::PathBuf;
+use std::process::Command;
 use std::time::Instant;
 
 fn main() {
@@ -22,6 +24,7 @@ fn main() {
         "encode" => cmd_encode(&args),
         "edit" => cmd_edit(&args),
         "compose" => cmd_compose(&args),
+        "ai-gen" => cmd_ai_gen(&args),
         "hash" => cmd_hash(&args),
         "video2sifv" => cmd_encode_video(&args),
         "decode" => cmd_decode(&args),
@@ -51,6 +54,11 @@ fn print_help() {
                         | update (--patch <补丁.json>)   [--note <说明>]\n\
   sif compose     --inputs <a.sif,b.sif,...> --output <合成.sif>
                   [--image <已拼贴底图> --layout <列x行>] [--history last|full|none] [--note <说明>]\n\
+  sif ai-gen      把任意大模型生成的图片 + 生成意图封装成 .sif（库不生成图片、不接 API）\n\
+                  --image <图片> | --image-base64 <base64>  --prompt <提示词> --model <名字> --model-version <版本>\n\
+                  --output <输出.sif> [--negative-prompt <文本>] [--seed <整数>] [--sampler <名>]\n\
+                  [--steps <整数>] [--cfg-scale <数>] [--data-status real|example] [--source-uri <标识>]\n\
+                  [--generation-time <ISO8601>]   缺省时 shell date -Iseconds 实取\n\
   sif hash        --input <文件>            \n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
@@ -292,6 +300,116 @@ fn cmd_compose(args: &[String]) -> Result<(), String> {
             HistoryPolicy::None => "none",
         },
         output
+    );
+    Ok(())
+}
+
+/// 零依赖 base64 解码（标准字母表，允许空白与末尾 = padding）。用于接收大模型 API 常见的 base64 图片返回。
+fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
+    fn val(b: u8) -> Option<u8> {
+        match b {
+            b'A'..=b'Z' => Some(b - b'A'),
+            b'a'..=b'z' => Some(b - b'a' + 26),
+            b'0'..=b'9' => Some(b - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if !bytes.iter().all(|&b| val(b).is_some() || b == b'=') {
+        return Err("base64 含非法字符".to_string());
+    }
+    let body: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'=').collect();
+    if body.len() % 4 == 1 {
+        return Err("base64 长度非法".to_string());
+    }
+    let mut out = Vec::with_capacity(body.len() * 3 / 4);
+    let mut buf = 0u32;
+    let mut bits = 0u32;
+    for b in body {
+        buf = (buf << 6) | val(b).unwrap() as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buf >> bits) as u8);
+            buf &= (1u32 << bits) - 1;
+        }
+    }
+    Ok(out)
+}
+
+/// ISO8601 带时区：优先用调用方显式传入，缺省走 shell `date -Iseconds` 实取。
+fn generation_time_or_now(args: &[String]) -> Result<String, String> {
+    if let Some(t) = optional_arg(args, "--generation-time") {
+        return Ok(t);
+    }
+    let out = Command::new("date")
+        .arg("-Iseconds")
+        .output()
+        .map_err(|e| format!("无法实取系统时间（{e}），请显式传 --generation-time <ISO8601>"))?;
+    if !out.status.success() {
+        return Err("date -Iseconds 执行失败，请显式传 --generation-time <ISO8601>".to_string());
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() {
+        return Err("date -Iseconds 返回空，请显式传 --generation-time <ISO8601>".to_string());
+    }
+    Ok(text)
+}
+
+fn cmd_ai_gen(args: &[String]) -> Result<(), String> {
+    let prompt = arg(args, "--prompt")?;
+    let model_name = arg(args, "--model")?;
+    let model_version = arg(args, "--model-version")?;
+    let output = arg(args, "--output")?;
+    let generation_time = generation_time_or_now(args)?;
+    let data_status = optional_arg(args, "--data-status").unwrap_or_else(|| "real".to_string());
+
+    // 图片二选一：本地文件或 base64（覆盖 API 常见返回形态）；都给时以 --image 优先。
+    let image_bytes = if let Some(path) = optional_arg(args, "--image") {
+        read_bytes(&path)?
+    } else if let Some(b64) = optional_arg(args, "--image-base64") {
+        base64_decode(&b64)?
+    } else {
+        return Err("缺少 --image <图片> 或 --image-base64 <base64>".to_string());
+    };
+
+    let seed = optional_arg(args, "--seed").map(|v| {
+        v.parse::<i64>().map_err(|e| format!("--seed 必须是整数：{e}"))
+    }).transpose()?;
+    let steps = optional_arg(args, "--steps").map(|v| {
+        v.parse::<i64>().map_err(|e| format!("--steps 必须是整数：{e}"))
+    }).transpose()?;
+    let cfg_scale = optional_arg(args, "--cfg-scale").map(|v| {
+        v.parse::<f64>().map_err(|e| format!("--cfg-scale 必须是数字：{e}"))
+    }).transpose()?;
+
+    let negative_prompt = optional_arg(args, "--negative-prompt");
+    let sampler = optional_arg(args, "--sampler");
+    let source_uri = optional_arg(args, "--source-uri");
+    let options = AiGenerationOptions {
+        image_bytes: &image_bytes,
+        prompt: &prompt,
+        negative_prompt: negative_prompt.as_deref(),
+        seed,
+        model_name: &model_name,
+        model_version: &model_version,
+        sampler: sampler.as_deref(),
+        steps,
+        cfg_scale,
+        generation_time: &generation_time,
+        data_status: &data_status,
+        source_uri: source_uri.as_deref(),
+    };
+    let encoded = encode_ai_generated_bytes(&options).map_err(|e| e.to_string())?;
+    write_bytes(&output, &encoded)?;
+    let payload = encoded.len() - image_bytes.len() - sif_core::TRAILER_OVERHEAD;
+    println!(
+        "AI-GEN OK  model={model_name}/{model_version}  data_status={data_status}  image={}B payload={}B total={}B  time={generation_time} -> {output}",
+        image_bytes.len(),
+        payload,
+        encoded.len()
     );
     Ok(())
 }

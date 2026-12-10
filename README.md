@@ -1,7 +1,7 @@
 # Semantic Image Format (SIF / SIFv)
 
 > 自带 AI 语义层的二进制格式：标准图片/视频字节原样保留，尾部叠加可校验的语义 JSON。读取端把语义转成文本注入大模型，无需逐像素识别。
-> 最后更新：`2026-12-11T01:09:54+08:00`（shell `date -Iseconds` 实取）
+> 最后更新：`2026-12-11T01:20:03+08:00`（shell `date -Iseconds` 实取）
 > 仓库：https://github.com/leo44335123/semantic-image-format
 
 ## 一句话
@@ -69,8 +69,9 @@ SIF 的设计目的，是把“识别”从**每次读取**前移到**制作时�
 | 图操作接口 | `rescale_image_bytes` / `crop_image_bytes` / `rotate_image_bytes` / `flip_image_bytes` / `update_semantic_bytes`、`sif edit <op>` | 底图缩放/裁剪/旋转/翻转/语义更新；重算 `image_ref`（尺寸+sha256）、按操作改写归一化框；底图变了须重封装，AI 语义不会自动同步（见 T37） |
 | 历史策略 | `*_with_history` + `HistoryPolicy`、`sif edit --history last\|full\|none` | 默认 `last`：`x_image_ops` 只保留一条与当前底图同步的记录（`synced_image_ref`），体积恒定；`full` 恢复追加、`none` 不写。解决历史线性膨胀（见 T38） |
 | 多图合成 | `compose_image_bytes` / `compose_sifs`、`sif compose` | 多张 `.sif` 合成一张；**不重叠**独立槽位，不做图层覆盖；默认仅合并语义并沿用首图底图，给定已拼贴底图时按 `列x行` 重映射 bbox（见 T39） |
+| AI 生成图封装 | `encode_ai_generated_bytes` + `AiGenerationOptions`、`sif ai-gen` | **模型无关**：把任意大模型生成的图片字节 + 生成意图（prompt/seed/model/sampler/steps/cfg）封装成含 `x_ai_encoding` 的 `.sif`；库不生成图片、不接 API、不枚举厂商；可选字段缺席即真正缺席、不造假值；caption 由 prompt 派生且不臆造识别字段（见 T42） |
 | 文件哈希 | `sha256_hex`、`sif hash --input` | 手写零依赖 SHA-256，与 `sha256sum` 标准向量一致 |
-| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `compose` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
+| CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `compose` / `ai-gen` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
 | 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版展示 `.sifv` magic，并保留旧 `.sif` 视频样本作兼容对照 |
 | 内置自测与集成测试 | `sif selftest`、`cargo test --all-targets` | 覆盖往返一致、magic 区分、类型保护、Python 历史样本兼容 |
 
@@ -214,6 +215,26 @@ sif compose --inputs a.sif,b.sif,c.sif --image stitched.png --layout 3x1 --outpu
 
 合并 `caption/objects/ocr/persons/faces/visual_style/extensions`，重算 `image_ref`，写 `x_compose` 来源清单与一条 `x_image_ops`（沿用 T38 `last`）。库**不解码/拼贴像素**；`--layout` 必须与 `--image` 同给，输入数不得超过槽位数。实测：两图语义合并 7,346 B；三图 3×1 拼接 12,249 B、`bbox_count=16`；旧 `.sif` 视频输入 exit=1 且不落盘。详见 `data/T39_多图合成规范.md` 与 `demo/_compose/measure.json`。
 
+### AI 生成图片 → SIF（模型无关封装，T42）
+
+任意大模型（Flux / SDXL / 豆包 / gpt-image 等）生成的图片都能封装成 `.sif`——库**不生成图片、不接任何生图 API、不枚举厂商**，只把「已生成图片字节 + 生成意图」写进 `extensions.x_ai_encoding`（对齐 T5 字段口径）。生成时间缺省用 shell `date -Iseconds` 实取。
+
+```bash
+# 本地已生成图片：完整生成意图
+sif ai-gen --image gen.png --prompt "机械齿轮徽章，铜色" \
+  --model "Flux.1-dev" --model-version "fp8" --seed 42 --steps 20 \
+  --cfg-scale 3.5 --sampler "euler" --data-status real \
+  --source-uri "gen.png" --output gen.sif
+
+# 大模型 API 常返回 base64：直接吃 base64；示例记录强制带 example_notice
+B64=$(base64 -w0 gen.png)
+sif ai-gen --image-base64 "$B64" --prompt "示例：一只杯子" \
+  --model "AnyVendorGen" --model-version "2.0" --data-status example \
+  --output example.sif
+```
+
+可选字段（negative_prompt/seed/sampler/steps/cfg_scale）**缺席即真正缺席**，不用 `0`/空串冒充；`image_ref` 的尺寸与 SHA-256 从图片字节实测；caption.short 取自 prompt 并明写「未做视觉识别」，不臆造 objects/ocr。实测：本地图 real payload 1,880 B / CRC32 `945172f6`，base64 example payload 1,889 B；全量 57/57 PASS。详见 `data/T42_AI生成图片封装接口规范.md`。
+
 ### 图操作性能与效率（T40 实测）
 
 独立基准 `rust/sif-core/examples/bench_ops.rs`（不改任何既有函数/断言）实测，release + 两次独立进程复跑：
@@ -313,7 +334,7 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 | Python 删除 | 73 个 `.py` 全部移除；5 个 HTML / 28 份 data 文档 / demo 数据 / Rust 源码保留 |
 | 删 Python 后回归 | selftest、release 编译、两套 CDP 全绿 |
 
-**最新回归（T39 多图合成叠加后）**：`cargo test --all-targets` **45/45 PASS**（lib 6 + compat 11 + compose 6 + frame_info 5 + history_policy 5 + image_ops 9 + recognize 3 + bin 0），`sif selftest` 8 行全 PASS；三处既有断言哈希（`compat.rs` / `lib.rs` 测试块 / `cmd_selftest()`）与 T38 记录逐字节相等。上表为分期历史结果，保留不删。
+**最新回归（T42 AI 生成封装叠加后）**：`cargo test --all-targets` **57/57 PASS**（lib 6 + compat 11 + ai_generation 12 + compose 6 + frame_info 5 + history_policy 5 + image_ops 9 + recognize 3 + bin 0），`sif selftest` 8 行全 PASS；三处既有断言哈希（`compat.rs` / `lib.rs` 测试块 / `cmd_selftest()`）与 T38 记录逐字节相等。上表及以下分期历史结果保留不删。
 
 ## 诚实边界
 
@@ -341,4 +362,5 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T39_多图合成规范.md`：多张 `.sif` 合成一张、不重叠槽位坐标映射、合并规则与实测
 - `data/T40_图操作性能与效率报告.md`：库层/CLI 双层实测、三种历史策略体积与速度、复现命令
 - `data/T41_查看器图操作规范.md`：浏览器端五种图操作、SHA-256/bbox/历史口径对齐与双层实测
+- `data/T42_AI生成图片封装接口规范.md`：任意大模型生成图片→SIF 的模型无关封装、字段口径、CLI 与实测
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）
