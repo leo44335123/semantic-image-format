@@ -215,7 +215,7 @@ fn absent_x_object_parts_soft_degrades_without_error() {
 
 #[test]
 fn dictionary_full_table_is_nonempty_and_consistent() {
-    assert_eq!(OBJECT_PART_DICT.len(), 8);
+    assert_eq!(OBJECT_PART_DICT.len(), 9);
     for (category, required, optional) in OBJECT_PART_DICT {
         assert!(!category.is_empty());
         assert_eq!(*category, category.to_ascii_lowercase().as_str());
@@ -312,4 +312,79 @@ fn malformed_object_entries_are_skipped_without_panic() {
         strings(item.get("missing_required")),
         vec!["head", "body", "hands", "feet"]
     );
+}
+
+// ---- 背景/场景类别（增量：字典 8 类 → 9 类，纯追加，核心零改） ----
+
+#[test]
+fn background_required_parts_all_hit() {
+    let semantic = base_semantic(
+        r#""objects":[{"id":"bg1","category":"background","confidence":0.9,"bbox_2d":{"coords_norm":[0,0,1,1],"format":"xyxy"},"attributes":["scene_type","background_elements","lighting","color_tone","indoor"]}]"#,
+    );
+    assert!(validate_semantic(&semantic).is_empty());
+    let report = check_object_parts(&semantic);
+    assert_eq!(str_field(&report, "status"), "ok");
+    assert_eq!(report.get("checked").unwrap().as_i64(), Some(1));
+    let item = &report_items(&report)[0];
+    assert_eq!(str_field(item, "object_id"), "bg1");
+    assert_eq!(str_field(item, "category"), "background");
+    assert_eq!(item.get("dict_hit"), Some(&Value::Bool(true)));
+    assert!(strings(item.get("missing_required")).is_empty());
+    for part in ["scene_type", "background_elements", "lighting", "color_tone"] {
+        assert!(strings(item.get("present")).contains(&part), "缺命中部件 {part}");
+    }
+    assert_eq!(strings(item.get("optional")), vec!["weather", "time_of_day", "depth"]);
+}
+
+#[test]
+fn background_aliases_and_prompt() {
+    for alias in ["scene", "scenery", "environment", "backdrop", "setting", "background_scene"] {
+        assert_eq!(
+            parts_for_category(alias),
+            parts_for_category("background"),
+            "别名 {alias} 未归一到 background"
+        );
+        assert_eq!(canonical_object_category(alias), Some("background"));
+    }
+    assert_eq!(canonical_object_category("SCENE"), Some("background"));
+    let prompt = object_parts_prompt("scene");
+    for label in [
+        "背景场景(background)", "场景类型", "背景元素", "光照", "色调氛围",
+        "天气", "时段", "空间层次", "缺失部位请显式标 null，不要臆造",
+    ] {
+        assert!(prompt.contains(label), "background 提示词缺 {label}：{prompt}");
+    }
+    assert_eq!(prompt, object_parts_prompt("background"));
+}
+
+#[test]
+fn background_apply_check_roundtrip() {
+    let semantic = base_semantic(
+        r#""objects":[{"id":"bg2","category":"scenery","confidence":0.85,"bbox_2d":{"coords_norm":[0,0,1,1],"format":"xyxy"}}]"#,
+    );
+    let parts = vec![
+        ("scene_type".to_string(), "outdoor".to_string()),
+        ("background_elements".to_string(), "sky,ground".to_string()),
+        ("lighting".to_string(), "null".to_string()),
+        ("color_tone".to_string(), "warm".to_string()),
+    ];
+    let updated = apply_object_parts(&semantic, "bg2", &parts).unwrap();
+    assert!(validate_semantic(&updated).is_empty());
+    let x = updated.get("extensions").unwrap().get("x_object_parts").unwrap();
+    let entry = x.get("bg2").unwrap();
+    assert_eq!(
+        entry.get("category").unwrap().as_str(),
+        Some("background"),
+        "别名 scenery 应归一写入 background"
+    );
+    let report = check_object_parts(&updated);
+    let item = &report_items(&report)[0];
+    assert_eq!(str_field(item, "status"), "needs_attention");
+    assert_eq!(strings(item.get("missing_required")), vec!["lighting"]);
+    let present = strings(item.get("present"));
+    for part in ["scene_type", "background_elements", "color_tone"] {
+        assert!(present.contains(&part), "扩展声明的 {part} 未被软校验读到");
+    }
+    assert!(!present.contains(&"lighting"), "显式 null 不得冒充 present");
+    assert!(semantic.get("extensions").is_none(), "叠加不覆盖：输入零改");
 }

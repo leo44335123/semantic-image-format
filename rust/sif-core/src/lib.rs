@@ -2279,6 +2279,11 @@ pub const OBJECT_PART_DICT: &[(
     ("plant", &["stem", "leaves"], &["flowers", "roots"]),
     ("food", &["main_body"], &["packaging", "garnish"]),
     ("electronic", &["body", "screen_or_interface"], &["buttons", "ports", "cables"]),
+    (
+        "background",
+        &["scene_type", "background_elements", "lighting", "color_tone"],
+        &["weather", "time_of_day", "depth"],
+    ),
 ];
 
 /// 类别别名 → 规范类别。查询时大小写不敏感，连字符归一为下划线。
@@ -2291,6 +2296,8 @@ pub const OBJECT_PART_ALIASES: &[(&'static str, &'static str)] = &[
     ("tree", "plant"), ("flower", "plant"),
     ("dish", "food"), ("meal", "food"),
     ("phone", "electronic"), ("computer", "electronic"), ("laptop", "electronic"),
+    ("scene", "background"), ("scenery", "background"), ("environment", "background"),
+    ("backdrop", "background"), ("setting", "background"),
 ];
 
 fn normalize_object_category(category: &str) -> String {
@@ -2354,11 +2361,15 @@ const PART_LABELS: &[(&str, &str)] = &[
     ("main_body", "主体"), ("packaging", "包装"), ("garnish", "装饰"),
     ("screen_or_interface", "屏幕或交互界面"), ("buttons", "按钮"), ("ports", "接口"),
     ("cables", "线缆"),
+    ("scene_type", "场景类型"), ("background_elements", "背景元素"),
+    ("lighting", "光照"), ("color_tone", "色调氛围"),
+    ("weather", "天气"), ("time_of_day", "时段"), ("depth", "空间层次"),
 ];
 
 const CATEGORY_LABELS: &[(&str, &str)] = &[
     ("person", "人形"), ("face", "脸部"), ("animal", "动物"), ("vehicle", "交通工具"),
     ("building", "建筑"), ("plant", "植物"), ("food", "食物"), ("electronic", "电子设备"),
+    ("background", "背景场景"),
 ];
 
 fn label_of(key: &str, table: &[(&str, &str)]) -> String {
