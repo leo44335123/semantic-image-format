@@ -13,6 +13,7 @@ demo/_qa_viewer/edge_profile/
 demo/_selftest_tmp/
 *.tmp
 *.temp
+.github_token.tmp
 
 # OS files
 .DS_Store
