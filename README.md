@@ -191,6 +191,20 @@ sif compose --inputs a.sif,b.sif,c.sif --image stitched.png --layout 3x1 --outpu
 
 合并 `caption/objects/ocr/persons/faces/visual_style/extensions`，重算 `image_ref`，写 `x_compose` 来源清单与一条 `x_image_ops`（沿用 T38 `last`）。库**不解码/拼贴像素**；`--layout` 必须与 `--image` 同给，输入数不得超过槽位数。实测：两图语义合并 7,346 B；三图 3×1 拼接 12,249 B、`bbox_count=16`；旧 `.sif` 视频输入 exit=1 且不落盘。详见 `data/T39_多图合成规范.md` 与 `demo/_compose/measure.json`。
 
+### 图操作性能与效率（T40 实测）
+
+独立基准 `rust/sif-core/examples/bench_ops.rs`（不改任何既有函数/断言）实测，release + 两次独立进程复跑：
+
+| 维度 | 实测 |
+|---|---|
+| 库层原语 | `image_dimensions` 0.020 µs（只读头）、`sha256_hex`(369 B) 1.26 µs、`encode_bytes` 6.14 µs、`decode_bytes`(3,498 B) 25.6 µs |
+| 图操作（last） | update 38.7 µs / flip 45.9 µs / rotate 47.4 µs / crop 49.1 µs / rescale 66.8 µs |
+| 200 步链 payload | last 3,646 B（1 条历史）/ full 106,923 B（200 条）/ none 3,109 B（0 条） |
+| 200 步链耗时 | last 11.5 ms / full 155.1 ms / none 9.5 ms —— full 体积与时间双线性膨胀，印证 T38 默认 last |
+| CLI 端到端 | 每命令 14.6–20.1 ms（40 次均值），**进程启动占大头**，库层算法仅 µs 级；hash CLI 14.59 ms vs 库层 sha256 1.26 µs |
+
+复现：`cargo run --release --manifest-path rust/sif-core/Cargo.toml --example bench_ops -- "$(date -Iseconds)"`。详见 `data/T40_图操作性能与效率报告.md` 与 `demo/_ops_perf/measure.json`。
+
 ### 查看器
 
 直接用浏览器打开 `viewer/sif_viewer_video.html`，点击：
@@ -298,4 +312,5 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T37_图操作接口规范.md`：缩放/裁剪/旋转/翻转/语义更新接口、`x_image_ops` 追溯与验收
 - `data/T38_历史策略规范.md`：默认 `last` 只留当前画面同步记录、`full`/`none` 切换、体积与同步实测
 - `data/T39_多图合成规范.md`：多张 `.sif` 合成一张、不重叠槽位坐标映射、合并规则与实测
+- `data/T40_图操作性能与效率报告.md`：库层/CLI 双层实测、三种历史策略体积与速度、复现命令
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）

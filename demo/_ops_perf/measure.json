@@ -1,0 +1,47 @@
+{
+  "generated_at": "2026-12-11T00:43:41+08:00",
+  "toolchain": "rustc 1.100.1 / release+lto+codegen-units=1",
+  "reproduce": {
+    "lib": "cargo run --release --manifest-path rust/sif-core/Cargo.toml --example bench_ops -- \"$(date -Iseconds)\"",
+    "cli": "python 调用 target/release/sif.exe，每命令 40 次取 mean/median/min",
+    "independent_rerun": "lib.json 与 lib2.json 为两次独立进程运行；payload_bytes/x_image_ops 逐字段相等，us_per_op 同量级"
+  },
+  "key_findings": {
+    "hash_cli_vs_lib_ms": 14.587,
+    "hash_lib_us": 1.261,
+    "spawn_overhead_dominates": true,
+    "decode_us": 25.601,
+    "encode_us": 6.142,
+    "img_ops_us": {
+      "rescale 64->512 (history=last)": 66.803,
+      "crop window[0,0,.5,.5]->256 (last)": 49.116,
+      "rotate 90 (history=last)": 47.423,
+      "flip h (history=last)": 45.9,
+      "update caption (history=last)": 38.66
+    },
+    "chain_200": {
+      "last": {
+        "payload_B": 3646,
+        "ops": 1,
+        "total_ms": 11.521,
+        "avg_us": 57.604
+      },
+      "full": {
+        "payload_B": 106923,
+        "ops": 200,
+        "total_ms": 155.131,
+        "avg_us": 775.657
+      },
+      "none": {
+        "payload_B": 3109,
+        "ops": 0,
+        "total_ms": 9.506,
+        "avg_us": 47.529
+      }
+    },
+    "compose_us": {
+      "compose 2 sif (no overlap)": 151.915,
+      "compose 3 sif (no overlap)": 230.22
+    }
+  }
+}

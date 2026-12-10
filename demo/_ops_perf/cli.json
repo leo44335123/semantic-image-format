@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-12-11T00:44:28+08:00",
+  "tool": "sif.exe release",
+  "reps": 40,
+  "cases": [
+    {
+      "name": "info",
+      "reps": 40,
+      "mean_ms": 16.607,
+      "median_ms": 15.952,
+      "min_ms": 13.074,
+      "max_ms": 22.449
+    },
+    {
+      "name": "hash",
+      "reps": 40,
+      "mean_ms": 14.587,
+      "median_ms": 14.472,
+      "min_ms": 13.82,
+      "max_ms": 16.343
+    },
+    {
+      "name": "decode",
+      "reps": 40,
+      "mean_ms": 16.374,
+      "median_ms": 16.1,
+      "min_ms": 14.884,
+      "max_ms": 22.588
+    },
+    {
+      "name": "edit rescale",
+      "reps": 40,
+      "mean_ms": 16.847,
+      "median_ms": 16.574,
+      "min_ms": 15.219,
+      "max_ms": 20.648
+    },
+    {
+      "name": "edit crop",
+      "reps": 40,
+      "mean_ms": 17.727,
+      "median_ms": 17.763,
+      "min_ms": 15.801,
+      "max_ms": 22.601
+    },
+    {
+      "name": "edit rotate",
+      "reps": 40,
+      "mean_ms": 18.025,
+      "median_ms": 17.696,
+      "min_ms": 17.247,
+      "max_ms": 20.503
+    },
+    {
+      "name": "edit flip",
+      "reps": 40,
+      "mean_ms": 18.378,
+      "median_ms": 18.218,
+      "min_ms": 16.898,
+      "max_ms": 21.002
+    },
+    {
+      "name": "edit update",
+      "reps": 40,
+      "mean_ms": 20.071,
+      "median_ms": 19.243,
+      "min_ms": 17.51,
+      "max_ms": 34.626
+    },
+    {
+      "name": "compose 2",
+      "reps": 40,
+      "mean_ms": 19.389,
+      "median_ms": 19.384,
+      "min_ms": 17.315,
+      "max_ms": 22.705
+    },
+    {
+      "name": "selftest",
+      "reps": 40,
+      "mean_ms": 18.661,
+      "median_ms": 18.413,
+      "min_ms": 17.446,
+      "max_ms": 20.915
+    }
+  ]
+}

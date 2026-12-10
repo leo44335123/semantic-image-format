@@ -27,3 +27,7 @@ demo/_screen_sifv/frames/*.png
 demo/_screen_sifv/frame_index/*.sifv
 demo/_screen_sifv/frame_index/frames/*.png
 demo/_mp4_vs_sifv/*.png
+
+# T40 image-ops benchmark scratch (keep lib.json/lib2.json/cli.json/measure.json as evidence)
+demo/_ops_perf/tmp/
+demo/_ops_perf/*.stderr
