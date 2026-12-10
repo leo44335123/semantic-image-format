@@ -1,8 +1,9 @@
 use sif_core::json::{dumps, parse};
 use sif_core::{
-    crc32, decode_any_bytes, decode_bytes, decode_video_bytes, encode_bytes, encode_json,
-    encode_video_bytes, has_video_semantics, inspect_bytes, validate_semantic, SifMagic, MAGIC,
-    VIDEO_MAGIC,
+    crc32, crop_image_bytes, decode_any_bytes, decode_bytes, decode_video_bytes, encode_bytes,
+    encode_json, encode_video_bytes, flip_image_bytes, has_video_semantics, image_dimensions,
+    inspect_bytes, rescale_image_bytes, rotate_image_bytes, sha256_hex, update_semantic_bytes,
+    validate_semantic, SifMagic, MAGIC, VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -18,6 +19,8 @@ fn main() {
     let command = args[0].as_str();
     let result = match command {
         "encode" => cmd_encode(&args),
+        "edit" => cmd_edit(&args),
+        "hash" => cmd_hash(&args),
         "video2sifv" => cmd_encode_video(&args),
         "decode" => cmd_decode(&args),
         "sifv2video" => cmd_decode_video(&args),
@@ -40,6 +43,11 @@ fn print_help() {
 用法：\n\
   sif encode      --input <图片> --semantic <语义.json> --output <输出.sif>\n\
   sif decode      --sif <输入.sif> [--image-out <文件>] [--semantic-out <文件>]\n\
+  sif edit        <操作> --sif <输入.sif> [--image <新底图>] --output <输出.sif> [选项]\n\
+                  操作: rescale (--width --height) | crop (--window x0,y0,x1,y1 [--width --height])\n\
+                        | rotate (--deg 90|180|270) | flip (--axis h|v)\n\
+                        | update (--patch <补丁.json>)   [--note <说明>]\n\
+  sif hash        --input <文件>            \n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
   sif recognize   --sifv <输入.sifv> [--at <秒> | --frame <帧号>] [--out <文件.json>]\n\
@@ -117,6 +125,84 @@ fn cmd_encode(args: &[String]) -> Result<(), String> {
         encoded.len(),
         output
     );
+    Ok(())
+}
+
+fn cmd_edit(args: &[String]) -> Result<(), String> {
+    let op = args.get(1).ok_or_else(|| "edit 缺少操作名（rescale/crop/rotate/flip/update）".to_string())?;
+    let input = arg(args, "--sif")?;
+    let output = arg(args, "--output")?;
+    let note = optional_arg(args, "--note");
+    let old = read_bytes(&input)?;
+    reject_legacy_video_input(&old, &input)?;
+
+    let encoded = match op.as_str() {
+        "update" => {
+            let patch_path = arg(args, "--patch")?;
+            let patch_text = fs::read_to_string(&patch_path)
+                .map_err(|e| format!("读取 {patch_path} 失败：{e}"))?;
+            let patch = parse(&patch_text).map_err(|e| format!("补丁 JSON 非法：{e}"))?;
+            update_semantic_bytes(&old, &patch, note.as_deref()).map_err(|e| e.to_string())?
+        }
+        "rescale" | "crop" | "rotate" | "flip" => {
+            let image_path = arg(args, "--image")?;
+            let new_base = read_bytes(&image_path)?;
+            let note_ref = note.as_deref();
+            match op.as_str() {
+                "rescale" => {
+                    let w: u32 = arg(args, "--width")?.parse().map_err(|_| "--width 必须是正整数".to_string())?;
+                    let h: u32 = arg(args, "--height")?.parse().map_err(|_| "--height 必须是正整数".to_string())?;
+                    rescale_image_bytes(&old, &new_base, w, h, note_ref).map_err(|e| e.to_string())?
+                }
+                "crop" => {
+                    let win = arg(args, "--window")?;
+                    let parts: Vec<&str> = win.split(',').map(|s| s.trim()).collect();
+                    if parts.len() != 4 {
+                        return Err("--window 必须是 x0,y0,x1,y1 四个归一化数字".to_string());
+                    }
+                    let mut nums = [0.0f64; 4];
+                    for (i, p) in parts.iter().enumerate() {
+                        nums[i] = p.parse().map_err(|_| format!("--window 第 {} 个值非法", i + 1))?;
+                    }
+                    let (dw, dh, _) = image_dimensions(&new_base).map_err(|e| e.to_string())?;
+                    let w: u32 = optional_arg(args, "--width")
+                        .map(|v| v.parse().map_err(|_| "--width 必须是正整数".to_string()))
+                        .transpose()?
+                        .unwrap_or(dw);
+                    let h: u32 = optional_arg(args, "--height")
+                        .map(|v| v.parse().map_err(|_| "--height 必须是正整数".to_string()))
+                        .transpose()?
+                        .unwrap_or(dh);
+                    crop_image_bytes(&old, &new_base, nums, w, h, note_ref).map_err(|e| e.to_string())?
+                }
+                "rotate" => {
+                    let deg: i64 = arg(args, "--deg")?.parse().map_err(|_| "--deg 必须是 90/180/270".to_string())?;
+                    if !matches!(deg, 90 | 180 | 270) {
+                        return Err("--deg 只支持 90/180/270".to_string());
+                    }
+                    rotate_image_bytes(&old, &new_base, deg, note_ref).map_err(|e| e.to_string())?
+                }
+                "flip" => {
+                    let axis = arg(args, "--axis")?;
+                    if axis != "h" && axis != "v" {
+                        return Err("--axis 只支持 h 或 v".to_string());
+                    }
+                    flip_image_bytes(&old, &new_base, &axis, note_ref).map_err(|e| e.to_string())?
+                }
+                _ => unreachable!(),
+            }
+        }
+        other => return Err(format!("未知 edit 操作：{other}")),
+    };
+    write_bytes(&output, &encoded)?;
+    println!("EDIT {op} OK  total={}B -> {}", encoded.len(), output);
+    Ok(())
+}
+
+fn cmd_hash(args: &[String]) -> Result<(), String> {
+    let input = arg(args, "--input")?;
+    let data = read_bytes(&input)?;
+    println!("{}  {}  {}B", sha256_hex(&data), input, data.len());
     Ok(())
 }
 

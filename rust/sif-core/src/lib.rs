@@ -992,6 +992,429 @@ pub fn recognize_video_frame(
     Ok(result)
 }
 
+// ---------------- Image operations API (pure bytes + semantic, zero dependency) ----------------
+
+/// 纯 Rust SHA-256，返回 64 位小写十六进制。零外部依赖。
+pub fn sha256_hex(data: &[u8]) -> String {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut h = [
+        0x6a09e667u32, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut msg = data.to_vec();
+    msg.push(0x80);
+    while msg.len() % 64 != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+    for chunk in msg.chunks_exact(64) {
+        let mut w = [0u32; 64];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4], chunk[i * 4 + 1], chunk[i * 4 + 2], chunk[i * 4 + 3],
+            ]);
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let (mut a, mut b, mut c, mut d) = (h[0], h[1], h[2], h[3]);
+        let (mut e, mut f, mut g, mut hh) = (h[4], h[5], h[6], h[7]);
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let t1 = hh
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(K[i])
+                .wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let t2 = s0.wrapping_add(maj);
+            hh = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(t1);
+            d = c;
+            c = b;
+            b = a;
+            a = t1.wrapping_add(t2);
+        }
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+        h[5] = h[5].wrapping_add(f);
+        h[6] = h[6].wrapping_add(g);
+        h[7] = h[7].wrapping_add(hh);
+    }
+    let mut out = String::with_capacity(64);
+    for v in h {
+        out.push_str(&format!("{:08x}", v));
+    }
+    out
+}
+
+/// 从图片字节头解析尺寸与格式：PNG / GIF / JPEG / WebP。不解码像素。
+pub fn image_dimensions(data: &[u8]) -> Result<(u32, u32, String), SifError> {
+    if data.len() >= 24 && data[..8] == [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a] {
+        let w = u32::from_be_bytes([data[16], data[17], data[18], data[19]]);
+        let h = u32::from_be_bytes([data[20], data[21], data[22], data[23]]);
+        if w > 0 && h > 0 {
+            return Ok((w, h, "png".to_string()));
+        }
+    }
+    if data.len() >= 10 && (&data[..6] == b"GIF87a" || &data[..6] == b"GIF89a") {
+        let w = u16::from_le_bytes([data[6], data[7]]) as u32;
+        let h = u16::from_le_bytes([data[8], data[9]]) as u32;
+        if w > 0 && h > 0 {
+            return Ok((w, h, "gif".to_string()));
+        }
+    }
+    if data.len() >= 4 && data[0] == 0xff && data[1] == 0xd8 {
+        let mut i = 2usize;
+        while i + 9 < data.len() {
+            if data[i] != 0xff {
+                i += 1;
+                continue;
+            }
+            let marker = data[i + 1];
+            if marker == 0xd9 || marker == 0xda {
+                break;
+            }
+            if marker == 0x00 || marker == 0xff {
+                i += 1;
+                continue;
+            }
+            if i + 4 > data.len() {
+                break;
+            }
+            let seg_len = u16::from_be_bytes([data[i + 2], data[i + 3]]) as usize;
+            if seg_len < 2 || i + 2 + seg_len > data.len() {
+                break;
+            }
+            if matches!(
+                marker,
+                0xc0 | 0xc1 | 0xc2 | 0xc3 | 0xc5 | 0xc6 | 0xc7 | 0xc9 | 0xca | 0xcb | 0xcd | 0xce | 0xcf
+            ) {
+                let h = u16::from_be_bytes([data[i + 5], data[i + 6]]) as u32;
+                let w = u16::from_be_bytes([data[i + 7], data[i + 8]]) as u32;
+                if w > 0 && h > 0 {
+                    return Ok((w, h, "jpeg".to_string()));
+                }
+            }
+            i += 2 + seg_len;
+        }
+    }
+    if data.len() >= 30 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP" {
+        if &data[12..16] == b"VP8X" {
+            let w = 1 + data[24] as u32 + ((data[25] as u32) << 8) + ((data[26] as u32) << 16);
+            let h = 1 + data[27] as u32 + ((data[28] as u32) << 8) + ((data[29] as u32) << 16);
+            return Ok((w, h, "webp".to_string()));
+        }
+        if &data[12..16] == b"VP8 " {
+            let end = (data.len()).min(48);
+            for p in 20..end.saturating_sub(6) {
+                if data[p] == 0x9d && data[p + 1] == 0x01 && data[p + 2] == 0x2a {
+                    let w = u16::from_le_bytes([data[p + 3], data[p + 4]]) as u32 & 0x3fff;
+                    let h = u16::from_le_bytes([data[p + 5], data[p + 6]]) as u32 & 0x3fff;
+                    if w > 0 && h > 0 {
+                        return Ok((w, h, "webp".to_string()));
+                    }
+                }
+            }
+        }
+    }
+    Err(SifError::Corrupt(
+        "无法从图片头解析尺寸；请用显式 width/height 参数".to_string(),
+    ))
+}
+
+fn coord_value(v: f64) -> Value {
+    let rounded = (v * 1_000_000.0).round() / 1_000_000.0;
+    Value::Number(format!("{}", rounded))
+}
+
+fn upsert_field(entries: &mut Vec<(String, Value)>, key: &str, value: Value) {
+    if let Some((_, v)) = entries.iter_mut().find(|(k, _)| k == key) {
+        *v = value;
+    } else {
+        entries.push((key.to_string(), value));
+    }
+}
+
+fn transform_coords_norm(arr: &[Value], op: &str, params: &Value) -> Option<Vec<Value>> {
+    let nums: Vec<f64> = arr.iter().map(|v| v.as_f64()).collect::<Option<Vec<f64>>>()?;
+    if nums.len() != 4 {
+        return None;
+    }
+    let (x0, y0, x1, y1) = (nums[0], nums[1], nums[2], nums[3]);
+    let (nx0, ny0, nx1, ny1) = match op {
+        "crop" => {
+            let win = params.get("window")?.as_array()?;
+            let a = win.get(0)?.as_f64()?;
+            let b = win.get(1)?.as_f64()?;
+            let c = win.get(2)?.as_f64()?;
+            let d = win.get(3)?.as_f64()?;
+            if !(c > a && d > b) {
+                return None;
+            }
+            (
+                ((x0 - a) / (c - a)).clamp(0.0, 1.0),
+                ((y0 - b) / (d - b)).clamp(0.0, 1.0),
+                ((x1 - a) / (c - a)).clamp(0.0, 1.0),
+                ((y1 - b) / (d - b)).clamp(0.0, 1.0),
+            )
+        }
+        "rotate" => {
+            let deg = params.get("deg")?.as_i64()?;
+            match deg {
+                90 => (1.0 - y1, x0, 1.0 - y0, x1),
+                180 => (1.0 - x1, 1.0 - y1, 1.0 - x0, 1.0 - y0),
+                270 => (y0, 1.0 - x1, y1, 1.0 - x0),
+                _ => return None,
+            }
+        }
+        "flip" => {
+            let axis = params.get("axis")?.as_str()?;
+            match axis {
+                "h" => (1.0 - x1, y0, 1.0 - x0, y1),
+                "v" => (x0, 1.0 - y1, x1, 1.0 - y0),
+                _ => return None,
+            }
+        }
+        _ => (x0, y0, x1, y1),
+    };
+    Some(vec![
+        coord_value(nx0),
+        coord_value(ny0),
+        coord_value(nx1),
+        coord_value(ny1),
+    ])
+}
+
+fn apply_bbox_ops(value: &mut Value, op: &str, params: &Value) -> usize {
+    match value {
+        Value::Object(entries) => {
+            let mut count = 0;
+            for (key, val) in entries.iter_mut() {
+                if key == "bbox_2d" {
+                    if let Value::Object(bentries) = val {
+                        for (bk, bv) in bentries.iter_mut() {
+                            if bk == "coords_norm" {
+                                if let Value::Array(arr) = bv {
+                                    if let Some(next) = transform_coords_norm(arr, op, params) {
+                                        *arr = next;
+                                        count += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    count += apply_bbox_ops(val, op, params);
+                }
+            }
+            count
+        }
+        Value::Array(arr) => arr.iter_mut().map(|v| apply_bbox_ops(v, op, params)).sum(),
+        _ => 0,
+    }
+}
+
+/// 图操作底层：读旧 .sif 语义，按 op 变换归一化 bbox，重算 image_ref 客观元数据，
+/// 在 extensions.x_image_ops 追加一条可追溯记录，再用新底图重新封装。
+/// params 可含 width/height/window/deg/axis；尺寸缺省时从新底图头解析。
+/// 只接受图片 magic（内部走 decode_bytes），天然拒绝 .sifv。
+pub fn rebase_image_bytes(
+    old_sif: &[u8],
+    new_base: &[u8],
+    op: &str,
+    params: &Value,
+    note: Option<&str>,
+) -> Result<Vec<u8>, SifError> {
+    let (_, semantic) = decode_bytes(old_sif)?;
+    let (old_w, old_h, old_sha) = {
+        let Value::Object(root) = &semantic else {
+            return Err(SifError::Schema("语义根节点必须是 object".to_string()));
+        };
+        let ir = root.iter().find(|(k, _)| k == "image_ref").map(|(_, v)| v);
+        (
+            ir.and_then(|v| v.get("width")).and_then(Value::as_i64).unwrap_or(0),
+            ir.and_then(|v| v.get("height")).and_then(Value::as_i64).unwrap_or(0),
+            ir.and_then(|v| v.get("sha256")).and_then(Value::as_str).unwrap_or("").to_string(),
+        )
+    };
+    let (dw, dh, dfmt) = image_dimensions(new_base)?;
+    let w = params.get("width").and_then(Value::as_i64).filter(|v| *v > 0).unwrap_or(dw as i64);
+    let h = params.get("height").and_then(Value::as_i64).filter(|v| *v > 0).unwrap_or(dh as i64);
+    let sha = sha256_hex(new_base);
+
+    let mut next = semantic.clone();
+    {
+        let Value::Object(root) = &mut next else {
+            return Err(SifError::Schema("语义根节点必须是 object".to_string()));
+        };
+        let mut ir = root
+            .iter()
+            .find(|(k, _)| k == "image_ref")
+            .map(|(_, v)| v.clone())
+            .unwrap_or(Value::Object(Vec::new()));
+        if let Value::Object(ref mut ire) = ir {
+            upsert_field(ire, "width", Value::Number(w.to_string()));
+            upsert_field(ire, "height", Value::Number(h.to_string()));
+            upsert_field(ire, "sha256", jstr(&sha));
+            upsert_field(ire, "format", jstr(&dfmt));
+        }
+        upsert_field(root, "image_ref", ir);
+    }
+
+    let bbox_count = apply_bbox_ops(&mut next, op, params);
+
+    let record = Value::Object(vec![
+        ("op".to_string(), jstr(op)),
+        ("params".to_string(), params.clone()),
+        ("old_width".to_string(), Value::Number(old_w.to_string())),
+        ("old_height".to_string(), Value::Number(old_h.to_string())),
+        ("old_sha256".to_string(), jstr(&old_sha)),
+        ("new_width".to_string(), Value::Number(w.to_string())),
+        ("new_height".to_string(), Value::Number(h.to_string())),
+        ("new_sha256".to_string(), jstr(&sha)),
+        (
+            "bbox_policy".to_string(),
+            jstr(if bbox_count > 0 { "coords_norm_remapped" } else { "coords_norm_passthrough" }),
+        ),
+        ("bbox_count".to_string(), Value::Number(bbox_count.to_string())),
+        ("note".to_string(), note.map(jstr).unwrap_or(Value::Null)),
+        ("generator".to_string(), jstr("sif_core::rebase_image_bytes")),
+    ]);
+    {
+        let Value::Object(root) = &mut next else {
+            return Err(SifError::Schema("语义根节点必须是 object".to_string()));
+        };
+        let mut ext = root
+            .iter()
+            .find(|(k, _)| k == "extensions")
+            .map(|(_, v)| v.clone())
+            .unwrap_or(Value::Object(Vec::new()));
+        if let Value::Object(ref mut ext_entries) = ext {
+            match ext_entries
+                .iter_mut()
+                .find(|(k, _)| k == "x_image_ops")
+                .map(|(_, v)| v)
+            {
+                Some(Value::Array(arr)) => arr.push(record),
+                _ => upsert_field(ext_entries, "x_image_ops", Value::Array(vec![record])),
+            }
+        }
+        upsert_field(root, "extensions", ext);
+    }
+
+    encode_bytes(new_base, &next)
+}
+
+/// 缩放便捷接口：提供新底图与目标尺寸；归一化 bbox 原样保留（等比/拉伸下仍对齐相对位置）。
+pub fn rescale_image_bytes(
+    old_sif: &[u8],
+    new_base: &[u8],
+    width: u32,
+    height: u32,
+    note: Option<&str>,
+) -> Result<Vec<u8>, SifError> {
+    let params = Value::Object(vec![
+        ("width".to_string(), Value::Number(width.to_string())),
+        ("height".to_string(), Value::Number(height.to_string())),
+    ]);
+    rebase_image_bytes(old_sif, new_base, "rescale", &params, note)
+}
+
+/// 裁剪便捷接口：window 为归一化裁剪窗口 [x0,y0,x1,y1]，框按窗口重映射。
+pub fn crop_image_bytes(
+    old_sif: &[u8],
+    new_base: &[u8],
+    window: [f64; 4],
+    width: u32,
+    height: u32,
+    note: Option<&str>,
+) -> Result<Vec<u8>, SifError> {
+    let params = Value::Object(vec![
+        ("window".to_string(), Value::Array(window.iter().map(|v| coord_value(*v)).collect())),
+        ("width".to_string(), Value::Number(width.to_string())),
+        ("height".to_string(), Value::Number(height.to_string())),
+    ]);
+    rebase_image_bytes(old_sif, new_base, "crop", &params, note)
+}
+
+/// 旋转便捷接口：deg ∈ {90,180,270}；宽高由新底图头解析。
+pub fn rotate_image_bytes(
+    old_sif: &[u8],
+    new_base: &[u8],
+    deg: i64,
+    note: Option<&str>,
+) -> Result<Vec<u8>, SifError> {
+    let params = Value::Object(vec![("deg".to_string(), Value::Number(deg.to_string()))]);
+    rebase_image_bytes(old_sif, new_base, "rotate", &params, note)
+}
+
+/// 翻转便捷接口：axis ∈ {h,v}；宽高不变，从新底图头解析。
+pub fn flip_image_bytes(
+    old_sif: &[u8],
+    new_base: &[u8],
+    axis: &str,
+    note: Option<&str>,
+) -> Result<Vec<u8>, SifError> {
+    let params = Value::Object(vec![("axis".to_string(), jstr(axis))]);
+    rebase_image_bytes(old_sif, new_base, "flip", &params, note)
+}
+
+/// 语义更新：底图字节零改动，合并 patch 的顶层字段（不覆盖 image_ref 与 extensions），
+/// 并在 extensions.x_image_ops 追加 update 记录。
+pub fn update_semantic_bytes(old_sif: &[u8], patch: &Value, note: Option<&str>) -> Result<Vec<u8>, SifError> {
+    let (base, semantic) = decode_bytes(old_sif)?;
+    let mut next = semantic.clone();
+    if let (Value::Object(dst), Value::Object(src)) = (&mut next, patch) {
+        for (k, v) in src {
+            if k == "image_ref" || k == "extensions" {
+                continue;
+            }
+            upsert_field(dst, k, v.clone());
+        }
+    }
+    let record = Value::Object(vec![
+        ("op".to_string(), jstr("update")),
+        ("note".to_string(), note.map(jstr).unwrap_or(Value::Null)),
+        ("base_unchanged".to_string(), Value::Bool(true)),
+        ("generator".to_string(), jstr("sif_core::update_semantic_bytes")),
+    ]);
+    if let Value::Object(root) = &mut next {
+        let mut ext = root
+            .iter()
+            .find(|(k, _)| k == "extensions")
+            .map(|(_, v)| v.clone())
+            .unwrap_or(Value::Object(Vec::new()));
+        if let Value::Object(ref mut ext_entries) = ext {
+            match ext_entries.iter_mut().find(|(k, _)| k == "x_image_ops").map(|(_, v)| v) {
+                Some(Value::Array(arr)) => arr.push(record),
+                _ => upsert_field(ext_entries, "x_image_ops", Value::Array(vec![record])),
+            }
+        }
+        upsert_field(root, "extensions", ext);
+    }
+    encode_bytes(base, &next)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
