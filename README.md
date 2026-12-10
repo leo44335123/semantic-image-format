@@ -1,7 +1,7 @@
 # Semantic Image Format (SIF / SIFv)
 
 > 自带 AI 语义层的二进制格式：标准图片/视频字节原样保留，尾部叠加可校验的语义 JSON。读取端把语义转成文本注入大模型，无需逐像素识别。
-> 最后更新：`2026-12-11T00:20:00+08:00`（shell `date -Iseconds` 实取）
+> 最后更新：`2026-12-11T00:29:51+08:00`（shell `date -Iseconds` 实取）
 > 仓库：https://github.com/leo44335123/semantic-image-format
 
 ## 一句话
@@ -43,7 +43,8 @@
 | 视频语义读取 | `describe` / `timeline` / `answer` 的数据来源 | `extensions.x_video_semantics`：时长/分辨率/fps/codec/场景轴；来自 ffmpeg 探测与制作脚本，非逐帧识别 |
 | AI 识别接口 | `recognize_video_bytes` / `recognize_video_at`、`sif recognize` | 只读 `.sifv` trailer 直接返回结构化 AI 语义 JSON；不解码视频、不抽帧、不做视觉推理；`--at` 返回该秒所属 scene |
 | 逐帧/抽帧语义接口 | `attach_frame_index` / `recognize_video_frame`、`video2sifv --frames`、`sif recognize --frame` | 视频转 `.sifv` 时可挂载逐帧/抽帧索引（`frame_sampling` + `frames`），按帧号或时间查询帧级语义；精确/最近邻匹配；库不执行视觉识别 |
-| 图操作接口 | `rescale_image_bytes` / `crop_image_bytes` / `rotate_image_bytes` / `flip_image_bytes` / `update_semantic_bytes`、`sif edit <op>` | 底图缩放/裁剪/旋转/翻转/语义更新；重算 `image_ref`（尺寸+sha256）、按操作改写归一化框、追加 `extensions.x_image_ops`；底图变了须重封装，AI 语义不会自动同步（见 T37） |
+| 图操作接口 | `rescale_image_bytes` / `crop_image_bytes` / `rotate_image_bytes` / `flip_image_bytes` / `update_semantic_bytes`、`sif edit <op>` | 底图缩放/裁剪/旋转/翻转/语义更新；重算 `image_ref`（尺寸+sha256）、按操作改写归一化框；底图变了须重封装，AI 语义不会自动同步（见 T37） |
+| 历史策略 | `*_with_history` + `HistoryPolicy`、`sif edit --history last\|full\|none` | 默认 `last`：`x_image_ops` 只保留一条与当前底图同步的记录（`synced_image_ref`），体积恒定；`full` 恢复追加、`none` 不写。解决历史线性膨胀（见 T38） |
 | 文件哈希 | `sha256_hex`、`sif hash --input` | 手写零依赖 SHA-256，与 `sha256sum` 标准向量一致 |
 | CLI | `rust/sif-core` 的 `sif` 二进制 | `encode` / `edit` / `hash` / `decode` / `validate` / `info` / `recognize` / `bench` / `selftest` + `video2sifv` / `sifv2video` |
 | 浏览器查看器 | `viewer/sif_viewer*.html` | 五个纯前端单文件；视频版展示 `.sifv` magic，并保留旧 `.sif` 视频样本作兼容对照 |
@@ -151,7 +152,7 @@ sif recognize --sifv out.sifv --at 30         # 时间点所属场景
 
 ### 图操作：底图缩放/裁剪/旋转/翻转后同步 AI 信息
 
-`.sif` 的语义不会自动跟随底图变化。底图一旦改变，必须重封装以重算 `image_ref` 的绝对尺寸与 sha256；归一化框按操作改写，全部记录进 `extensions.x_image_ops`。
+`.sif` 的语义不会自动跟随底图变化。底图一旦改变，必须重封装以重算 `image_ref` 的绝对尺寸与 sha256；归一化框按操作改写。默认 `x_image_ops` **只保留一条**与当前画面同步的记录（含 `synced_image_ref`），体积恒定，不随操作次数膨胀（见 T38）。
 
 ```bash
 # 2 倍放大（归一化框原样保留，等比下仍对齐相对位置）
@@ -164,9 +165,16 @@ sif edit flip   --sif in.sif --image mir.png --axis h --output mir.sif
 # 只改语义、底图零改动
 sif edit update --sif in.sif --patch patch.json --output updated.sif
 sif hash --input big.png     # 手写零依赖 SHA-256，等同 sha256sum
+
+# 历史策略：默认 last（只留当前画面同步记录，体积恒定）
+sif edit rescale --sif in.sif --image big.png --width 512 --height 512 --output out.sif --history last
+sif edit rescale --sif in.sif --image big.png --width 512 --height 512 --output audit.sif --history full  # 保留完整链
+sif edit rescale --sif in.sif --image big.png --width 512 --height 512 --output lean.sif  --history none  # 不写历史
 ```
 
-`--width/--height` 缺省时从新底图头解析（PNG/GIF/JPEG/WebP）。**裁剪/旋转后框是几何变换的结果，不是重新看图**；内容变化（裁剪掉的区域、letterbox 黑边）应显式给窗口或重新识别。详见 `data/T37_图操作接口规范.md`。
+`--width/--height` 缺省时从新底图头解析（PNG/GIF/JPEG/WebP）。**裁剪/旋转后框是几何变换的结果，不是重新看图**；内容变化（裁剪掉的区域、letterbox 黑边）应显式给窗口或重新识别。详见 `data/T37_图操作接口规范.md`、`data/T38_历史策略规范.md`。
+
+**历史膨胀实测**（连续 200 次 rescale）：旧 `full` 行为 payload 79,123 B 且线性增长；默认 `last` 恒定 3,638 B（-95.4%），唯一记录的 `synced_image_ref` 与 `image_ref` 逐字段一致。
 
 ### 查看器
 
@@ -271,4 +279,5 @@ decode 采用零拷贝切片，CRC32 使用 slicing-by-8。视频探测的 ffmpe
 - `data/T35_识别接口规范.md`：`recognize` API / CLI 契约与验收
 - `data/T36_逐帧语义接口规范.md`：逐帧/抽帧语义挂载与按帧查询接口规范与验收
 - `data/T37_图操作接口规范.md`：缩放/裁剪/旋转/翻转/语义更新接口、`x_image_ops` 追溯与验收
+- `data/T38_历史策略规范.md`：默认 `last` 只留当前画面同步记录、`full`/`none` 切换、体积与同步实测
 - 其余 `data/T*.md` 为各阶段规范与验收报告；`DELIVERABLES*.sha256` 为对应阶段磁盘实测清单（早期清单含已删除的 Python 文件，属历史记录，保留不删）

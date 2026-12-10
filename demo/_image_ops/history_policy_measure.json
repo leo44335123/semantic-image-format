@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-11T00:29:51+08:00",
+  "scenario": "连续 200 次 rescale，demo/sample.sif 基线 3113B payload",
+  "old_full_policy": {
+    "payload_at_200_ops": 79123,
+    "avg_bytes_per_record": 380.05,
+    "tokens_at_200_ops": 29660
+  },
+  "new_last_policy_default": {
+    "payload_bytes": 3638,
+    "total_bytes": 4023,
+    "ops_count": 1,
+    "steady_across_ops": [
+      1,
+      10,
+      50,
+      100,
+      200
+    ],
+    "synced_image_ref": {
+      "width": 64,
+      "height": 64,
+      "sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e",
+      "format": "png"
+    },
+    "reduction_vs_full_at_200": "95.40%"
+  },
+  "other_policies": {
+    "full_3_extra_ops": {
+      "ops_count": 4,
+      "payload": 5183
+    },
+    "none": {
+      "x_image_ops_present": false
+    }
+  },
+  "tests": {
+    "cargo_test_total": 39,
+    "assertion_hashes_unchanged": true
+  }
+}

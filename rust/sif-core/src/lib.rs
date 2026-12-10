@@ -1234,16 +1234,79 @@ fn apply_bbox_ops(value: &mut Value, op: &str, params: &Value) -> usize {
     }
 }
 
+/// 图操作历史策略。默认 Last：x_image_ops 只保留一条记录（与当前画面同步）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HistoryPolicy {
+    /// 只保留最后一次操作记录，且记录携带当前画面同步信息（默认，恒定体积）
+    Last,
+    /// 保留全部操作记录（旧行为，会随操作次数线性膨胀）
+    Full,
+    /// 不写操作历史，并移除已有的 x_image_ops
+    None,
+}
+
+impl HistoryPolicy {
+    pub fn parse(s: &str) -> Result<Self, SifError> {
+        match s {
+            "last" | "tail1" => Ok(HistoryPolicy::Last),
+            "full" | "all" => Ok(HistoryPolicy::Full),
+            "none" | "off" => Ok(HistoryPolicy::None),
+            other => Err(SifError::Schema(format!(
+                "未知 --history 策略：{other}（可用 last/full/none）"
+            ))),
+        }
+    }
+}
+
+/// 取语义根节点 image_ref 的同步快照，作为「这段语义对应当前画面」的凭据。
+fn current_sync_value(root: &Value) -> Value {
+    let ir = root.get("image_ref");
+    let get = |k: &str| -> Value {
+        ir.and_then(|v| v.get(k)).cloned().unwrap_or(Value::Null)
+    };
+    Value::Object(vec![
+        ("width".to_string(), get("width")),
+        ("height".to_string(), get("height")),
+        ("sha256".to_string(), get("sha256")),
+        ("format".to_string(), get("format")),
+    ])
+}
+
+/// 按策略把一条记录写入 extensions 的 x_image_ops 字段。
+fn write_history(ext_entries: &mut Vec<(String, Value)>, record: Value, policy: HistoryPolicy) {
+    match policy {
+        HistoryPolicy::None => {
+            if let Some(pos) = ext_entries.iter().position(|(k, _)| k == "x_image_ops") {
+                ext_entries.remove(pos);
+            }
+        }
+        HistoryPolicy::Last => {
+            upsert_field(ext_entries, "x_image_ops", Value::Array(vec![record]));
+        }
+        HistoryPolicy::Full => {
+            match ext_entries
+                .iter_mut()
+                .find(|(k, _)| k == "x_image_ops")
+                .map(|(_, v)| v)
+            {
+                Some(Value::Array(arr)) => arr.push(record),
+                _ => upsert_field(ext_entries, "x_image_ops", Value::Array(vec![record])),
+            }
+        }
+    }
+}
+
 /// 图操作底层：读旧 .sif 语义，按 op 变换归一化 bbox，重算 image_ref 客观元数据，
-/// 在 extensions.x_image_ops 追加一条可追溯记录，再用新底图重新封装。
+/// 按 HistoryPolicy 写入可追溯记录（默认只留当前画面同步的一条），再用新底图重新封装。
 /// params 可含 width/height/window/deg/axis；尺寸缺省时从新底图头解析。
 /// 只接受图片 magic（内部走 decode_bytes），天然拒绝 .sifv。
-pub fn rebase_image_bytes(
+fn rebase_image_bytes_impl(
     old_sif: &[u8],
     new_base: &[u8],
     op: &str,
     params: &Value,
     note: Option<&str>,
+    policy: HistoryPolicy,
 ) -> Result<Vec<u8>, SifError> {
     let (_, semantic) = decode_bytes(old_sif)?;
     let (old_w, old_h, old_sha) = {
@@ -1282,6 +1345,7 @@ pub fn rebase_image_bytes(
     }
 
     let bbox_count = apply_bbox_ops(&mut next, op, params);
+    let synced = current_sync_value(&next);
 
     let record = Value::Object(vec![
         ("op".to_string(), jstr(op)),
@@ -1297,6 +1361,8 @@ pub fn rebase_image_bytes(
             jstr(if bbox_count > 0 { "coords_norm_remapped" } else { "coords_norm_passthrough" }),
         ),
         ("bbox_count".to_string(), Value::Number(bbox_count.to_string())),
+        // 与当前画面同步的 image_ref 快照：width/height/sha256/format
+        ("synced_image_ref".to_string(), synced),
         ("note".to_string(), note.map(jstr).unwrap_or(Value::Null)),
         ("generator".to_string(), jstr("sif_core::rebase_image_bytes")),
     ]);
@@ -1310,14 +1376,7 @@ pub fn rebase_image_bytes(
             .map(|(_, v)| v.clone())
             .unwrap_or(Value::Object(Vec::new()));
         if let Value::Object(ref mut ext_entries) = ext {
-            match ext_entries
-                .iter_mut()
-                .find(|(k, _)| k == "x_image_ops")
-                .map(|(_, v)| v)
-            {
-                Some(Value::Array(arr)) => arr.push(record),
-                _ => upsert_field(ext_entries, "x_image_ops", Value::Array(vec![record])),
-            }
+            write_history(ext_entries, record, policy);
         }
         upsert_field(root, "extensions", ext);
     }
@@ -1325,7 +1384,30 @@ pub fn rebase_image_bytes(
     encode_bytes(new_base, &next)
 }
 
-/// 缩放便捷接口：提供新底图与目标尺寸；归一化 bbox 原样保留（等比/拉伸下仍对齐相对位置）。
+/// 图操作底层（旧签名）：历史策略为 Full，保持原无限追加行为不变。
+pub fn rebase_image_bytes(
+    old_sif: &[u8],
+    new_base: &[u8],
+    op: &str,
+    params: &Value,
+    note: Option<&str>,
+) -> Result<Vec<u8>, SifError> {
+    rebase_image_bytes_impl(old_sif, new_base, op, params, note, HistoryPolicy::Full)
+}
+
+/// 图操作底层（可指定历史策略）：CLI 默认用 Last 只保留当前画面同步记录。
+pub fn rebase_image_bytes_with_history(
+    old_sif: &[u8],
+    new_base: &[u8],
+    op: &str,
+    params: &Value,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
+    rebase_image_bytes_impl(old_sif, new_base, op, params, note, policy)
+}
+
+/// 缩放便捷接口（旧签名，历史 Full）：归一化 bbox 原样保留。
 pub fn rescale_image_bytes(
     old_sif: &[u8],
     new_base: &[u8],
@@ -1333,14 +1415,26 @@ pub fn rescale_image_bytes(
     height: u32,
     note: Option<&str>,
 ) -> Result<Vec<u8>, SifError> {
+    rescale_image_bytes_with_history(old_sif, new_base, width, height, note, HistoryPolicy::Full)
+}
+
+/// 缩放便捷接口（可指定历史策略）。
+pub fn rescale_image_bytes_with_history(
+    old_sif: &[u8],
+    new_base: &[u8],
+    width: u32,
+    height: u32,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
     let params = Value::Object(vec![
         ("width".to_string(), Value::Number(width.to_string())),
         ("height".to_string(), Value::Number(height.to_string())),
     ]);
-    rebase_image_bytes(old_sif, new_base, "rescale", &params, note)
+    rebase_image_bytes_with_history(old_sif, new_base, "rescale", &params, note, policy)
 }
 
-/// 裁剪便捷接口：window 为归一化裁剪窗口 [x0,y0,x1,y1]，框按窗口重映射。
+/// 裁剪便捷接口（旧签名，历史 Full）：window 为归一化裁剪窗口 [x0,y0,x1,y1]。
 pub fn crop_image_bytes(
     old_sif: &[u8],
     new_base: &[u8],
@@ -1349,39 +1443,78 @@ pub fn crop_image_bytes(
     height: u32,
     note: Option<&str>,
 ) -> Result<Vec<u8>, SifError> {
+    crop_image_bytes_with_history(old_sif, new_base, window, width, height, note, HistoryPolicy::Full)
+}
+
+/// 裁剪便捷接口（可指定历史策略）。
+pub fn crop_image_bytes_with_history(
+    old_sif: &[u8],
+    new_base: &[u8],
+    window: [f64; 4],
+    width: u32,
+    height: u32,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
     let params = Value::Object(vec![
         ("window".to_string(), Value::Array(window.iter().map(|v| coord_value(*v)).collect())),
         ("width".to_string(), Value::Number(width.to_string())),
         ("height".to_string(), Value::Number(height.to_string())),
     ]);
-    rebase_image_bytes(old_sif, new_base, "crop", &params, note)
+    rebase_image_bytes_with_history(old_sif, new_base, "crop", &params, note, policy)
 }
 
-/// 旋转便捷接口：deg ∈ {90,180,270}；宽高由新底图头解析。
+/// 旋转便捷接口（旧签名，历史 Full）：deg ∈ {90,180,270}。
 pub fn rotate_image_bytes(
     old_sif: &[u8],
     new_base: &[u8],
     deg: i64,
     note: Option<&str>,
 ) -> Result<Vec<u8>, SifError> {
-    let params = Value::Object(vec![("deg".to_string(), Value::Number(deg.to_string()))]);
-    rebase_image_bytes(old_sif, new_base, "rotate", &params, note)
+    rotate_image_bytes_with_history(old_sif, new_base, deg, note, HistoryPolicy::Full)
 }
 
-/// 翻转便捷接口：axis ∈ {h,v}；宽高不变，从新底图头解析。
+/// 旋转便捷接口（可指定历史策略）。
+pub fn rotate_image_bytes_with_history(
+    old_sif: &[u8],
+    new_base: &[u8],
+    deg: i64,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
+    let params = Value::Object(vec![("deg".to_string(), Value::Number(deg.to_string()))]);
+    rebase_image_bytes_with_history(old_sif, new_base, "rotate", &params, note, policy)
+}
+
+/// 翻转便捷接口（旧签名，历史 Full）：axis ∈ {h,v}。
 pub fn flip_image_bytes(
     old_sif: &[u8],
     new_base: &[u8],
     axis: &str,
     note: Option<&str>,
 ) -> Result<Vec<u8>, SifError> {
-    let params = Value::Object(vec![("axis".to_string(), jstr(axis))]);
-    rebase_image_bytes(old_sif, new_base, "flip", &params, note)
+    flip_image_bytes_with_history(old_sif, new_base, axis, note, HistoryPolicy::Full)
 }
 
-/// 语义更新：底图字节零改动，合并 patch 的顶层字段（不覆盖 image_ref 与 extensions），
-/// 并在 extensions.x_image_ops 追加 update 记录。
-pub fn update_semantic_bytes(old_sif: &[u8], patch: &Value, note: Option<&str>) -> Result<Vec<u8>, SifError> {
+/// 翻转便捷接口（可指定历史策略）。
+pub fn flip_image_bytes_with_history(
+    old_sif: &[u8],
+    new_base: &[u8],
+    axis: &str,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
+    let params = Value::Object(vec![("axis".to_string(), jstr(axis))]);
+    rebase_image_bytes_with_history(old_sif, new_base, "flip", &params, note, policy)
+}
+
+/// 语义更新底层（可指定历史策略）：底图零改动，合并 patch 顶层字段（不动 image_ref/extensions）。
+fn update_semantic_bytes_impl(
+    old_sif: &[u8],
+    patch: &Value,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
     let (base, semantic) = decode_bytes(old_sif)?;
     let mut next = semantic.clone();
     if let (Value::Object(dst), Value::Object(src)) = (&mut next, patch) {
@@ -1392,10 +1525,12 @@ pub fn update_semantic_bytes(old_sif: &[u8], patch: &Value, note: Option<&str>) 
             upsert_field(dst, k, v.clone());
         }
     }
+    let synced = current_sync_value(&next);
     let record = Value::Object(vec![
         ("op".to_string(), jstr("update")),
         ("note".to_string(), note.map(jstr).unwrap_or(Value::Null)),
         ("base_unchanged".to_string(), Value::Bool(true)),
+        ("synced_image_ref".to_string(), synced),
         ("generator".to_string(), jstr("sif_core::update_semantic_bytes")),
     ]);
     if let Value::Object(root) = &mut next {
@@ -1405,14 +1540,26 @@ pub fn update_semantic_bytes(old_sif: &[u8], patch: &Value, note: Option<&str>) 
             .map(|(_, v)| v.clone())
             .unwrap_or(Value::Object(Vec::new()));
         if let Value::Object(ref mut ext_entries) = ext {
-            match ext_entries.iter_mut().find(|(k, _)| k == "x_image_ops").map(|(_, v)| v) {
-                Some(Value::Array(arr)) => arr.push(record),
-                _ => upsert_field(ext_entries, "x_image_ops", Value::Array(vec![record])),
-            }
+            write_history(ext_entries, record, policy);
         }
         upsert_field(root, "extensions", ext);
     }
     encode_bytes(base, &next)
+}
+
+/// 语义更新（旧签名，历史 Full）：底图字节零改动。
+pub fn update_semantic_bytes(old_sif: &[u8], patch: &Value, note: Option<&str>) -> Result<Vec<u8>, SifError> {
+    update_semantic_bytes_impl(old_sif, patch, note, HistoryPolicy::Full)
+}
+
+/// 语义更新（可指定历史策略）。
+pub fn update_semantic_bytes_with_history(
+    old_sif: &[u8],
+    patch: &Value,
+    note: Option<&str>,
+    policy: HistoryPolicy,
+) -> Result<Vec<u8>, SifError> {
+    update_semantic_bytes_impl(old_sif, patch, note, policy)
 }
 
 #[cfg(test)]

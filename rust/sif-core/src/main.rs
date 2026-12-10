@@ -1,9 +1,10 @@
 use sif_core::json::{dumps, parse};
 use sif_core::{
-    crc32, crop_image_bytes, decode_any_bytes, decode_bytes, decode_video_bytes, encode_bytes,
-    encode_json, encode_video_bytes, flip_image_bytes, has_video_semantics, image_dimensions,
-    inspect_bytes, rescale_image_bytes, rotate_image_bytes, sha256_hex, update_semantic_bytes,
-    validate_semantic, SifMagic, MAGIC, VIDEO_MAGIC,
+    crc32, crop_image_bytes_with_history, decode_any_bytes, decode_bytes, decode_video_bytes,
+    encode_bytes, encode_json, encode_video_bytes, flip_image_bytes_with_history,
+    has_video_semantics, image_dimensions, inspect_bytes, rescale_image_bytes_with_history,
+    rotate_image_bytes_with_history, sha256_hex, update_semantic_bytes_with_history,
+    validate_semantic, HistoryPolicy, SifMagic, MAGIC, VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -43,7 +44,7 @@ fn print_help() {
 用法：\n\
   sif encode      --input <图片> --semantic <语义.json> --output <输出.sif>\n\
   sif decode      --sif <输入.sif> [--image-out <文件>] [--semantic-out <文件>]\n\
-  sif edit        <操作> --sif <输入.sif> [--image <新底图>] --output <输出.sif> [选项]\n\
+  sif edit        <操作> --sif <输入.sif> [--image <新底图>] --output <输出.sif> [--history last|full|none] [选项]\n\
                   操作: rescale (--width --height) | crop (--window x0,y0,x1,y1 [--width --height])\n\
                         | rotate (--deg 90|180|270) | flip (--axis h|v)\n\
                         | update (--patch <补丁.json>)   [--note <说明>]\n\
@@ -60,7 +61,8 @@ fn print_help() {
   - 图片 magic = 895349460D0A1A0A (.sif)；视频 magic = 895349560D0A1A0A (.sifv)。\n\
   - decode 只认 SIF，天然拒绝 .sifv；库层双 magic，CLI 对外只认 .sifv。\n\
   - sifv2video 走视频语义校验：缺 x_video_semantics 即拒绝、不落盘。\n\
-  - --output 可显式指定任意文件名；推荐图片用 .sif、视频用 .sifv。\n"
+  - --output 可显式指定任意文件名；推荐图片用 .sif、视频用 .sifv。\n\
+  - edit --history：last=只留当前画面同步记录（默认，体积恒定）；full=保留全部（旧行为）；none=不写历史。\n"
     );
 }
 
@@ -133,6 +135,11 @@ fn cmd_edit(args: &[String]) -> Result<(), String> {
     let input = arg(args, "--sif")?;
     let output = arg(args, "--output")?;
     let note = optional_arg(args, "--note");
+    // 历史策略：默认 last（只保留与当前画面同步的一条记录）；full/none 可选
+    let policy = match optional_arg(args, "--history") {
+        Some(h) => HistoryPolicy::parse(&h).map_err(|e| e.to_string())?,
+        None => HistoryPolicy::Last,
+    };
     let old = read_bytes(&input)?;
     reject_legacy_video_input(&old, &input)?;
 
@@ -142,7 +149,8 @@ fn cmd_edit(args: &[String]) -> Result<(), String> {
             let patch_text = fs::read_to_string(&patch_path)
                 .map_err(|e| format!("读取 {patch_path} 失败：{e}"))?;
             let patch = parse(&patch_text).map_err(|e| format!("补丁 JSON 非法：{e}"))?;
-            update_semantic_bytes(&old, &patch, note.as_deref()).map_err(|e| e.to_string())?
+            update_semantic_bytes_with_history(&old, &patch, note.as_deref(), policy)
+                .map_err(|e| e.to_string())?
         }
         "rescale" | "crop" | "rotate" | "flip" => {
             let image_path = arg(args, "--image")?;
@@ -152,7 +160,8 @@ fn cmd_edit(args: &[String]) -> Result<(), String> {
                 "rescale" => {
                     let w: u32 = arg(args, "--width")?.parse().map_err(|_| "--width 必须是正整数".to_string())?;
                     let h: u32 = arg(args, "--height")?.parse().map_err(|_| "--height 必须是正整数".to_string())?;
-                    rescale_image_bytes(&old, &new_base, w, h, note_ref).map_err(|e| e.to_string())?
+                    rescale_image_bytes_with_history(&old, &new_base, w, h, note_ref, policy)
+                        .map_err(|e| e.to_string())?
                 }
                 "crop" => {
                     let win = arg(args, "--window")?;
@@ -173,21 +182,24 @@ fn cmd_edit(args: &[String]) -> Result<(), String> {
                         .map(|v| v.parse().map_err(|_| "--height 必须是正整数".to_string()))
                         .transpose()?
                         .unwrap_or(dh);
-                    crop_image_bytes(&old, &new_base, nums, w, h, note_ref).map_err(|e| e.to_string())?
+                    crop_image_bytes_with_history(&old, &new_base, nums, w, h, note_ref, policy)
+                        .map_err(|e| e.to_string())?
                 }
                 "rotate" => {
                     let deg: i64 = arg(args, "--deg")?.parse().map_err(|_| "--deg 必须是 90/180/270".to_string())?;
                     if !matches!(deg, 90 | 180 | 270) {
                         return Err("--deg 只支持 90/180/270".to_string());
                     }
-                    rotate_image_bytes(&old, &new_base, deg, note_ref).map_err(|e| e.to_string())?
+                    rotate_image_bytes_with_history(&old, &new_base, deg, note_ref, policy)
+                        .map_err(|e| e.to_string())?
                 }
                 "flip" => {
                     let axis = arg(args, "--axis")?;
                     if axis != "h" && axis != "v" {
                         return Err("--axis 只支持 h 或 v".to_string());
                     }
-                    flip_image_bytes(&old, &new_base, &axis, note_ref).map_err(|e| e.to_string())?
+                    flip_image_bytes_with_history(&old, &new_base, &axis, note_ref, policy)
+                        .map_err(|e| e.to_string())?
                 }
                 _ => unreachable!(),
             }
@@ -195,7 +207,16 @@ fn cmd_edit(args: &[String]) -> Result<(), String> {
         other => return Err(format!("未知 edit 操作：{other}")),
     };
     write_bytes(&output, &encoded)?;
-    println!("EDIT {op} OK  total={}B -> {}", encoded.len(), output);
+    println!(
+        "EDIT {op} OK  total={}B history={} -> {}",
+        encoded.len(),
+        match policy {
+            HistoryPolicy::Last => "last",
+            HistoryPolicy::Full => "full",
+            HistoryPolicy::None => "none",
+        },
+        output
+    );
     Ok(())
 }
 
