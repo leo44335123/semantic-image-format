@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0.0",
+  "semantic_id": "a1b2c3d4-0000-4000-8000-000000000003",
+  "provenance": {
+    "pipeline_name": "[示例/虚构] sif-demo-pipeline",
+    "pipeline_version": "1.0.0",
+    "recognition_time": "2026-12-10T17:31:21+08:00",
+    "global_confidence_threshold": 0.5,
+    "models": [
+      {
+        "name": "[示例/虚构] demo-caption-model",
+        "version": "example-only",
+        "task": "caption",
+        "confidence_threshold": 0.5
+      },
+      {
+        "name": "[示例/虚构] demo-detection-model",
+        "version": "example-only",
+        "task": "detection",
+        "confidence_threshold": 0.5
+      },
+      {
+        "name": "[示例/虚构] demo-ocr-model",
+        "version": "example-only",
+        "task": "ocr",
+        "confidence_threshold": 0.6
+      }
+    ]
+  },
+  "image_ref": {
+    "width": 512,
+    "height": 512,
+    "format": "png",
+    "sha256": "ec06d806ff6cf3f229deb439ec965dae12261364341969da412c25ea4d977aa2",
+    "uri": "demo/base_mech.png"
+  },
+  "caption": {
+    "short": "一组橙色与钢灰齿轮、一把扳手放在工作台上，下方铭牌写着 GEAR 与机械",
+    "detailed": "[示例/虚构] 工业风格扁平场景：中央一枚十二齿橙色大齿轮，右上九齿钢灰小齿轮与之相邻，一把银色开口扳手斜搁于右下，深灰工作台上有三颗六角螺栓，底部深蓝黑铭牌以白字写着 GEAR 和「机械」。本图由标准库代码绘制，不存在真实拍摄对象。",
+    "tags": [
+      "industrial",
+      "gear",
+      "wrench",
+      "bolt",
+      "workbench",
+      "mechanical"
+    ],
+    "confidence": 0.92
+  },
+  "objects": [
+    {
+      "id": "obj-gear-big",
+      "category": "gear",
+      "confidence": 0.95,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.1797,
+          0.1992,
+          0.6016,
+          0.6211
+        ],
+        "coords_px": [
+          92,
+          102,
+          308,
+          318
+        ]
+      },
+      "attributes": [
+        "metal",
+        "orange",
+        "12-teeth"
+      ]
+    },
+    {
+      "id": "obj-gear-small",
+      "category": "gear",
+      "confidence": 0.9,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.5859,
+          0.1328,
+          0.8672,
+          0.4141
+        ],
+        "coords_px": [
+          300,
+          68,
+          444,
+          212
+        ]
+      },
+      "attributes": [
+        "metal",
+        "steel-gray",
+        "9-teeth"
+      ]
+    },
+    {
+      "id": "obj-wrench",
+      "category": "wrench",
+      "confidence": 0.86,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.5508,
+          0.418,
+          0.9453,
+          0.7188
+        ],
+        "coords_px": [
+          282,
+          214,
+          484,
+          368
+        ]
+      },
+      "attributes": [
+        "metal",
+        "silver",
+        "open-end"
+      ]
+    },
+    {
+      "id": "obj-workbench",
+      "category": "workbench",
+      "confidence": 0.88,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.0,
+          0.7812,
+          0.9844,
+          0.9844
+        ],
+        "coords_px": [
+          0,
+          400,
+          504,
+          504
+        ]
+      }
+    }
+  ],
+  "ocr": {
+    "detected_languages": [
+      "en",
+      "zh-CN"
+    ],
+    "texts": [
+      {
+        "id": "txt-gear",
+        "content": "GEAR",
+        "language": "en",
+        "confidence": 0.94,
+        "bbox_2d": {
+          "format": "xyxy",
+          "coords_norm": [
+            0.3418,
+            0.8398,
+            0.6641,
+            0.8945
+          ],
+          "coords_px": [
+            175,
+            430,
+            340,
+            458
+          ]
+        },
+        "text_type": "label"
+      },
+      {
+        "id": "txt-cn",
+        "content": "机械",
+        "language": "zh-CN",
+        "confidence": 0.89,
+        "bbox_2d": {
+          "format": "xyxy",
+          "coords_norm": [
+            0.3418,
+            0.8984,
+            0.6641,
+            0.9531
+          ],
+          "coords_px": [
+            175,
+            460,
+            340,
+            488
+          ]
+        },
+        "text_type": "label"
+      }
+    ]
+  },
+  "visual_style": {
+    "dominant_colors": [
+      {
+        "hex": "#E8EDF0",
+        "name": "industrial_light_gray",
+        "proportion": 0.42
+      },
+      {
+        "hex": "#5A6670",
+        "name": "workbench_dark_gray",
+        "proportion": 0.24
+      },
+      {
+        "hex": "#E07B39",
+        "name": "gear_orange",
+        "proportion": 0.18
+      },
+      {
+        "hex": "#7D8894",
+        "name": "steel_gray",
+        "proportion": 0.16
+      }
+    ],
+    "color_space": "sRGB",
+    "category": "illustration",
+    "mood": [
+      "industrial",
+      "precise"
+    ],
+    "lighting": "flat",
+    "tone": "cool",
+    "confidence": 0.8
+  },
+  "spatial_relations": [
+    {
+      "subject_id": "obj-gear-big",
+      "predicate": "near",
+      "object_id": "obj-gear-small",
+      "confidence": 0.87
+    },
+    {
+      "subject_id": "obj-gear-big",
+      "predicate": "above",
+      "object_id": "obj-workbench",
+      "confidence": 0.91
+    }
+  ],
+  "depth": {
+    "depth_order": [
+      "obj-gear-small",
+      "obj-gear-big",
+      "obj-wrench",
+      "obj-workbench"
+    ],
+    "method": "monocular_estimation",
+    "confidence": 0.7
+  },
+  "extensions": {
+    "x_demo_notice": {
+      "data_status": "示例/虚构",
+      "note": "本语义层所有识别字段均为示例/虚构，仅演示 SIF v1 格式与读取流程，不代表任何真实 AI 识别结果。",
+      "time_source": "shell date -Iseconds"
+    },
+    "x_mech_notice": {
+      "data_status": "示例/虚构",
+      "note": "本文件为机械主题新增示例（T23），与杯子/sample_hd 示例并列；底图由标准库/PIL 程序化绘制，坐标为绘图常量复用，不代表真实 AI 识别结果。",
+      "theme": "mechanical"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+C2_START=2026-12-10T08:14:51+08:00
+SELFTEST_EXIT=0
+PASS_COUNT=47
+FAIL_COUNT=0
+ALLPASS_LINE=1
+LOG=demo/_qa_hd/logs/c2_selftest.out
+[PASS] F7 原命令零改动 — prompt/encode/decode/ai_decode 用 demo 样本实测与基线逐字一致
+[PASS] F8 增量块可逆 — 移除 T2-FR 后 SHA256=7e89d4b3e5c445fbab874e44bc78cca467c5740ad2319c3a2f91ea603e3e77b7；V1–V8 标记仍在
+[PASS] F9 核心文件零改动 — sif_core.py / build_prompt.py / SPEC.md 三文件 SHA256 与基线一致
+[PASS] F10 口语问句路由 — 10/10 命中期望意图；字段无交叉污染；全程无异常
+
+[ALL PASS] V1-V6 + V8 全部断言通过；V7 = 本次真实运行记录。
+C2_EXIT=0

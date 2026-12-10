@@ -1,0 +1,49 @@
+[PASS] V1 往返一致 — image=369B payload=3113B trailer=3129B sif=3498B
+[PASS] V2 损坏检测 — magic[0] -> NotSIFError: 非合法 .sif：未找到 trailer magic（需在文件尾追加 SIF v1 trailer）
+[PASS] V2 损坏检测 — payload_len[0] -> CorruptSIFError: SIF 已损坏：payload_len=16780329 与 trailer 实际长度 3129 不符（应为 16780345）
+[PASS] V2 损坏检测 — json[0] -> CorruptSIFError: SIF 已损坏：CRC32 不匹配（文件 82914f3b / 计算 2b72a370）
+[PASS] V2 损坏检测 — crc[last] -> CorruptSIFError: SIF 已损坏：CRC32 不匹配（文件 82914f3a / 计算 82914f3b）
+[PASS] V2 穷举损坏检测 — trailer 全部 3129 字节逐位翻转均抛错
+[PASS] V2 CLI 退出码 — returncode=1; stderr=错误：SIF 已损坏：CRC32 不匹配（文件 82914f3a / 计算 82914f3b）
+[PASS] V3 纯图片拒绝 — 非合法 .sif：未找到 trailer magic（需在文件尾追加 SIF v1 trailer）
+[PASS] V3 CLI 拒绝 — returncode=1; stderr=错误：非合法 .sif：未找到 trailer magic（需在文件尾追加 SIF v1 trailer）
+[PASS] V4 必填校验 — -schema_version -> 语义 schema 不合规：缺少必填顶层字段: schema_version
+[PASS] V4 必填校验 — -provenance -> 语义 schema 不合规：缺少必填顶层字段: provenance
+[PASS] V4 必填校验 — -image_ref -> 语义 schema 不合规：缺少必填顶层字段: image_ref
+[PASS] V4 必填校验 — -caption -> 语义 schema 不合规：缺少必填顶层字段: caption
+[PASS] V5 提示词充分性 — 1246 chars; categories=['cup', 'table', 'saucer']; ocr=['MUG', '杯子']
+[PASS] V6 底图不破坏 — signature / IHDR / IDAT / IEND / chunk CRC all intact
+[PASS] V8 文档数值对齐 — magic=895349460D0A1A0A overhead=16
+[PASS] T2-V1 意图编码写入与 CRC 往返 — block=1584chars sif=4575B crc=OK
+[PASS] T2-V2 ai_decode 解码文本 — 1106 字符，含 prompt/seed/model/sampler/steps/cfg/decode_profile
+[PASS] T2-V3 软降级 — 缺 extensions -> exit=0, 含「该图未携带 AI 意图编码」
+[PASS] T2-V3 软降级 — 缺 x_ai_encoding -> exit=0, 含「该图未携带 AI 意图编码」
+[PASS] T2-V3 软降级 — 缺 generation_intent -> exit=0, 含「generation_intent」
+[PASS] T2-V3 软降级 — 缺 decode_profile -> exit=0, 含「decode_profile」
+[PASS] T2-V3 软降级 — 版本 MAJOR 过高 -> exit=0, 含「MAJOR 高于」
+[PASS] T2-V3 软降级 — data_status=example -> exit=0, 含「示例/虚构」
+[PASS] T2-V4 纯文本不接外部服务 — 扫描 12 个源码文件，无网络/凭据代码
+[PASS] T2-V5 向后兼容 — 原 encode/decode/prompt 三命令 + sample.sif + 核心校验均未变
+[PASS] T2-V6 原断言不退 — 原 16 条断言 10 个调用点全部在位；移除增量块后 SHA256 与基线相同
+[PASS] T2-V7 示例标注与时间实取 — generation_time=2026-12-10T05:05:52+08:00 (shell date -Iseconds)
+[PASS] T2-V8 文档字段对齐 — 命令名/字段路径/版本与代码逐字一致
+[PASS] T2WM-V1 载荷256B/T7示例/完整caption/软降级 — payload=256B sentinel=0xA5 caption=72B exact_match=True over64=RS_FAIL
+[PASS] T2WM-V2 RS纠错 — 16/32/48/63 各 10/10 恢复；64 字节 10/10 拒绝；CRC check=0x29B1
+[PASS] T2WM-V3 DCT嵌入提取 — 512x512 2048bit zero_error PSNR=41.60dB
+[PASS] T2WM-V4 真实JPEG往返 — q75: biterr=0 status=OK rs_fixed=0; q50: biterr=0 status=OK rs_fixed=0
+[PASS] T2WM-V5 向后兼容 — 原三件套/sif_core 未变；wm_embed/wm_extract 往返 OK
+[PASS] T2WM-V6 原断言不退 — 原29断言未删改；移除WM块后 selftest=SHA256基线 CLI=SHA256基线
+[PASS] T2WM-V7 纯标准库 — 无 numpy/scipy/cv2；Pillow 仅用于 PNG/JPEG 读写
+[PASS] T2WM-V8 示例标注与时间 — generated_at=2026-12-10T05:05:55+08:00 (shell date -Iseconds)
+[PASS] F1 意图分类 — 中英各 6 例正确；4 类无法判定回退 all；全程无异常
+[PASS] F2 意图字段映射 — 7 意图字段集合精确匹配；ocr 不含 objects；spatial 只带三字段
+[PASS] F3 置信度门控 — 0.62 对象/0.55 OCR 均被裁并标注；高置信度零回退；confidence 全量
+[PASS] F4 token 预算裁剪 — max=12 -> 估算 10；truncated=True；dict 合法
+[PASS] F5 极简提示词 — 首行数据声明 + 无需读像素 + 两类回看像素提示齐全
+[PASS] F6 CLI 三命令 — ask/fastread/bench 均 exit=0，输出含预期片段，无 Traceback
+[PASS] F7 原命令零改动 — prompt/encode/decode/ai_decode 用 demo 样本实测与基线逐字一致
+[PASS] F8 增量块可逆 — 移除 T2-FR 后 SHA256=7e89d4b3e5c445fbab874e44bc78cca467c5740ad2319c3a2f91ea603e3e77b7；V1–V8 标记仍在
+[PASS] F9 核心文件零改动 — sif_core.py / build_prompt.py / SPEC.md 三文件 SHA256 与基线一致
+[PASS] F10 口语问句路由 — 10/10 命中期望意图；字段无交叉污染；全程无异常
+
+[ALL PASS] V1-V6 + V8 全部断言通过；V7 = 本次真实运行记录。

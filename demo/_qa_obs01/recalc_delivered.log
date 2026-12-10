@@ -1,0 +1,65 @@
+=== A. 交付 JSON 明细独立复算 ===
+grid stats  : {"total_cases": 520, "biterr_zero_count": 322, "status_distribution": {"NOT_FOUND": 192, "OK": 322, "RS_FAIL": 6}, "ok_rs_corrected_positive_count": 0, "rs_corrected_positive_any_status_count": 0, "rs_fail_count": 6, "not_found_count": 192, "min_nonzero_biterr": 332, "max_biterr": 1176}
+comp stats  : {"total_cases": 42, "biterr_zero_count": 38, "status_distribution": {"OK": 42}, "ok_rs_corrected_positive_count": 4, "rs_corrected_positive_any_status_count": 4, "rs_fail_count": 0, "not_found_count": 0, "min_nonzero_biterr": 1, "max_biterr": 7}
+[PASS] grid 总数=520 | 实测 520
+[PASS] grid 状态分布 OK322/RS_FAIL6/NOT_FOUND192 | {'NOT_FOUND': 192, 'OK': 322, 'RS_FAIL': 6}
+[PASS] grid biterr=0 数=322 | 实测 322
+[PASS] grid OK且rs>0 =0 | 实测 0
+[PASS] grid 任意状态 rs>0 =0 | 实测 0
+[PASS] grid 最小非零 biterr=332 | 实测 332
+[PASS] grid 最大 biterr=1176 | 实测 1176
+[PASS] grid OK档 biterr>0 组数=0 | 实测 0
+[PASS] RS_FAIL biterr 落在 332-431 | min=332 max=431
+[PASS] NOT_FOUND biterr 落在 640-1176 | min=640 max=1176
+[PASS] RS_FAIL 组 estimate_t 恒=64 | 实测集合 {64}
+[PASS] composite 总数=42 | 实测 42
+[PASS] composite 状态全 OK | {'OK': 42}
+[PASS] composite OK且rs>0 =4 | 实测 4
+[PASS] composite 阳性组 caption_ok 全 True | 阳性组 [(75, 80, 32, 3, 3), (50, 20, 32, 2, 2), (50, 80, 20, 1, 1), (50, 80, 32, 7, 7)]
+[PASS] composite 阳性组 biterr==rs_corrected (等量) | [(3, 3), (2, 2), (1, 1), (7, 7)]
+[PASS] composite 阳性 biterr 集合={1,2,3,7} | [1, 2, 3, 7]
+[PASS] composite caption_ok 全 42 True | 实测 42/42
+
+=== B. summary 与明细复算逐项一致（容差 0）===
+[PASS] summary.grid.total_cases | summary=520 复算=520
+[PASS] summary.grid.biterr_zero_count | summary=322 复算=322
+[PASS] summary.grid.status_distribution | summary={'NOT_FOUND': 192, 'OK': 322, 'RS_FAIL': 6} 复算={'NOT_FOUND': 192, 'OK': 322, 'RS_FAIL': 6}
+[PASS] summary.grid.ok_rs_corrected_positive_count | summary=0 复算=0
+[PASS] summary.grid.rs_corrected_positive_any_status_count | summary=0 复算=0
+[PASS] summary.grid.rs_fail_count | summary=6 复算=6
+[PASS] summary.grid.not_found_count | summary=192 复算=192
+[PASS] summary.grid.min_nonzero_biterr | summary=332 复算=332
+[PASS] summary.grid.max_biterr | summary=1176 复算=1176
+[PASS] summary.composite.total_cases | summary=42 复算=42
+[PASS] summary.composite.biterr_zero_count | summary=38 复算=38
+[PASS] summary.composite.status_distribution | summary={'OK': 42} 复算={'OK': 42}
+[PASS] summary.composite.ok_rs_corrected_positive_count | summary=4 复算=4
+[PASS] summary.composite.rs_corrected_positive_any_status_count | summary=4 复算=4
+[PASS] summary.composite.rs_fail_count | summary=0 复算=0
+[PASS] summary.composite.not_found_count | summary=0 复算=0
+[PASS] summary.composite.min_nonzero_biterr | summary=1 复算=1
+[PASS] summary.composite.max_biterr | summary=7 复算=7
+[PASS] summary 顶层.total_cases | summary=520 复算=520
+[PASS] summary 顶层.biterr_zero_count | summary=322 复算=322
+[PASS] summary 顶层.RS_FAIL_count | summary=6 复算=6
+[PASS] summary 顶层.NOT_FOUND_count | summary=192 复算=192
+[PASS] summary 顶层.ok_rs_corrected_positive_count | summary=0 复算=0
+[PASS] summary 顶层.min_nonzero_biterr | summary=332 复算=332
+[PASS] summary 顶层.status_distribution | summary={'NOT_FOUND': 192, 'OK': 322, 'RS_FAIL': 6} 复算={'NOT_FOUND': 192, 'OK': 322, 'RS_FAIL': 6}
+[PASS] summary.all_branches_total_cases=562 | 实测 562
+
+=== C. 明细完整性 / env 自证 ===
+[PASS] grid index 连续 0..519
+[PASS] composite index 连续 0..41
+[PASS] grid 每条字段齐全
+[PASS] data_status=示例/虚构 | 示例/虚构
+[PASS] env.source_sha256[obs01_probe.py] 与磁盘一致 | claimed=207d83bc37e0 actual=207d83bc37e0
+[PASS] env.source_sha256[dct_watermark.py] 与磁盘一致 | claimed=fe96d6b202ae actual=fe96d6b202ae
+[PASS] env.source_sha256[watermark_payload.py] 与磁盘一致 | claimed=2e4f4f32d7a9 actual=2e4f4f32d7a9
+[PASS] env.source_sha256[make_wm_demo.py] 与磁盘一致 | claimed=6f4ced5c8e77 actual=6f4ced5c8e77
+[PASS] env.source_sha256[make_demo.py] 与磁盘一致 | claimed=b325832c605c actual=b325832c605c
+[PASS] env.source_sha256[selftest.py] 与磁盘一致 | claimed=e7f5e241d604 actual=e7f5e241d604
+[PASS] base_png_sha256 与复跑一致 | 59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c
+
+=== TOTAL ===
+FAIL count = 0

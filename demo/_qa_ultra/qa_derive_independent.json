@@ -1,0 +1,136 @@
+{
+  "verdict": "PASS",
+  "checked": 12,
+  "fails": [],
+  "rows": [
+    {
+      "card": "L0_micro/keywords",
+      "original": "白瓷杯 桌 杯碟 室内 热气",
+      "changed": "蓝book(未映射) shelf(未映射) bookshelf(未映射) library(未映射)",
+      "must_contain": [
+        "book",
+        "未映射"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L0_micro/minimal",
+      "original": "白杯桌子带碟冒热气",
+      "changed": "蓝book(未映射)shelf(未映射)bookshelf(未映射)library(未映射)",
+      "must_contain": [
+        "book",
+        "未映射"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L0_micro/structured",
+      "original": "cup:ceramic,white | table | saucer | indoor | steam",
+      "changed": "book:blue | shelf | bookshelf | library",
+      "must_contain": [
+        "book",
+        "blue"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L0_micro/tags_relation",
+      "original": "cup on saucer, cup above table, indoor, steam",
+      "changed": "book on bookshelf, book above shelf, library",
+      "must_contain": [
+        "book",
+        "shelf"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L1_answer/describe",
+      "original": "场景标签：室内、热气；物体：杯、桌、杯碟；属性：陶瓷、白、带把",
+      "changed": "场景标签：library(未映射)；物体：book(未映射)、shelf(未映射)、bookshelf(未映射)；属性：蓝",
+      "must_contain": [
+        "book",
+        "未映射"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L1_answer/objects",
+      "original": "杯、桌、杯碟",
+      "changed": "book(未映射)、shelf(未映射)、bookshelf(未映射)",
+      "must_contain": [
+        "book",
+        "未映射"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L1_answer/ocr",
+      "original": "MUG 杯子",
+      "changed": "NEWS BOOK",
+      "must_contain": [
+        "NEWS",
+        "BOOK"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L1_answer/spatial",
+      "original": "杯在…上杯碟，杯在…上方桌",
+      "changed": "book(未映射)在…上bookshelf(未映射)，book(未映射)在…上方shelf(未映射)",
+      "must_contain": [
+        "未映射"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L1_answer/provenance",
+      "original": "[示例/虚构] sif-demo-pipeline v1.0.0",
+      "changed": "[QA] new-pipeline v9.9.9",
+      "must_contain": [
+        "new-pipeline",
+        "9.9.9"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L1_answer/confidence",
+      "original": "最低0.82 最高0.95 均值0.90",
+      "changed": "最低0.50 最高0.50 均值0.50",
+      "must_contain": [
+        "0.50"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "L2_full/caption_short",
+      "original": "一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气",
+      "changed": "一本蓝色精装书放在书架上",
+      "must_contain": [
+        "一本蓝色精装书放在书架上"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "card": "FALLBACK/未映射回退",
+      "original": "",
+      "changed": "白瓷spaceship(未映射) 桌 杯碟 galaxy(未映射)",
+      "must_contain": [
+        "spaceship(未映射)",
+        "galaxy(未映射)"
+      ],
+      "verdict": "PASS",
+      "reasons": []
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+C4/C5/C9 total=35 passed=35 failed=0
+PASS C4 top-level data_status
+PASS C4 top-level token_method
+PASS C4 top-level vision_method
+PASS C4 data_status 示例/虚构
+PASS C4 token_method real
+PASS C4 full real_tokens & old_estimate 分列 | real=835 old=877
+PASS C4 describe compact/rendered real+old 分列 | compact_real=276 old=301
+PASS C4 objects compact/rendered real+old 分列 | compact_real=171 old=132
+PASS C4 ocr compact/rendered real+old 分列 | compact_real=144 old=114
+PASS C4 spatial compact/rendered real+old 分列 | compact_real=229 old=181
+PASS C4 provenance compact/rendered real+old 分列 | compact_real=153 old=169
+PASS C4 confidence compact/rendered real+old 分列 | compact_real=225 old=266
+PASS C4 patch 64x64 billable None
+PASS C4 patch 512x512 billable None
+PASS C4 multiplier 数据不足标注
+PASS C4 honest_boundaries count>=5 | count=5
+PASS C4 json.load OK
+PASS C5-1 小图未必更省(JSON)
+PASS C5-1 小图未必更省(T19)
+PASS C5-2 渲染更贵/反转 ocr337>144(JSON)
+PASS C5-2 渲染反转(T19)
+PASS C5-3 视觉规则建模非API实测(JSON)
+PASS C5-3 视觉规则建模非API实测(T19)
+PASS C5-4 延迟/准确率/费用数据不足无数字(JSON)
+PASS C5-4 数据不足(T19)
+PASS C5-5 适用/不适用矩阵存在(JSON报告)
+PASS C5-5 适用/不适用矩阵存在(T19)
+PASS C5 512图256patches量级警示
+PASS C9 需求-实现映射表
+PASS C9 真实vs旧估算并列表
+PASS C9 差异原因估算口径vsBPE
+PASS C9 适用/不适用矩阵
+PASS C9 复现命令
+PASS C9 时间戳shell实取
+PASS C9 T19含mtime+SHA256磁盘实测

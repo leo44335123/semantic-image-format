@@ -1,0 +1,39 @@
+=== C1: 5 new deliverables disk hash + mtime ===
+src/efficiency_bench.py  bytes=24679  mtime=2026-12-10 08:23:56.774819100 +0800
+ab9fb81cd03e3d1ca85ab125f205deefa23cb6fed3ff3b229a3d88f116cd1bdb *src/efficiency_bench.py
+demo/efficiency_results.json  bytes=11537  mtime=2026-12-10 08:23:59.738267100 +0800
+1906e2df98dcb3219b8f256232da78106e78fe0b58f0b90a15babd340d84fa7e *demo/efficiency_results.json
+demo/efficiency_report.md  bytes=7195  mtime=2026-12-10 08:23:59.739775500 +0800
+be30c0dc7a345f624efcc19eacabcb94625ecf3ee35cedefbe402df8df848963 *demo/efficiency_report.md
+data/T19_效率对比报告.md  bytes=12065  mtime=2026-12-10 08:24:39.727445300 +0800
+c62bbe0025399726837724dc8d8d6394dd33b7b16cdb78d893d681f9a83ae18b *data/T19_效率对比报告.md
+DELIVERABLES_T19.sha256  bytes=374  mtime=2026-12-10 08:25:09.385115200 +0800
+269b49ec152e444880d90f09a9fb5500721259925706df6d4f86c285dbf8de35 *DELIVERABLES_T19.sha256
+
+=== C1b: sha256sum -c DELIVERABLES_T19.sha256 ===
+src/efficiency_bench.py: OK
+demo/efficiency_results.json: OK
+demo/efficiency_report.md: OK
+data/T19_效率对比报告.md: OK
+EXIT=0
+
+=== manifest content ===
+ab9fb81cd03e3d1ca85ab125f205deefa23cb6fed3ff3b229a3d88f116cd1bdb *src/efficiency_bench.py
+1906e2df98dcb3219b8f256232da78106e78fe0b58f0b90a15babd340d84fa7e *demo/efficiency_results.json
+be30c0dc7a345f624efcc19eacabcb94625ecf3ee35cedefbe402df8df848963 *demo/efficiency_report.md
+c62bbe0025399726837724dc8d8d6394dd33b7b16cdb78d893d681f9a83ae18b *data/T19_效率对比报告.md
+
+=== C6: forbidden baseline files (given expected) ===
+src/sif_core.py: OK
+src/sif_cli.py: OK
+src/selftest.py: OK
+src/fast_read.py: OK
+src/build_prompt.py: OK
+demo/sample.sif: OK
+demo/sample_ai.sif: OK
+demo/sample_hd.sif: OK
+data/T13_验收报告.md: OK
+EXIT_GIVEN_9=0
+
+=== T18 actual (verify prefix 689f487e39f55153) ===
+689f487e39ff55153df0d813e171d4c7cf96f1ab029b506f15c4e5ebc75609c2 *data/T18_验收报告.md

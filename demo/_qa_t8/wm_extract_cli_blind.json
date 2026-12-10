@@ -1,0 +1,39 @@
+{
+  "data_status": "示例/虚构",
+  "notice": "水印仅含精简示例语义；识别类字段为示例/虚构，非真实识别结果。",
+  "extracted_at": "2026-12-10T04:31:55+08:00",
+  "time_source": "shell date -Iseconds",
+  "status": "OK",
+  "version": 2,
+  "fields": {
+    "version": 2,
+    "confidence": 0.9294,
+    "caption": {
+      "short": "一只橘猫坐在窗边，午后阳光洒进室内",
+      "confidence": 0.9294
+    },
+    "objects": [
+      {
+        "id": 2,
+        "category": "cat",
+        "category_zh": "猫",
+        "confidence": null
+      },
+      {
+        "id": 9,
+        "category": "window",
+        "category_zh": "窗",
+        "confidence": null
+      }
+    ],
+    "ocr": {
+      "texts": [
+        {
+          "content": "窗边"
+        }
+      ]
+    },
+    "rs_corrected_symbols": 0
+  },
+  "truncated": false
+}

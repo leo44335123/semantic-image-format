@@ -1,0 +1,33 @@
+{
+  "checks": {
+    "C1_baselines_unchanged": true,
+    "C2_selftest_47_pass": true,
+    "C3_decode_roundtrip": true,
+    "C4_demos_mech_matches_disk": true,
+    "C5_four_buttons_and_binding": true,
+    "C6_node_syntax": true,
+    "C7_no_network": true,
+    "C8_frozen_hashes": true
+  },
+  "evidence": {
+    "baseline_mismatches": [],
+    "selftest": {
+      "exit": 0,
+      "pass": 47,
+      "fail": 0
+    },
+    "decode": {
+      "objects": 4,
+      "ocr": 2,
+      "caption_short": "一组橙色与钢灰齿轮、一把扳手放在工作台上，下方铭牌写着 GEAR 与机械"
+    },
+    "mech_b64_len": 17468,
+    "node_check": {
+      "scripts": 1,
+      "exit": 0,
+      "stderr": ""
+    },
+    "network_hits": [],
+    "frozen_mismatches": []
+  }
+}

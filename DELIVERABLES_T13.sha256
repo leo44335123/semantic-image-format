@@ -1,0 +1,14 @@
+# T13 deliverable index (OBS-01 closure): shell-measured SHA256 on final disk state.
+# Measured at 2026-12-10T06:42:07+08:00 (shell date -Iseconds).
+# Supplements (does NOT replace) DELIVERABLES*.sha256, which are historical snapshots.
+# Format: path | sha256
+
+src/obs01_probe.py | 207d83bc37e03427ffdf56b99d1827eed675267c92325887ec57ea5ab35f68cc
+demo/_obs01/obs01_results.json | cfb80f7fec021d7bdda649c3c6a753ed199cdc60c8b2622122ce61f133197e47
+data/T12_OBS01闭环实验报告.md | c1a8e407ce481cf9563d717df557228df3acfad5308f516031880f1ad72b8b59
+data/T13_验收报告.md | e98bc51285e737b7923ab5f53f227fc445708b5b756f524d31b2551747b11877
+data/T8_验收报告.md | d26ac6acd5e7dd8794909d2227e24bde6677ab5429bcb0adf1a089e1b30c670b
+demo/_qa_obs01/independent_recalc.py | ae74f20cb410814337b0e07957bac1ecf0c4c9b619b2033adcc8ee5309083bdf
+demo/_qa_obs01/recalc_delivered.log | f3e2a9183fd68f54eb5a7d9bb7631a0f6e255a86cae299848227c1560a02dcbd
+demo/_qa_obs01/recalc_rerun.log | f3e2a9183fd68f54eb5a7d9bb7631a0f6e255a86cae299848227c1560a02dcbd
+demo/_qa_obs01/selftest_run.log | 013d7a997a5f79587329725ca02ee9de56dab975f64a9e1adc5b3a9cec4cf141

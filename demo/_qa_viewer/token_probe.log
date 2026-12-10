@@ -1,0 +1,44 @@
+lengths py/js/converted: 2739 2733 2729
+first converted-vs-js diff at 22
+CONVERTED: '{"schema_version":"1.0","semantic_id":"a1b2c3d4-0000-4000-8000-000000000002","provenance":{"pipeline_name":"[示例/虚构] sif-de'
+JS       : '{"schema_version":"1.0.0","semantic_id":"a1b2c3d4-0000-4000-8000-000000000002","provenance":{"pipeline_name":"[示例/虚构] sif-'
+py float token: 1.0 at 19
+py float token: 1.0 at 157
+py float token: 0.5 at 241
+py float token: 0.5 at 357
+py float token: 0.5 at 468
+py float token: 0.6 at 567
+py float token: 0.93 at 934
+py float token: 0.95 at 1000
+py float token: 0.1 at 1047
+py float token: 0.11 at 1051
+py float token: 0.85 at 1056
+py float token: 0.73 at 1061
+py float token: 0.89 at 1193
+py float token: 0.0 at 1240
+py float token: 0.67 at 1244
+py float token: 1.0 at 1249
+py float token: 1.0 at 1253
+py float token: 0.82 at 1340
+py float token: 0.17 at 1387
+py float token: 0.69 at 1392
+py float token: 0.8 at 1397
+py float token: 0.81 at 1401
+py float token: 0.91 at 1548
+py float token: 0.3 at 1595
+py float token: 0.34 at 1599
+py float token: 0.5 at 1604
+py float token: 0.45 at 1608
+py float token: 0.88 at 1724
+py float token: 0.35 at 1771
+py float token: 0.5 at 1776
+py float token: 0.55 at 1780
+py float token: 0.61 at 1785
+py float token: 0.34 at 1926
+py float token: 0.26 at 1985
+py float token: 0.24 at 2041
+py float token: 0.16 at 2101
+py float token: 0.8 at 2227
+py float token: 0.92 at 2338
+py float token: 0.93 at 2431
+py float token: 0.7 at 2552

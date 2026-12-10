@@ -1,0 +1,522 @@
+//! SIF v1 core library — zero dependencies.
+//!
+//! Byte layout is identical to `src/sif_core.py`:
+//! `image_bytes + MAGIC(8) + payload_len(4, BE) + UTF-8 JSON + CRC32(4, BE)`.
+
+pub mod json;
+
+use json::Value;
+use std::fmt;
+use std::sync::OnceLock;
+
+pub const MAGIC: &[u8; 8] = b"\x89SIF\r\n\x1a\n";
+pub const MAGIC_LEN: usize = 8;
+pub const LEN_FIELD_LEN: usize = 4;
+pub const CRC_FIELD_LEN: usize = 4;
+pub const HEADER_OVERHEAD: usize = MAGIC_LEN + LEN_FIELD_LEN;
+pub const TRAILER_OVERHEAD: usize = HEADER_OVERHEAD + CRC_FIELD_LEN;
+pub const SCHEMA_VERSION_SUPPORTED: &str = "1.0.0";
+pub const REQUIRED_TOP_LEVEL: [&str; 4] = ["schema_version", "provenance", "image_ref", "caption"];
+pub const VALID_MODEL_TASKS: [&str; 10] = [
+    "caption", "detection", "ocr", "face", "person", "segmentation", "depth", "style",
+    "relation", "classification",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SifError {
+    NotSif(String),
+    Corrupt(String),
+    Schema(String),
+}
+
+impl fmt::Display for SifError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SifError::NotSif(detail) => write!(f, "非合法 .sif：{detail}"),
+            SifError::Corrupt(detail) => write!(f, "SIF 已损坏：{detail}"),
+            SifError::Schema(detail) => write!(f, "语义 schema 不合规：{detail}"),
+        }
+    }
+}
+
+impl std::error::Error for SifError {}
+
+// ---------------- CRC32 (IEEE, same as zlib.crc32) ----------------
+
+/// Slicing-by-8 CRC32 table (reflected IEEE polynomial 0xEDB88320).
+fn crc_table8() -> &'static [[u32; 256]; 8] {
+    static TABLE: OnceLock<[[u32; 256]; 8]> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let mut table = [[0u32; 256]; 8];
+        for (i, slot) in table[0].iter_mut().enumerate() {
+            let mut value = i as u32;
+            for _ in 0..8 {
+                value = if value & 1 != 0 {
+                    0xEDB8_8320 ^ (value >> 1)
+                } else {
+                    value >> 1
+                };
+            }
+            *slot = value;
+        }
+        for n in 1..8 {
+            for i in 0..256 {
+                table[n][i] = (table[n - 1][i] >> 8) ^ table[0][(table[n - 1][i] & 0xFF) as usize];
+            }
+        }
+        table
+    })
+}
+
+pub fn crc32(data: &[u8]) -> u32 {
+    let table = crc_table8();
+    let mut crc = 0xFFFF_FFFFu32;
+    let mut chunks = data.chunks_exact(8);
+    for chunk in &mut chunks {
+        crc ^= u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        crc = table[7][(crc & 0xFF) as usize]
+            ^ table[6][((crc >> 8) & 0xFF) as usize]
+            ^ table[5][((crc >> 16) & 0xFF) as usize]
+            ^ table[4][((crc >> 24) & 0xFF) as usize]
+            ^ table[3][chunk[4] as usize]
+            ^ table[2][chunk[5] as usize]
+            ^ table[1][chunk[6] as usize]
+            ^ table[0][chunk[7] as usize];
+    }
+    for &byte in chunks.remainder() {
+        crc = table[0][((crc ^ byte as u32) & 0xFF) as usize] ^ (crc >> 8);
+    }
+    !crc
+}
+
+// ---------------- Schema validation ----------------
+
+fn is_number(value: &Value) -> bool {
+    matches!(value, Value::Number(_)) && value.as_f64().is_some()
+}
+
+fn is_confidence(value: Option<&Value>) -> bool {
+    match value {
+        Some(v) => is_number(v) && (0.0..=1.0).contains(&v.as_f64().unwrap()),
+        None => false,
+    }
+}
+
+fn is_nonempty_str(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_str).map_or(false, |s| !s.trim().is_empty())
+}
+
+fn is_semver(value: &str) -> bool {
+    let parts: Vec<&str> = value.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_sha256(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn is_hex_color(value: &str) -> bool {
+    value.len() == 7
+        && value.starts_with('#')
+        && value[1..]
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'A'..=b'F').contains(&b))
+}
+
+fn validate_bbox(value: Option<&Value>, path: &str, errors: &mut Vec<String>) {
+    let Some(bbox) = value else {
+        errors.push(format!("{path} 必须是 object"));
+        return;
+    };
+    if bbox.as_object().is_none() {
+        errors.push(format!("{path} 必须是 object"));
+        return;
+    }
+    let coords = bbox.get("coords_norm").and_then(Value::as_array);
+    match coords {
+        Some(arr) if arr.len() == 4 && arr.iter().all(is_number) => {
+            let nums: Vec<f64> = arr.iter().map(|v| v.as_f64().unwrap()).collect();
+            if nums.iter().any(|v| !(0.0..=1.0).contains(v)) {
+                errors.push(format!("{path}.coords_norm 越界（必须 0.0~1.0）"));
+            }
+            if !(nums[0] <= nums[2] && nums[1] <= nums[3]) {
+                errors.push(format!(
+                    "{path}.coords_norm 顺序非法（需 x_min<=x_max 且 y_min<=y_max）"
+                ));
+            }
+        }
+        _ => errors.push(format!(
+            "{path}.coords_norm 必须是 4 个数字的数组 [x_min,y_min,x_max,y_max]"
+        )),
+    }
+    if let Some(format) = bbox.get("format") {
+        if !format.is_null() && format.as_str() != Some("xyxy") {
+            errors.push(format!("{path}.format 必须为 xyxy"));
+        }
+    }
+}
+
+fn validate_provenance(value: &Value, errors: &mut Vec<String>) {
+    if value.as_object().is_none() {
+        errors.push("provenance 必须是 object".to_string());
+        return;
+    }
+    for key in ["pipeline_name", "pipeline_version", "recognition_time"] {
+        if !is_nonempty_str(value.get(key)) {
+            errors.push(format!("provenance.{key} 必须是非空字符串"));
+        }
+    }
+    if let Some(time) = value.get("recognition_time").and_then(Value::as_str) {
+        if !time.contains('T') {
+            errors.push("provenance.recognition_time 必须是 ISO8601 带时区字符串".to_string());
+        }
+    }
+    match value.get("models") {
+        Some(Value::Array(models)) if !models.is_empty() => {
+            for (index, model) in models.iter().enumerate() {
+                let path = format!("provenance.models[{index}]");
+                if model.as_object().is_none() {
+                    errors.push(format!("{path} 必须是 object"));
+                    continue;
+                }
+                for key in ["name", "version", "task"] {
+                    if !is_nonempty_str(model.get(key)) {
+                        errors.push(format!("{path}.{key} 必须是非空字符串"));
+                    }
+                }
+                if let Some(task) = model.get("task").and_then(Value::as_str) {
+                    if !VALID_MODEL_TASKS.contains(&task) {
+                        errors.push(format!("{path}.task 不是合法枚举值: {task}"));
+                    }
+                }
+                if !is_confidence(model.get("confidence_threshold")) {
+                    errors.push(format!("{path}.confidence_threshold 必须是 0.0~1.0"));
+                }
+            }
+        }
+        _ => errors.push("provenance.models 必须是非空 array".to_string()),
+    }
+    if let Some(global) = value.get("global_confidence_threshold") {
+        if !is_confidence(Some(global)) {
+            errors.push("provenance.global_confidence_threshold 必须是 0.0~1.0".to_string());
+        }
+    }
+}
+
+fn validate_image_ref(value: &Value, errors: &mut Vec<String>) {
+    if value.as_object().is_none() {
+        errors.push("image_ref 必须是 object".to_string());
+        return;
+    }
+    for key in ["width", "height"] {
+        if value.get(key).and_then(Value::as_i64).unwrap_or(0) <= 0 {
+            errors.push(format!("image_ref.{key} 必须是正整数"));
+        }
+    }
+    if let Some(sha) = value.get("sha256") {
+        if !sha.is_null() {
+            match sha.as_str() {
+                Some(s) if is_sha256(s) => {}
+                _ => errors.push("image_ref.sha256 必须是 64 位小写十六进制".to_string()),
+            }
+        }
+    }
+}
+
+fn validate_caption(value: &Value, errors: &mut Vec<String>) {
+    if value.as_object().is_none() {
+        errors.push("caption 必须是 object".to_string());
+        return;
+    }
+    if !is_nonempty_str(value.get("short")) {
+        errors.push("caption.short 必须是非空字符串".to_string());
+    }
+    if !is_confidence(value.get("confidence")) {
+        errors.push("caption.confidence 必须是 0.0~1.0".to_string());
+    }
+    if let Some(detailed) = value.get("detailed") {
+        if !detailed.is_null() && detailed.as_str().is_none() {
+            errors.push("caption.detailed 必须是字符串".to_string());
+        }
+    }
+    if let Some(tags) = value.get("tags") {
+        if !tags.is_null() {
+            match tags.as_array() {
+                Some(arr) if arr.iter().all(|v| v.as_str().is_some()) => {}
+                _ => errors.push("caption.tags 必须是字符串数组".to_string()),
+            }
+        }
+    }
+}
+
+/// Return human-readable errors; empty means schema-valid.
+pub fn validate_semantic(semantic: &Value) -> Vec<String> {
+    let mut errors = Vec::new();
+    if semantic.as_object().is_none() {
+        return vec!["语义层顶层必须是 JSON object".to_string()];
+    }
+    for key in REQUIRED_TOP_LEVEL {
+        if semantic.get(key).is_none() || semantic.get(key).unwrap().is_null() {
+            errors.push(format!("缺少必填顶层字段: {key}"));
+        }
+    }
+    if let Some(version) = semantic.get("schema_version") {
+        match version.as_str() {
+            Some(v) if is_semver(v) => {
+                if v.split('.').next() != SCHEMA_VERSION_SUPPORTED.split('.').next() {
+                    errors.push(format!("schema_version 主版本不受支持: {v}"));
+                }
+            }
+            _ => errors.push("schema_version 必须是 MAJOR.MINOR.PATCH 字符串，如 1.0.0".to_string()),
+        }
+    }
+    if let Some(v) = semantic.get("provenance") {
+        validate_provenance(v, &mut errors);
+    }
+    if let Some(v) = semantic.get("image_ref") {
+        validate_image_ref(v, &mut errors);
+    }
+    if let Some(v) = semantic.get("caption") {
+        validate_caption(v, &mut errors);
+    }
+    if let Some(objects) = semantic.get("objects") {
+        match objects.as_array() {
+            Some(items) => {
+                for (index, obj) in items.iter().enumerate() {
+                    let path = format!("objects[{index}]");
+                    if obj.as_object().is_none() {
+                        errors.push(format!("{path} 必须是 object"));
+                        continue;
+                    }
+                    if !is_nonempty_str(obj.get("category")) {
+                        errors.push(format!("{path}.category 必须是非空字符串"));
+                    }
+                    if !is_confidence(obj.get("confidence")) {
+                        errors.push(format!("{path}.confidence 必须是 0.0~1.0"));
+                    }
+                    validate_bbox(obj.get("bbox_2d"), &format!("{path}.bbox_2d"), &mut errors);
+                }
+            }
+            None => errors.push("objects 必须是 array".to_string()),
+        }
+    }
+    if let Some(ocr) = semantic.get("ocr") {
+        if ocr.as_object().is_none() {
+            errors.push("ocr 必须是 object".to_string());
+        } else {
+            match ocr.get("texts").and_then(Value::as_array) {
+                Some(texts) if !texts.is_empty() => {
+                    for (index, text) in texts.iter().enumerate() {
+                        let path = format!("ocr.texts[{index}]");
+                        if text.as_object().is_none() {
+                            errors.push(format!("{path} 必须是 object"));
+                            continue;
+                        }
+                        if !is_nonempty_str(text.get("content")) {
+                            errors.push(format!("{path}.content 必须是非空字符串"));
+                        }
+                        if !is_nonempty_str(text.get("language")) {
+                            errors.push(format!("{path}.language 必须是 BCP-47 字符串"));
+                        }
+                        if !is_confidence(text.get("confidence")) {
+                            errors.push(format!("{path}.confidence 必须是 0.0~1.0"));
+                        }
+                        validate_bbox(text.get("bbox_2d"), &format!("{path}.bbox_2d"), &mut errors);
+                    }
+                }
+                _ => errors.push("ocr.texts 必须是非空 array".to_string()),
+            }
+        }
+    }
+    for group in ["persons", "faces"] {
+        if let Some(items) = semantic.get(group) {
+            match items.as_array() {
+                Some(arr) => {
+                    for (index, item) in arr.iter().enumerate() {
+                        let path = format!("{group}[{index}]");
+                        if item.as_object().is_none() {
+                            errors.push(format!("{path} 必须是 object"));
+                            continue;
+                        }
+                        if !is_confidence(item.get("confidence")) {
+                            errors.push(format!("{path}.confidence 必须是 0.0~1.0"));
+                        }
+                        validate_bbox(item.get("bbox_2d"), &format!("{path}.bbox_2d"), &mut errors);
+                    }
+                }
+                None => errors.push(format!("{group} 必须是 array")),
+            }
+        }
+    }
+    if let Some(style) = semantic.get("visual_style") {
+        if style.as_object().is_none() {
+            errors.push("visual_style 必须是 object".to_string());
+        } else if let Some(colors) = style.get("dominant_colors") {
+            match colors.as_array() {
+                Some(arr) => {
+                    for (index, color) in arr.iter().enumerate() {
+                        let path = format!("visual_style.dominant_colors[{index}]");
+                        if color.as_object().is_none() {
+                            errors.push(format!("{path} 必须是 object"));
+                            continue;
+                        }
+                        match color.get("hex").and_then(Value::as_str) {
+                            Some(h) if is_hex_color(h) => {}
+                            _ => errors.push(format!("{path}.hex 必须是 #RRGGBB 大写十六进制")),
+                        }
+                        if !is_confidence(color.get("proportion")) {
+                            errors.push(format!("{path}.proportion 必须是 0.0~1.0"));
+                        }
+                    }
+                }
+                None => errors.push("visual_style.dominant_colors 必须是 array".to_string()),
+            }
+        }
+    }
+    errors
+}
+
+// ---------------- Codec ----------------
+
+pub fn encode_bytes(image_bytes: &[u8], semantic: &Value) -> Result<Vec<u8>, SifError> {
+    let errors = validate_semantic(semantic);
+    if !errors.is_empty() {
+        return Err(SifError::Schema(errors.join("；")));
+    }
+    let payload = json::dumps(semantic);
+    let payload = payload.as_bytes();
+    if payload.len() > u32::MAX as usize {
+        return Err(SifError::Corrupt("payload_len 超过 4 字节上限".to_string()));
+    }
+    let checksum = crc32(payload);
+    let mut out = Vec::with_capacity(image_bytes.len() + TRAILER_OVERHEAD + payload.len());
+    out.extend_from_slice(image_bytes);
+    out.extend_from_slice(MAGIC);
+    out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    out.extend_from_slice(payload);
+    out.extend_from_slice(&checksum.to_be_bytes());
+    Ok(out)
+}
+
+pub fn encode_json(image_bytes: &[u8], semantic_json: &str) -> Result<Vec<u8>, SifError> {
+    let semantic = json::parse(semantic_json).map_err(SifError::Schema)?;
+    encode_bytes(image_bytes, &semantic)
+}
+
+fn find_magic(data: &[u8]) -> Option<usize> {
+    if data.len() < TRAILER_OVERHEAD {
+        return None;
+    }
+    for at in (0..=data.len() - MAGIC_LEN).rev() {
+        if &data[at..at + MAGIC_LEN] == MAGIC {
+            return Some(at);
+        }
+    }
+    None
+}
+
+/// Zero-copy decode: the returned image/video slice borrows from `sif_bytes`.
+pub fn decode_bytes<'a>(sif_bytes: &'a [u8]) -> Result<(&'a [u8], Value), SifError> {
+    let magic_at = find_magic(sif_bytes)
+        .ok_or_else(|| SifError::NotSif("未找到 trailer magic（需在文件尾追加 SIF v1 trailer）".to_string()))?;
+    let trailer = &sif_bytes[magic_at..];
+    if trailer.len() < TRAILER_OVERHEAD {
+        return Err(SifError::Corrupt(format!(
+            "trailer 长度 {} 小于固定开销 {TRAILER_OVERHEAD} 字节",
+            trailer.len()
+        )));
+    }
+    let payload_len = u32::from_be_bytes(trailer[MAGIC_LEN..HEADER_OVERHEAD].try_into().unwrap()) as usize;
+    let expected_len = TRAILER_OVERHEAD + payload_len;
+    if trailer.len() != expected_len {
+        return Err(SifError::Corrupt(format!(
+            "payload_len={payload_len} 与 trailer 实际长度 {} 不符（应为 {expected_len}）",
+            trailer.len()
+        )));
+    }
+    let payload = &trailer[HEADER_OVERHEAD..HEADER_OVERHEAD + payload_len];
+    let stored_crc =
+        u32::from_be_bytes(trailer[HEADER_OVERHEAD + payload_len..expected_len].try_into().unwrap());
+    let computed_crc = crc32(payload);
+    if stored_crc != computed_crc {
+        return Err(SifError::Corrupt(format!(
+            "CRC32 不匹配（文件 {stored_crc:08x} / 计算 {computed_crc:08x}）"
+        )));
+    }
+    let text = std::str::from_utf8(payload)
+        .map_err(|e| SifError::Schema(format!("JSON UTF-8 解析失败：{e}")))?;
+    let semantic = json::parse(text).map_err(SifError::Schema)?;
+    if semantic.as_object().is_none() {
+        return Err(SifError::Schema("语义层顶层必须是 JSON object".to_string()));
+    }
+    let errors = validate_semantic(&semantic);
+    if !errors.is_empty() {
+        return Err(SifError::Schema(errors.join("；")));
+    }
+    Ok((&sif_bytes[..magic_at], semantic))
+}
+
+/// Owned variant matching Python `decode_bytes`; copies the image/video bytes.
+pub fn decode_bytes_owned(sif_bytes: &[u8]) -> Result<(Vec<u8>, Value), SifError> {
+    let (image, semantic) = decode_bytes(sif_bytes)?;
+    Ok((image.to_vec(), semantic))
+}
+
+#[derive(Debug, Clone)]
+pub struct SifInfo {
+    pub total_len: usize,
+    pub image_len: usize,
+    pub payload_len: usize,
+    pub stored_crc: u32,
+    pub computed_crc: u32,
+    pub schema_version: String,
+    pub caption_short: String,
+}
+
+pub fn inspect_bytes(sif_bytes: &[u8]) -> Result<SifInfo, SifError> {
+    let (image, semantic) = decode_bytes(sif_bytes)?;
+    let payload_len = sif_bytes.len() - image.len() - TRAILER_OVERHEAD;
+    let crc_at = sif_bytes.len() - CRC_FIELD_LEN;
+    let stored_crc =
+        u32::from_be_bytes(sif_bytes[crc_at..crc_at + 4].try_into().unwrap());
+    let payload_start = image.len() + HEADER_OVERHEAD;
+    let computed_crc = crc32(&sif_bytes[payload_start..payload_start + payload_len]);
+    Ok(SifInfo {
+        total_len: sif_bytes.len(),
+        image_len: image.len(),
+        payload_len,
+        stored_crc,
+        computed_crc,
+        schema_version: semantic
+            .get("schema_version")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        caption_short: semantic
+            .get("caption")
+            .and_then(|c| c.get("short"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn crc32_known_vector() {
+        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+    }
+
+    #[test]
+    fn magic_is_exact() {
+        assert_eq!(MAGIC, b"\x89SIF\r\n\x1a\n");
+        assert_eq!(HEADER_OVERHEAD, 12);
+        assert_eq!(TRAILER_OVERHEAD, 16);
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "intent": "describe",
+  "data_status": "示例/虚构",
+  "fields": {
+    "caption": {
+      "confidence": 0.93
+    }
+  },
+  "needs_pixel_fallback": [
+    "caption.detailed（token预算裁剪）",
+    "visual_style（token预算裁剪）",
+    "caption.short（token预算裁剪）",
+    "caption.tags（token预算裁剪）"
+  ],
+  "token_estimate": 10,
+  "truncated_by_budget": true
+}

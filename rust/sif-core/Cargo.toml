@@ -1,0 +1,21 @@
+[package]
+name = "sif-core"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust core library for SIF v1 (semantic-image-format)"
+
+[lib]
+name = "sif_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sif"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

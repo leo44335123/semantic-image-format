@@ -1,0 +1,5 @@
+C4 {"decode_image_equals_base512": true, "decode_semantic_deep_equals_hd_json": true, "validate_semantic_empty": true, "image_ref_512": true, "image_ref_sha_matches_disk": true, "trailer_layout": true}
+coords_px_arrays=5 (require 5) coords_px_numbers=20 (require 20)
+C5_diff_paths=[]
+PIL_nearest_downsample_identical=True sizes=(64, 64)->(512, 512)
+C4_C5_EXIT=0

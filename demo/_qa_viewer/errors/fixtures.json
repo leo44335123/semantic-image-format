@@ -1,0 +1,30 @@
+{
+  "bad_crc.sif": {
+    "bytes": 3498,
+    "sha256": "d59f9ae3eb73dfa93bb7b1c0d1ce15231cbb5cd4e34d95f6a047f525bbe798bf"
+  },
+  "bad_json.sif": {
+    "bytes": 412,
+    "sha256": "ee976fe8d1850443890e616d0512083b1fedd30bc445a1bce43dfd1637aa9fcb"
+  },
+  "bad_len.sif": {
+    "bytes": 3498,
+    "sha256": "c6206512b903204a417d33e86c1af2989ddf25500e5d8eda896f5036281178c9"
+  },
+  "bad_schema.sif": {
+    "bytes": 3066,
+    "sha256": "633fe82aa9a8702993286f35b7cb548fc0cadd2b87afe61e9d1054352b7be651"
+  },
+  "fixtures.json": {
+    "bytes": 907,
+    "sha256": "f1a0d16cfd53d879b897e5ba0efef5f460be2eb0a73f211b7361e4bb9aa1a70c"
+  },
+  "not_sif.bin": {
+    "bytes": 369,
+    "sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e"
+  },
+  "short_trailer.sif": {
+    "bytes": 381,
+    "sha256": "29e8049b69d6727db38154402c9c3f6f6c91718f4f68f7026d190d04f6490c32"
+  }
+}

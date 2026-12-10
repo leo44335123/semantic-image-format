@@ -1,0 +1,55 @@
+[obs01_probe] started_at=2026-12-10T06:40:46+08:00 (shell date -Iseconds)
+[obs01_probe] strengths=[28.0]
+[obs01_probe] qualities=75..75 (n=1)
+[obs01_probe] seed=999999 base_sha256=59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c
+[obs01_probe] payload_sha256=951b19757f20491916e9540a0f2d23d0788241eb08b9a223dde72d9f9b4f7a58
+
+--- JPEG grid (1 cases) ---
+ idx    s    q   jpegB    psnr  biterr status          rs cap
+   0 28.0   75   14585   38.42       0 OK               0   Y
+
+--- Composite block perturbation (positive control) (21 cases) ---
+ idx    s    q   jpegB    psnr  biterr status          rs cap
+   0 28.0   75   14585   78.55       0 OK               0   Y
+   1 28.0   75   14585   74.54       0 OK               0   Y
+   2 28.0   75   14585   68.82       0 OK               0   Y
+   3 28.0   75   14585   63.20       0 OK               0   Y
+   4 28.0   75   14585   59.74       0 OK               0   Y
+   5 28.0   75   14585   55.66       0 OK               0   Y
+   6 28.0   75   14585   52.74       0 OK               0   Y
+   7 28.0   75   14585   72.91       0 OK               0   Y
+   8 28.0   75   14585   68.25       0 OK               0   Y
+   9 28.0   75   14585   63.10       0 OK               0   Y
+  10 28.0   75   14585   57.57       0 OK               0   Y
+  11 28.0   75   14585   54.07       0 OK               0   Y
+  12 28.0   75   14585   50.05       0 OK               0   Y
+  13 28.0   75   14585   46.05       1 OK               1   Y
+  14 28.0   75   14585   67.00       0 OK               0   Y
+  15 28.0   75   14585   62.25       0 OK               0   Y
+  16 28.0   75   14585   56.91       0 OK               0   Y
+  17 28.0   75   14585   51.52       0 OK               0   Y
+  18 28.0   75   14585   48.08       0 OK               0   Y
+  19 28.0   75   14585   44.01       0 OK               0   Y
+  20 28.0   75   14585   40.40       3 OK               3   Y
+
+--- JPEG grid summary (OBS-01 under test) ---
+total_cases                       = 1
+biterr_zero_count                 = 1
+RS_FAIL_count                     = 0
+NOT_FOUND_count                   = 0
+OK_and_rs_corrected_gt_0_count    = 0
+min_nonzero_biterr                = None
+status_distribution               = {'OK': 1}
+
+--- Composite summary (positive control) ---
+total_cases                       = 21
+biterr_zero_count                 = 19
+RS_FAIL_count                     = 0
+NOT_FOUND_count                   = 0
+OK_and_rs_corrected_gt_0_count    = 2
+min_nonzero_biterr                = 1
+status_distribution               = {'OK': 21}
+
+[obs01_probe] total_cases_all_branches=22
+[obs01_probe] finished_at=2026-12-10T06:40:55+08:00 (shell date -Iseconds)
+[obs01_probe] json -> demo\_qa_obs01\_qa_seed.json

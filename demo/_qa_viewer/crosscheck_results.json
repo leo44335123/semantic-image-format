@@ -1,0 +1,1032 @@
+{
+  "summary": {
+    "comparisons": 32,
+    "fields_mismatches": 0,
+    "fallback_mismatches": 0,
+    "intent_mismatches": 0,
+    "status_mismatches": 0,
+    "budget_mismatches": 0,
+    "token_differing_rows": [
+      {
+        "semantic": "sample",
+        "question": "图中有哪些物体",
+        "intent_py": "objects",
+        "intent_js": "objects",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 132,
+        "token_js": 130,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 132,
+        "estimate_from_js_serialization": 130,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 264,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample",
+        "question": "有多少个物品",
+        "intent_py": "objects",
+        "intent_js": "objects",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 132,
+        "token_js": 130,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 132,
+        "estimate_from_js_serialization": 130,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 264,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample",
+        "question": "what objects are in the picture",
+        "intent_py": "objects",
+        "intent_js": "objects",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 132,
+        "token_js": 130,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 132,
+        "estimate_from_js_serialization": 130,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 264,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample",
+        "question": "碟子上面的位置关系是什么",
+        "intent_py": "spatial",
+        "intent_js": "spatial",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 181,
+        "token_js": 179,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 181,
+        "estimate_from_js_serialization": 179,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 425,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample",
+        "question": "left of the cup 在哪里",
+        "intent_py": "spatial",
+        "intent_js": "spatial",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 181,
+        "token_js": 179,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 181,
+        "estimate_from_js_serialization": 179,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 425,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample",
+        "question": "一个完全无关的问题xyz123",
+        "intent_py": "all",
+        "intent_js": "all",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 1029,
+        "token_js": 1027,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 1029,
+        "estimate_from_js_serialization": 1027,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 1241,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample_ai",
+        "question": "图中有哪些物体",
+        "intent_py": "objects",
+        "intent_js": "objects",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 132,
+        "token_js": 130,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 132,
+        "estimate_from_js_serialization": 130,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 264,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample_ai",
+        "question": "有多少个物品",
+        "intent_py": "objects",
+        "intent_js": "objects",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 132,
+        "token_js": 130,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 132,
+        "estimate_from_js_serialization": 130,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 264,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample_ai",
+        "question": "what objects are in the picture",
+        "intent_py": "objects",
+        "intent_js": "objects",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 132,
+        "token_js": 130,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 132,
+        "estimate_from_js_serialization": 130,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 264,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample_ai",
+        "question": "碟子上面的位置关系是什么",
+        "intent_py": "spatial",
+        "intent_js": "spatial",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 181,
+        "token_js": 179,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 181,
+        "estimate_from_js_serialization": 179,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 425,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample_ai",
+        "question": "left of the cup 在哪里",
+        "intent_py": "spatial",
+        "intent_js": "spatial",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 181,
+        "token_js": 179,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 181,
+        "estimate_from_js_serialization": 179,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 425,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      },
+      {
+        "semantic": "sample_ai",
+        "question": "一个完全无关的问题xyz123",
+        "intent_py": "all",
+        "intent_js": "all",
+        "fields_equal": true,
+        "fallback_equal": true,
+        "intent_equal": true,
+        "status_equal": true,
+        "budget_equal": true,
+        "token_py": 1561,
+        "token_js": 1559,
+        "token_delta": -2,
+        "estimate_from_py_serialization": 1561,
+        "estimate_from_js_serialization": 1559,
+        "py_text_converted_to_js_equals_js_text": true,
+        "token_explained_by_format_only": true,
+        "serialization_diff": [
+          {
+            "position": 1241,
+            "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+            "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+          }
+        ]
+      }
+    ],
+    "all_token_diffs_explained_by_serialization": true,
+    "mismatches": []
+  },
+  "rows": [
+    {
+      "semantic": "sample",
+      "question": "请描述这张图片的内容",
+      "intent_py": "describe",
+      "intent_js": "describe",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 301,
+      "token_js": 301,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 300,
+      "estimate_from_js_serialization": 300,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": false,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "讲讲这张图片",
+      "intent_py": "describe",
+      "intent_js": "describe",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 301,
+      "token_js": 301,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 300,
+      "estimate_from_js_serialization": 300,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": false,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "图中有哪些物体",
+      "intent_py": "objects",
+      "intent_js": "objects",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 132,
+      "token_js": 130,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 132,
+      "estimate_from_js_serialization": 130,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "有多少个物品",
+      "intent_py": "objects",
+      "intent_js": "objects",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 132,
+      "token_js": 130,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 132,
+      "estimate_from_js_serialization": 130,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "what objects are in the picture",
+      "intent_py": "objects",
+      "intent_js": "objects",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 132,
+      "token_js": 130,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 132,
+      "estimate_from_js_serialization": 130,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "上面写了什么文字",
+      "intent_py": "ocr",
+      "intent_js": "ocr",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 114,
+      "token_js": 114,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 114,
+      "estimate_from_js_serialization": 114,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "招牌上写的啥字",
+      "intent_py": "ocr",
+      "intent_js": "ocr",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 114,
+      "token_js": 114,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 114,
+      "estimate_from_js_serialization": 114,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "what does it say",
+      "intent_py": "ocr",
+      "intent_js": "ocr",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 114,
+      "token_js": 114,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 114,
+      "estimate_from_js_serialization": 114,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "碟子上面的位置关系是什么",
+      "intent_py": "spatial",
+      "intent_js": "spatial",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 181,
+      "token_js": 179,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 181,
+      "estimate_from_js_serialization": 179,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "left of the cup 在哪里",
+      "intent_py": "spatial",
+      "intent_js": "spatial",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 181,
+      "token_js": 179,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 181,
+      "estimate_from_js_serialization": 179,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "图片来源与使用的模型",
+      "intent_py": "provenance",
+      "intent_js": "provenance",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 169,
+      "token_js": 169,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 168,
+      "estimate_from_js_serialization": 168,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": false,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "谁画的这张图",
+      "intent_py": "provenance",
+      "intent_js": "provenance",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 169,
+      "token_js": 169,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 168,
+      "estimate_from_js_serialization": 168,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": false,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample",
+      "question": "置信度如何",
+      "intent_py": "confidence",
+      "intent_js": "confidence",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 266,
+      "token_js": 266,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 266,
+      "estimate_from_js_serialization": 266,
+      "py_text_converted_to_js_equals_js_text": false,
+      "token_explained_by_format_only": false,
+      "serialization_diff": [
+        {
+          "position": 129,
+          "python": "bjects[0].confidence\",\"category\":\"cup\",\"confiden",
+          "javascript": "bjects[0].confidence\",\"confidence\":0.95,\"categor"
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "有多可靠",
+      "intent_py": "confidence",
+      "intent_js": "confidence",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 266,
+      "token_js": 266,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 266,
+      "estimate_from_js_serialization": 266,
+      "py_text_converted_to_js_equals_js_text": false,
+      "token_explained_by_format_only": false,
+      "serialization_diff": [
+        {
+          "position": 129,
+          "python": "bjects[0].confidence\",\"category\":\"cup\",\"confiden",
+          "javascript": "bjects[0].confidence\",\"confidence\":0.95,\"categor"
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "how sure are you",
+      "intent_py": "confidence",
+      "intent_js": "confidence",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 266,
+      "token_js": 266,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 266,
+      "estimate_from_js_serialization": 266,
+      "py_text_converted_to_js_equals_js_text": false,
+      "token_explained_by_format_only": false,
+      "serialization_diff": [
+        {
+          "position": 129,
+          "python": "bjects[0].confidence\",\"category\":\"cup\",\"confiden",
+          "javascript": "bjects[0].confidence\",\"confidence\":0.95,\"categor"
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "question": "一个完全无关的问题xyz123",
+      "intent_py": "all",
+      "intent_js": "all",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 1029,
+      "token_js": 1027,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 1029,
+      "estimate_from_js_serialization": 1027,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 1241,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "请描述这张图片的内容",
+      "intent_py": "describe",
+      "intent_js": "describe",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 301,
+      "token_js": 301,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 300,
+      "estimate_from_js_serialization": 300,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": false,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "讲讲这张图片",
+      "intent_py": "describe",
+      "intent_js": "describe",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 301,
+      "token_js": 301,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 300,
+      "estimate_from_js_serialization": 300,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": false,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "图中有哪些物体",
+      "intent_py": "objects",
+      "intent_js": "objects",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 132,
+      "token_js": 130,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 132,
+      "estimate_from_js_serialization": 130,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "有多少个物品",
+      "intent_py": "objects",
+      "intent_js": "objects",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 132,
+      "token_js": 130,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 132,
+      "estimate_from_js_serialization": 130,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "what objects are in the picture",
+      "intent_py": "objects",
+      "intent_js": "objects",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 132,
+      "token_js": 130,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 132,
+      "estimate_from_js_serialization": 130,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "上面写了什么文字",
+      "intent_py": "ocr",
+      "intent_js": "ocr",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 114,
+      "token_js": 114,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 114,
+      "estimate_from_js_serialization": 114,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "招牌上写的啥字",
+      "intent_py": "ocr",
+      "intent_js": "ocr",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 114,
+      "token_js": 114,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 114,
+      "estimate_from_js_serialization": 114,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "what does it say",
+      "intent_py": "ocr",
+      "intent_js": "ocr",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 114,
+      "token_js": 114,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 114,
+      "estimate_from_js_serialization": 114,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "碟子上面的位置关系是什么",
+      "intent_py": "spatial",
+      "intent_js": "spatial",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 181,
+      "token_js": 179,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 181,
+      "estimate_from_js_serialization": 179,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "left of the cup 在哪里",
+      "intent_py": "spatial",
+      "intent_js": "spatial",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 181,
+      "token_js": 179,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 181,
+      "estimate_from_js_serialization": 179,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "图片来源与使用的模型",
+      "intent_py": "provenance",
+      "intent_js": "provenance",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 701,
+      "token_js": 701,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 701,
+      "estimate_from_js_serialization": 701,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "谁画的这张图",
+      "intent_py": "provenance",
+      "intent_js": "provenance",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 701,
+      "token_js": 701,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 701,
+      "estimate_from_js_serialization": 701,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": []
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "置信度如何",
+      "intent_py": "confidence",
+      "intent_js": "confidence",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 266,
+      "token_js": 266,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 266,
+      "estimate_from_js_serialization": 266,
+      "py_text_converted_to_js_equals_js_text": false,
+      "token_explained_by_format_only": false,
+      "serialization_diff": [
+        {
+          "position": 129,
+          "python": "bjects[0].confidence\",\"category\":\"cup\",\"confiden",
+          "javascript": "bjects[0].confidence\",\"confidence\":0.95,\"categor"
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "有多可靠",
+      "intent_py": "confidence",
+      "intent_js": "confidence",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 266,
+      "token_js": 266,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 266,
+      "estimate_from_js_serialization": 266,
+      "py_text_converted_to_js_equals_js_text": false,
+      "token_explained_by_format_only": false,
+      "serialization_diff": [
+        {
+          "position": 129,
+          "python": "bjects[0].confidence\",\"category\":\"cup\",\"confiden",
+          "javascript": "bjects[0].confidence\",\"confidence\":0.95,\"categor"
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "how sure are you",
+      "intent_py": "confidence",
+      "intent_js": "confidence",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 266,
+      "token_js": 266,
+      "token_delta": 0,
+      "estimate_from_py_serialization": 266,
+      "estimate_from_js_serialization": 266,
+      "py_text_converted_to_js_equals_js_text": false,
+      "token_explained_by_format_only": false,
+      "serialization_diff": [
+        {
+          "position": 129,
+          "python": "bjects[0].confidence\",\"category\":\"cup\",\"confiden",
+          "javascript": "bjects[0].confidence\",\"confidence\":0.95,\"categor"
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "question": "一个完全无关的问题xyz123",
+      "intent_py": "all",
+      "intent_js": "all",
+      "fields_equal": true,
+      "fallback_equal": true,
+      "intent_equal": true,
+      "status_equal": true,
+      "budget_equal": true,
+      "token_py": 1561,
+      "token_js": 1559,
+      "token_delta": -2,
+      "estimate_from_py_serialization": 1561,
+      "estimate_from_js_serialization": 1559,
+      "py_text_converted_to_js_equals_js_text": true,
+      "token_explained_by_format_only": true,
+      "serialization_diff": [
+        {
+          "position": 1241,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    }
+  ]
+}

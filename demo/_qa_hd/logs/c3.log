@@ -1,0 +1,7 @@
+script_blocks=1 (require 1)
+node_check_exit=0
+node_check_stderr=''
+embedded_len=6394 disk_len=6394 byte_equal=True
+embedded_sha256=1051537774e7b5369d100659d6dc0df83fb4cb477269be144f66a4a7fe175363
+disk_sha256=1051537774e7b5369d100659d6dc0df83fb4cb477269be144f66a4a7fe175363
+C3_EXIT=0

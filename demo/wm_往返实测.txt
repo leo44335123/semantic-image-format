@@ -1,0 +1,10 @@
+T2 watermark JPEG round trip, started_at=2026-12-10T05:05:53+08:00 (shell date -Iseconds)
+base512.png sha256=59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c
+payload bytes=256 sentinel=0xA5 sha256=951b19757f20491916e9540a0f2d23d0788241eb08b9a223dde72d9f9b4f7a58
+PSNR(base vs watermarked)=41.60 dB
+[watermarked.png] bit_errors=0 status=OK rs_corrected=0 caption='一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气'
+[q75] jpeg_bytes=14158 sha256=789d8716bdda8755f6c7bd1cbf37ba158992933b884ba0d89ddab0fba7b79945
+[JPEG q75] bit_errors=0 status=OK rs_corrected=0 caption='一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气'
+[q50] jpeg_bytes=13788 sha256=4ea1ab6081ce328fdd963c93dd286eac9fc482c9c4397495d59e4e3b2ab1efdb
+[JPEG q50] bit_errors=0 status=OK rs_corrected=0 caption='一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气'
+finished_at=2026-12-10T05:05:55+08:00 (shell date -Iseconds)

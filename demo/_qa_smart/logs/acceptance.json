@@ -1,0 +1,128 @@
+{
+  "summary": {
+    "passed": 20,
+    "total": 20
+  },
+  "results": [
+    {
+      "id": "A1",
+      "name": "既有基线零改动（5 核心源 + sample_mech.sif）",
+      "pass": true,
+      "evidence": "6/6 unchanged"
+    },
+    {
+      "id": "B1",
+      "name": "selftest 全部 PASS",
+      "pass": true,
+      "evidence": "PASS标记=48, rc=0"
+    },
+    {
+      "id": "C1",
+      "name": "新增两模块编译通过",
+      "pass": true,
+      "evidence": "rc=0"
+    },
+    {
+      "id": "C2",
+      "name": "零网络调用（静态扫描）",
+      "pass": true,
+      "evidence": "no network API"
+    },
+    {
+      "id": "D1",
+      "name": "库版本与能力清单",
+      "pass": true,
+      "evidence": "v=1.0.0, caps=10"
+    },
+    {
+      "id": "D2",
+      "name": "模块级便捷函数齐全",
+      "pass": true,
+      "evidence": "9 functions"
+    },
+    {
+      "id": "D3",
+      "name": "inspect 语义计数正确",
+      "pass": true,
+      "evidence": "obj=4,ocr=2,magic=True"
+    },
+    {
+      "id": "E1",
+      "name": "SIF->PNG 底图是 PNG 时字节透传",
+      "pass": true,
+      "evidence": "passthrough=True, bytes=9278"
+    },
+    {
+      "id": "E2",
+      "name": "输出是合法 PNG",
+      "pass": true,
+      "evidence": "format=PNG"
+    },
+    {
+      "id": "F1",
+      "name": "PNG->SIF 自动生成占位骨架",
+      "pass": true,
+      "evidence": "src=auto_placeholder, 512x512"
+    },
+    {
+      "id": "F2",
+      "name": "占位语义 schema 合法且标注诚实",
+      "pass": true,
+      "evidence": "errors=0, x_smart data_status=example"
+    },
+    {
+      "id": "F3",
+      "name": "PNG->SIF->decode 底图字节零改动",
+      "pass": true,
+      "evidence": "equal=True"
+    },
+    {
+      "id": "F4",
+      "name": "--semantic 走调用方真实语义",
+      "pass": true,
+      "evidence": "src=caller_provided"
+    },
+    {
+      "id": "F5",
+      "name": "编码确定性：real.sif == sample_mech.sif 逐字节",
+      "pass": true,
+      "evidence": "equal=True"
+    },
+    {
+      "id": "G1",
+      "name": "JPEG 输入识别 source_format=jpeg",
+      "pass": true,
+      "evidence": "fmt=jpeg"
+    },
+    {
+      "id": "G2",
+      "name": "JPEG 底图导出 PNG 走转码（非透传）",
+      "pass": true,
+      "evidence": "passthrough=False"
+    },
+    {
+      "id": "H1",
+      "name": "answer 走 FastRead 输出非空",
+      "pass": true,
+      "evidence": "len=1662"
+    },
+    {
+      "id": "H2",
+      "name": "intent 缺块软降级不崩溃",
+      "pass": true,
+      "evidence": "len=456"
+    },
+    {
+      "id": "H3",
+      "name": "describe 语义摘要非空",
+      "pass": true,
+      "evidence": "len=1450"
+    },
+    {
+      "id": "I1",
+      "name": "CLI 8 用例返回码正确（7 成功 + 1 失败）",
+      "pass": true,
+      "evidence": "info:0/0 inspect:0/0 describe:0/0 answer:0/0 intent:0/0 sif2png:0/0 png2sif:0/0 bad-inspect:1/1"
+    }
+  ]
+}

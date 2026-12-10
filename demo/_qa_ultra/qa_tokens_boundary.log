@@ -1,0 +1,45 @@
+=== C3 独立 token 重算（直接 tiktoken o200k_base，不调用 ultra_read.count_tokens）===
+tiktoken 版本=0.14.0 ; 编码=o200k_base ; full_chars=1242 ; full_tokens=835
+[PASS] 分母 full=835 真 token（实测 835）
+[PASS] L0_micro   /keywords       indep=15t/55.67x disk=15t/55.67x expect=15t/55.67x text_match=True
+[PASS] L0_micro   /minimal        indep=10t/83.5x disk=10t/83.5x expect=10t/83.5x text_match=True
+[PASS] L0_micro   /structured     indep=15t/55.67x disk=15t/55.67x expect=15t/55.67x text_match=True
+[PASS] L0_micro   /tags_relation  indep=12t/69.58x disk=12t/69.58x expect=12t/69.58x text_match=True
+[PASS] L1_answer  /describe       indep=31t/26.94x disk=31t/26.94x expect=31t/26.94x text_match=True
+[PASS] L1_answer  /objects        indep=7t/119.29x disk=7t/119.29x expect=7t/119.29x text_match=True
+[PASS] L1_answer  /ocr            indep=5t/167.0x disk=5t/167.0x expect=5t/167.0x text_match=True
+[PASS] L1_answer  /spatial        indep=14t/59.64x disk=14t/59.64x expect=14t/59.64x text_match=True
+[PASS] L1_answer  /provenance     indep=17t/49.12x disk=17t/49.12x expect=17t/49.12x text_match=True
+[PASS] L1_answer  /confidence     indep=15t/55.67x disk=15t/55.67x expect=15t/55.67x text_match=True
+[PASS] L2_full    /caption_short  indep=27t/30.93x disk=27t/30.93x expect=27t/30.93x text_match=True
+C3 结论：PASS（11/11 卡逐项 MATCH）
+
+=== C5 诚实边界完整性（JSON claim_boundary + T21 文档逐条）===
+claim_boundary 条数=5
+[PASS] ①信息论天花板                JSON=True T21文档=True
+[PASS] ②代价是信息减少               JSON=True T21文档=True
+[PASS] ③旧估算分列                 JSON=True T21文档=True
+[PASS] ④不接API/虚构/数据不足         JSON=True T21文档=True
+[PASS] ⑤patch不可换算费用           JSON=True T21文档=True
+说明：①条边界正文用「约 31x」，精确值 30.93 见 bench.theoretical_floor_ratio 与报告/规范第4节，属等价表述，非弱化。
+C5 结论：PASS
+
+=== C6 达标真实性（>=3 卡 >=50x，分母=full=835 真 token）===
+达标卡（独立重算 >=50x 且 token/ratio 与磁盘一致）：
+  L0_micro/keywords = 15t -> 55.67x
+  L0_micro/minimal = 10t -> 83.5x
+  L0_micro/structured = 15t -> 55.67x
+  L0_micro/tags_relation = 12t -> 69.58x
+  L1_answer/objects = 7t -> 119.29x
+  L1_answer/ocr = 5t -> 167.0x
+  L1_answer/spatial = 14t -> 59.64x
+  L1_answer/confidence = 15t -> 55.67x
+>=50x 卡数=8（要求>=3）；分母 full=835 真 token=True
+C6 结论：PASS
+
+=== C10 口径一致性（窄卡 50-100x vs 完整图意 31x 天花板）===
+[PASS] 完整图意约31x
+[PASS] 50x以上仅丢信息卡
+[PASS] 不得宣称完整50x
+[PASS] 不宣称完整识别提速100倍
+C10 结论：PASS

@@ -1,0 +1,91 @@
+{
+  "passed": 14,
+  "total": 14,
+  "all_pass": true,
+  "checks": [
+    {
+      "id": "A1",
+      "name": "既有基线 12 文件哈希不变",
+      "pass": true,
+      "evidence": "drift=[]"
+    },
+    {
+      "id": "B1",
+      "name": "selftest 全通过",
+      "pass": true,
+      "evidence": "rc=0"
+    },
+    {
+      "id": "C1",
+      "name": "库 12 能力 + 零网络 + 透传声明",
+      "pass": true,
+      "evidence": "caps=12"
+    },
+    {
+      "id": "D1",
+      "name": "ffmpeg 真实探测元数据",
+      "pass": true,
+      "evidence": "dur=28.5 fps=30.0 wh=1280x720"
+    },
+    {
+      "id": "E1",
+      "name": "解码视频字节原样 + schema 合法",
+      "pass": true,
+      "evidence": "video=404144B trailer=2167B"
+    },
+    {
+      "id": "F1",
+      "name": "5 场景时间轴连续且末边界=实测时长",
+      "pass": true,
+      "evidence": "scenes=[('intro', 0.0, 4.0), ('structure', 4.0, 10.5), ('convert', 10.5, 17.0), ('volume', 17.0, 24.5), ('outro', 24.5, 28.5)]"
+    },
+    {
+      "id": "G1",
+      "name": "data_status/notice 诚实（不冒充真实识别）",
+      "pass": true,
+      "evidence": "status=example probe=ffmpeg -i (local)"
+    },
+    {
+      "id": "H1",
+      "name": "describe 含真实分辨率（非 None）",
+      "pass": true,
+      "evidence": "时长 28.5s | 1280x720 @ 30.0fps | codec=h264"
+    },
+    {
+      "id": "H2",
+      "name": "answer 场景问答命中 5 段",
+      "pass": true,
+      "evidence": "[0.0s-4.0s] 片头：SIF · 语义图片格式 | [4.0s-10.5s] 文件结构：底图 + trailer 四段 | [10.5s-17.0s] "
+    },
+    {
+      "id": "I1",
+      "name": "sif2video 底图字节零改动透传",
+      "pass": true,
+      "evidence": "video_bytes=404144"
+    },
+    {
+      "id": "J1",
+      "name": "编码确定性（视频字节一致 + 除时间/uri 外语义一致）",
+      "pass": true,
+      "evidence": "video_identical=True semantic_identical=True"
+    },
+    {
+      "id": "K1",
+      "name": "CLI 8 用例返回码正确（7 成功 + 1 失败）",
+      "pass": true,
+      "evidence": "info:0 probe:0 inspect:0 describe:0 timeline:0 answer:0 sif2video:0 inspect:3"
+    },
+    {
+      "id": "L1",
+      "name": "零网络调用静态扫描",
+      "pass": true,
+      "evidence": "hits=[]"
+    },
+    {
+      "id": "M1",
+      "name": "新增模块编译通过",
+      "pass": true,
+      "evidence": "rc=0"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+all imports:
+  {'line': 17, 'module': 'functools', 'as': None}
+  {'line': 18, 'module': 'json', 'as': None}
+  {'line': 19, 'module': 'math', 'as': None}
+  {'line': 20, 'module': 'os', 'as': None}
+  {'line': 21, 'module': 'statistics', 'as': None}
+  {'line': 22, 'module': 'subprocess', 'as': None}
+  {'line': 23, 'module': 'sys', 'as': None}
+  {'line': 24, 'module': 'time', 'as': None}
+  {'line': 44, 'module': 'sif_core', 'as': None}
+  {'line': 45, 'module': 'build_prompt', 'as': None, 'names': ['build_prompt']}
+  {'line': 46, 'module': 'fast_read', 'as': None, 'names': ['BENCH_INTENTS', 'estimate_tokens', 'render_fast_prompt', 'slice_semantic']}
+  {'line': 30, 'module': 'tiktoken', 'as': None}
+  {'line': 332, 'module': 'PIL', 'as': None, 'names': ['Image']}
+network flagged: []

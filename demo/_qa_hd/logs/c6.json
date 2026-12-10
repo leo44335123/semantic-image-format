@@ -1,0 +1,83 @@
+{
+  "checks": {
+    "demos_lines_unique": true,
+    "reverse_rebuild_byte_equal": true,
+    "hunks_exactly_4": true,
+    "panel_anchors_preserved": true,
+    "hd_button_added_only": true
+  },
+  "hunks": [
+    {
+      "tag": "insert",
+      "panel": [
+        124,
+        123
+      ],
+      "hd": [
+        124,
+        124
+      ]
+    },
+    {
+      "tag": "replace",
+      "panel": [
+        228,
+        228
+      ],
+      "hd": [
+        229,
+        230
+      ]
+    },
+    {
+      "tag": "replace",
+      "panel": [
+        935,
+        935
+      ],
+      "hd": [
+        937,
+        937
+      ]
+    },
+    {
+      "tag": "insert",
+      "panel": [
+        981,
+        980
+      ],
+      "hd": [
+        983,
+        983
+      ]
+    }
+  ],
+  "anchors": {
+    "b64Panel": {
+      "panel": 1,
+      "hd": 1
+    },
+    "b64Input": {
+      "panel": 3,
+      "hd": 3
+    },
+    "b64LoadBtn": {
+      "panel": 2,
+      "hd": 2
+    },
+    "demoBtn": {
+      "panel": 2,
+      "hd": 2
+    },
+    "demoAiBtn": {
+      "panel": 2,
+      "hd": 2
+    },
+    "demoHdBtn": {
+      "panel": 0,
+      "hd": 2
+    }
+  },
+  "panel_sha256": "db860526b52c49f7425b8330e29ef5540283c80df226d59241986ac78ba12b0e",
+  "hd_sha256": "6051ebe3f30203673255033995ab70b7bbfe46079757387770947c201fa655b0"
+}

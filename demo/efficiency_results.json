@@ -1,0 +1,253 @@
+{
+  "data_status": "示例/虚构",
+  "token_method": "tiktoken o200k_base (real tokenizer)",
+  "vision_method": "OpenAI 官方 32px patch 规则建模",
+  "generated_at": "2026-12-10T08:23:59+08:00",
+  "description": "常规视觉读图（官方 patch 规则建模） vs SIF FastRead 读语义（tiktoken 真 token）效率对比；demo 语义为示例/虚构，非真实识别结果；不调用任何 API、不联网。",
+  "token_comparison": {
+    "data_status": "示例/虚构",
+    "token_method": "tiktoken o200k_base (real tokenizer)",
+    "vision_method": "OpenAI 官方 32px patch 规则建模",
+    "min_confidence": 0.7,
+    "full": {
+      "scope": "全量",
+      "intent": "v1 prompt",
+      "chars": 1242,
+      "real_tokens": 835,
+      "old_estimate_tokens": 877,
+      "same_text_estimate_tokens": 873,
+      "old_reported_compression": 1.0,
+      "real_compression": 1.0,
+      "compression_basis": "self (baseline)"
+    },
+    "intents": {
+      "describe": {
+        "scope": "切片",
+        "intent": "describe",
+        "compact_chars": 608,
+        "compact_real_tokens": 276,
+        "compact_old_estimate_tokens": 301,
+        "compact_same_text_estimate_tokens": 301,
+        "rendered_chars": 1047,
+        "rendered_real_tokens": 463,
+        "rendered_compression_vs_full": 1.8,
+        "real_compression": 3.03,
+        "old_reported_compression": 2.05,
+        "data_status": "示例/虚构"
+      },
+      "objects": {
+        "scope": "切片",
+        "intent": "objects",
+        "compact_chars": 438,
+        "compact_real_tokens": 171,
+        "compact_old_estimate_tokens": 132,
+        "compact_same_text_estimate_tokens": 132,
+        "rendered_chars": 1136,
+        "rendered_real_tokens": 395,
+        "rendered_compression_vs_full": 2.11,
+        "real_compression": 4.88,
+        "old_reported_compression": 2.84,
+        "data_status": "示例/虚构"
+      },
+      "ocr": {
+        "scope": "切片",
+        "intent": "ocr",
+        "compact_chars": 370,
+        "compact_real_tokens": 144,
+        "compact_old_estimate_tokens": 114,
+        "compact_same_text_estimate_tokens": 114,
+        "rendered_chars": 992,
+        "rendered_real_tokens": 337,
+        "rendered_compression_vs_full": 2.48,
+        "real_compression": 5.8,
+        "old_reported_compression": 3.37,
+        "data_status": "示例/虚构"
+      },
+      "spatial": {
+        "scope": "切片",
+        "intent": "spatial",
+        "compact_chars": 602,
+        "compact_real_tokens": 229,
+        "compact_old_estimate_tokens": 181,
+        "compact_same_text_estimate_tokens": 181,
+        "rendered_chars": 1349,
+        "rendered_real_tokens": 479,
+        "rendered_compression_vs_full": 1.74,
+        "real_compression": 3.65,
+        "old_reported_compression": 2.07,
+        "data_status": "示例/虚构"
+      },
+      "provenance": {
+        "scope": "切片",
+        "intent": "provenance",
+        "compact_chars": 496,
+        "compact_real_tokens": 153,
+        "compact_old_estimate_tokens": 169,
+        "compact_same_text_estimate_tokens": 169,
+        "rendered_chars": 821,
+        "rendered_real_tokens": 301,
+        "rendered_compression_vs_full": 2.77,
+        "real_compression": 5.46,
+        "old_reported_compression": 2.51,
+        "data_status": "示例/虚构"
+      },
+      "confidence": {
+        "scope": "切片",
+        "intent": "confidence",
+        "compact_chars": 877,
+        "compact_real_tokens": 225,
+        "compact_old_estimate_tokens": 266,
+        "compact_same_text_estimate_tokens": 266,
+        "rendered_chars": 1385,
+        "rendered_real_tokens": 445,
+        "rendered_compression_vs_full": 1.88,
+        "real_compression": 3.71,
+        "old_reported_compression": 1.42,
+        "data_status": "示例/虚构"
+      }
+    },
+    "compression_method_note": "真实压缩比 = 全量真 token / 紧凑切片真 token；旧报告压缩比 = 全量字符 / 切片字符（历史 bench 口径，本质是字符比而非 token 比）。",
+    "estimate_gap_note": "旧估算口径为 CJK 字符 1.5 / 其他字符 0.3 后向上取整，并非真实 BPE；差异来源：①旧报告压缩比是字符比不是 token 比；②估算把 ASCII 结构符按 0.3 低估（紧凑 JSON 以 ASCII 标点/键名为主，真实 BPE 约 2.5 字符/token）；③历史快照全量文本 1246 字符，当前 build_prompt 为 1242 字符，故旧估算 877 vs 当前同文本 873。"
+  },
+  "vision_model": {
+    "data_status": "示例/虚构",
+    "token_method": "tiktoken o200k_base (real tokenizer)",
+    "vision_method": "OpenAI 官方 32px patch 规则建模",
+    "formula": "patch_count = ceil(width/32) * ceil(height/32)",
+    "multiplier_note": "billable token = patch_count × multiplier，multiplier 依模型而异；官方文档可抓取片段未给出具体数值 → 本次未取值（数据不足），不编造计费 token。",
+    "model_budget_note": "主理人查证官方公开文档：gpt-5.4/5.5 有 patch budget（2500/10000，超出按官方规则缩放）；gpt-4o/4.1 采用 tile 规则（low 档固定 / high 档按 tile）。预算/tile 规则与 patch 口径不同，本基准只做 32px patch 建模，不外推计费值。",
+    "samples": [
+      {
+        "width": 64,
+        "height": 64,
+        "patch": 32,
+        "cols": 2,
+        "rows": 2,
+        "patch_count": 4,
+        "formula": "patch_count = ceil(width/patch) * ceil(height/patch)",
+        "multiplier": null,
+        "billable_tokens": null,
+        "billable_formula": "billable_tokens = ceil(patch_count * multiplier)",
+        "multiplier_note": "billable token = patch_count × multiplier，multiplier 依模型而异；官方文档可抓取片段未给出具体数值 → 本次未取值（数据不足），不编造计费 token。",
+        "model_budget_note": "主理人查证官方公开文档：gpt-5.4/5.5 有 patch budget（2500/10000，超出按官方规则缩放）；gpt-4o/4.1 采用 tile 规则（low 档固定 / high 档按 tile）。预算/tile 规则与 patch 口径不同，本基准只做 32px patch 建模，不外推计费值。",
+        "data_status": "示例/虚构",
+        "token_method": "tiktoken o200k_base (real tokenizer)",
+        "vision_method": "OpenAI 官方 32px patch 规则建模",
+        "is_api_measured": false
+      },
+      {
+        "width": 512,
+        "height": 512,
+        "patch": 32,
+        "cols": 16,
+        "rows": 16,
+        "patch_count": 256,
+        "formula": "patch_count = ceil(width/patch) * ceil(height/patch)",
+        "multiplier": null,
+        "billable_tokens": null,
+        "billable_formula": "billable_tokens = ceil(patch_count * multiplier)",
+        "multiplier_note": "billable token = patch_count × multiplier，multiplier 依模型而异；官方文档可抓取片段未给出具体数值 → 本次未取值（数据不足），不编造计费 token。",
+        "model_budget_note": "主理人查证官方公开文档：gpt-5.4/5.5 有 patch budget（2500/10000，超出按官方规则缩放）；gpt-4o/4.1 采用 tile 规则（low 档固定 / high 档按 tile）。预算/tile 规则与 patch 口径不同，本基准只做 32px patch 建模，不外推计费值。",
+        "data_status": "示例/虚构",
+        "token_method": "tiktoken o200k_base (real tokenizer)",
+        "vision_method": "OpenAI 官方 32px patch 规则建模",
+        "is_api_measured": false
+      }
+    ],
+    "is_api_measured": false
+  },
+  "local_timing": {
+    "data_status": "示例/虚构",
+    "token_method": "tiktoken o200k_base (real tokenizer)",
+    "vision_method": "OpenAI 官方 32px patch 规则建模",
+    "parse": {
+      "repeats": 200,
+      "sif_bytes": 3498,
+      "decode_ok": true,
+      "image_bytes_and_schema": [
+        369,
+        "1.0.0"
+      ],
+      "mean_ms": 0.0292,
+      "median_ms": 0.0284,
+      "min_ms": 0.0275,
+      "max_ms": 0.0925,
+      "note": "纯本地 SIF trailer 解析（magic 反向定位 + payload_len/CRC32 校验 + JSON schema 校验），不代表模型推理延迟、不代表 API 往返耗时。",
+      "data_status": "示例/虚构",
+      "token_method": "tiktoken o200k_base (real tokenizer)",
+      "vision_method": "OpenAI 官方 32px patch 规则建模",
+      "is_api_measured": false
+    },
+    "pixel_scan": {
+      "width": 512,
+      "height": 512,
+      "pixels_per_run": 262144,
+      "repeats": 5,
+      "available": true,
+      "per_run_ms": [
+        11.0639,
+        10.5592,
+        10.5136,
+        10.6161,
+        10.7294
+      ],
+      "note": "仅本地像素遍历（Pillow Image.load() 逐像素访问），非模型推理、非 API 计费；checksum 用于证明像素确被读取（防止空循环）。",
+      "data_status": "示例/虚构",
+      "token_method": "tiktoken o200k_base (real tokenizer)",
+      "vision_method": "OpenAI 官方 32px patch 规则建模",
+      "is_api_measured": false,
+      "checksum_mod_1000003": 0,
+      "mean_ms": 10.6964,
+      "median_ms": 10.6161
+    },
+    "disclaimer": "以上均为本地实测，不是模型推理延迟；推理延迟/准确率/费用：数据不足。"
+  },
+  "legacy_benchmark": {
+    "source": "demo/fastread_bench.txt",
+    "generated_at": "2026-12-10T05:48:20+08:00（shell date -Iseconds 实取）",
+    "full": {
+      "chars": 1246,
+      "old_estimate_tokens": 877,
+      "old_reported_compression": 1.0
+    },
+    "intents": {
+      "describe": {
+        "chars": 608,
+        "old_estimate_tokens": 301,
+        "old_reported_compression": 2.05
+      },
+      "objects": {
+        "chars": 438,
+        "old_estimate_tokens": 132,
+        "old_reported_compression": 2.84
+      },
+      "ocr": {
+        "chars": 370,
+        "old_estimate_tokens": 114,
+        "old_reported_compression": 3.37
+      },
+      "spatial": {
+        "chars": 602,
+        "old_estimate_tokens": 181,
+        "old_reported_compression": 2.07
+      },
+      "provenance": {
+        "chars": 496,
+        "old_estimate_tokens": 169,
+        "old_reported_compression": 2.51
+      },
+      "confidence": {
+        "chars": 877,
+        "old_estimate_tokens": 266,
+        "old_reported_compression": 1.42
+      }
+    }
+  },
+  "honest_boundaries": [
+    "1. 512×512 图在官方 patch 口径下约 256 patches（乘数前），SIF ocr 紧凑切片 144 真 token → 更省；但 SIF 渲染后提示词为 337 真 token，反而多于 256 patches（乘数前），优势在渲染口径下反转。",
+    "2. 64×64 小图仅 4 patches（乘数前；远程计费 low 档为固定 token），SIF 切片 144–229 真 token → 小图场景 SIF 未必更省，不能宣称普遍优势。",
+    "3. 视觉侧 token 是官方规则的建模值（且 multiplier 未取值），不是 API 实测账单；文本侧是 tiktoken 真实计数，也不是任何模型的实际计费账单。两者均非真实费用。",
+    "4. 推理延迟、准确率、费用：数据不足（不接真实 API、demo 语义为示例/虚构），一律不给出数字，仅提供本地解析/像素遍历耗时并明确标注非模型推理。",
+    "5. 省 token 的适用条件：大图 + 窄意图 + 紧凑切片 + 高分辨率场景；全量注入或渲染提示词时优势消失甚至反转（见边界 1/2）。"
+  ]
+}

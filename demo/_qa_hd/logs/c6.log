@@ -1,0 +1,12 @@
+anchor[HD button line] count=1 (require 1)
+DEMOS lines panel_ai=1 hd_ai=1 hd_hd=1
+anchor[loadDemo label] count=1 (require 1)
+anchor[init listener] count=1 (require 1)
+reverse_rebuild_byte_equal=True panel=68291B hd=77101B rebuilt=68291B
+non_equal_hunks=4 (require 4)
+  hunk1: insert panel_lines[124..123] hd_lines[124..124]
+  hunk2: replace panel_lines[228..228] hd_lines[229..230]
+  hunk3: replace panel_lines[935..935] hd_lines[937..937]
+  hunk4: insert panel_lines[981..980] hd_lines[983..983]
+anchors={"b64Panel": {"panel": 1, "hd": 1}, "b64Input": {"panel": 3, "hd": 3}, "b64LoadBtn": {"panel": 2, "hd": 2}, "demoBtn": {"panel": 2, "hd": 2}, "demoAiBtn": {"panel": 2, "hd": 2}, "demoHdBtn": {"panel": 0, "hd": 2}}
+C6_EXIT=0

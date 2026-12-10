@@ -1,0 +1,42 @@
+{
+  "data_status": "示例/虚构",
+  "notice": "本文件所有识别类内容均为示例/虚构，来自 demo/semantic.json 的示例语义。",
+  "generated_at": "2026-12-10T05:05:55+08:00",
+  "time_source": "shell date -Iseconds",
+  "payload_sha256": "951b19757f20491916e9540a0f2d23d0788241eb08b9a223dde72d9f9b4f7a58",
+  "base_sha256": "59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c",
+  "psnr_db": 41.6,
+  "status": "OK",
+  "version": 2,
+  "fields": {
+    "version": 2,
+    "confidence": 0.9294,
+    "caption": {
+      "short": "一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气",
+      "confidence": 0.9294
+    },
+    "objects": [
+      {
+        "id": 8,
+        "category": "cup",
+        "category_zh": "杯子",
+        "confidence": null
+      },
+      {
+        "id": 7,
+        "category": "table",
+        "category_zh": "桌子",
+        "confidence": null
+      }
+    ],
+    "ocr": {
+      "texts": [
+        {
+          "content": "杯子"
+        }
+      ]
+    },
+    "rs_corrected_symbols": 0
+  },
+  "truncated": false
+}

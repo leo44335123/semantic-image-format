@@ -1,0 +1,83 @@
+{
+  "imports": [
+    {
+      "line": 17,
+      "module": "functools",
+      "as": null
+    },
+    {
+      "line": 18,
+      "module": "json",
+      "as": null
+    },
+    {
+      "line": 19,
+      "module": "math",
+      "as": null
+    },
+    {
+      "line": 20,
+      "module": "os",
+      "as": null
+    },
+    {
+      "line": 21,
+      "module": "statistics",
+      "as": null
+    },
+    {
+      "line": 22,
+      "module": "subprocess",
+      "as": null
+    },
+    {
+      "line": 23,
+      "module": "sys",
+      "as": null
+    },
+    {
+      "line": 24,
+      "module": "time",
+      "as": null
+    },
+    {
+      "line": 44,
+      "module": "sif_core",
+      "as": null
+    },
+    {
+      "line": 45,
+      "module": "build_prompt",
+      "as": null,
+      "names": [
+        "build_prompt"
+      ]
+    },
+    {
+      "line": 46,
+      "module": "fast_read",
+      "as": null,
+      "names": [
+        "BENCH_INTENTS",
+        "estimate_tokens",
+        "render_fast_prompt",
+        "slice_semantic"
+      ]
+    },
+    {
+      "line": 30,
+      "module": "tiktoken",
+      "as": null
+    },
+    {
+      "line": 332,
+      "module": "PIL",
+      "as": null,
+      "names": [
+        "Image"
+      ]
+    }
+  ],
+  "network_flagged": [],
+  "subprocess_only_for_date": true
+}

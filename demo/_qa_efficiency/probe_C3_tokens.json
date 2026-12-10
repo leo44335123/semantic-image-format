@@ -1,0 +1,184 @@
+{
+  "tiktoken_version": "0.14.0",
+  "encoding": "o200k_base",
+  "total_checks": 29,
+  "matched": 29,
+  "failed": 0,
+  "all_match": true,
+  "checks": [
+    {
+      "item": "full.real_tokens",
+      "expected_json": 835,
+      "recomputed": 835,
+      "match": true
+    },
+    {
+      "item": "full.chars",
+      "expected_json": 1242,
+      "recomputed": 1242,
+      "match": true
+    },
+    {
+      "item": "describe.compact_real_tokens",
+      "expected_json": 276,
+      "recomputed": 276,
+      "match": true
+    },
+    {
+      "item": "describe.rendered_real_tokens",
+      "expected_json": 463,
+      "recomputed": 463,
+      "match": true
+    },
+    {
+      "item": "describe.compact_chars",
+      "expected_json": 608,
+      "recomputed": 608,
+      "match": true
+    },
+    {
+      "item": "describe.rendered_chars",
+      "expected_json": 1047,
+      "recomputed": 1047,
+      "match": true
+    },
+    {
+      "item": "objects.compact_real_tokens",
+      "expected_json": 171,
+      "recomputed": 171,
+      "match": true
+    },
+    {
+      "item": "objects.rendered_real_tokens",
+      "expected_json": 395,
+      "recomputed": 395,
+      "match": true
+    },
+    {
+      "item": "objects.compact_chars",
+      "expected_json": 438,
+      "recomputed": 438,
+      "match": true
+    },
+    {
+      "item": "objects.rendered_chars",
+      "expected_json": 1136,
+      "recomputed": 1136,
+      "match": true
+    },
+    {
+      "item": "ocr.compact_real_tokens",
+      "expected_json": 144,
+      "recomputed": 144,
+      "match": true
+    },
+    {
+      "item": "ocr.rendered_real_tokens",
+      "expected_json": 337,
+      "recomputed": 337,
+      "match": true
+    },
+    {
+      "item": "ocr.compact_chars",
+      "expected_json": 370,
+      "recomputed": 370,
+      "match": true
+    },
+    {
+      "item": "ocr.rendered_chars",
+      "expected_json": 992,
+      "recomputed": 992,
+      "match": true
+    },
+    {
+      "item": "spatial.compact_real_tokens",
+      "expected_json": 229,
+      "recomputed": 229,
+      "match": true
+    },
+    {
+      "item": "spatial.rendered_real_tokens",
+      "expected_json": 479,
+      "recomputed": 479,
+      "match": true
+    },
+    {
+      "item": "spatial.compact_chars",
+      "expected_json": 602,
+      "recomputed": 602,
+      "match": true
+    },
+    {
+      "item": "spatial.rendered_chars",
+      "expected_json": 1349,
+      "recomputed": 1349,
+      "match": true
+    },
+    {
+      "item": "provenance.compact_real_tokens",
+      "expected_json": 153,
+      "recomputed": 153,
+      "match": true
+    },
+    {
+      "item": "provenance.rendered_real_tokens",
+      "expected_json": 301,
+      "recomputed": 301,
+      "match": true
+    },
+    {
+      "item": "provenance.compact_chars",
+      "expected_json": 496,
+      "recomputed": 496,
+      "match": true
+    },
+    {
+      "item": "provenance.rendered_chars",
+      "expected_json": 821,
+      "recomputed": 821,
+      "match": true
+    },
+    {
+      "item": "confidence.compact_real_tokens",
+      "expected_json": 225,
+      "recomputed": 225,
+      "match": true
+    },
+    {
+      "item": "confidence.rendered_real_tokens",
+      "expected_json": 445,
+      "recomputed": 445,
+      "match": true
+    },
+    {
+      "item": "confidence.compact_chars",
+      "expected_json": 877,
+      "recomputed": 877,
+      "match": true
+    },
+    {
+      "item": "confidence.rendered_chars",
+      "expected_json": 1385,
+      "recomputed": 1385,
+      "match": true
+    },
+    {
+      "item": "patch_64x64",
+      "expected_json": 4,
+      "recomputed": 4,
+      "match": true
+    },
+    {
+      "item": "patch_512x512",
+      "expected_json": 256,
+      "recomputed": 256,
+      "match": true
+    },
+    {
+      "item": "h1_ocr_rendered_gt_256",
+      "expected_json": true,
+      "recomputed": true,
+      "match": true
+    }
+  ]
+}

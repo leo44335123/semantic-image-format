@@ -1,0 +1,40 @@
+978,984c978,984
+< 218b648810182647d1aff81b6454c0d36ee0b2a8395d8c676dbde2d369fda7df *./demo/_selftest_tmp/ai_degrade_1.sif
+< 4591ddd28bd9ef846937574088b74d7d3cd20365290792457691d08c69d38c2e *./demo/_selftest_tmp/ai_degrade_2.sif
+< 8edb38561813fde60828f5e38e2f7bb801a26c14f9c059690918a1a05852a413 *./demo/_selftest_tmp/ai_degrade_3.sif
+< 72425ee55d1dfdd027dbb53a6e155e8e54d3afb1573ad58026869ad9f85da81f *./demo/_selftest_tmp/ai_degrade_4.sif
+< bdde11a785910071b7d0abd3d7d14c54d30d8cf30abd5d92aeeac17afae94c92 *./demo/_selftest_tmp/ai_degrade_5.sif
+< 4dd4f22b33f312fb0bf67465ff02a7dd1360ba2aff9d9be541402cfd431db74c *./demo/_selftest_tmp/ai_degrade_6.sif
+< 0a6065dd4f7512825ccd3b9698c46a992930387130b5a43df56f4bad3ff84b64 *./demo/_selftest_tmp/ai_sample.sif
+---
+> dbc160de231e1c500c435386a1b1fc317eb6b12a79447f6cc77c2b6d3baa0861 *./demo/_selftest_tmp/ai_degrade_1.sif
+> c911713b66181fc333ac8d954f25610bd043a0df66edd1ec569e99a33f44bc00 *./demo/_selftest_tmp/ai_degrade_2.sif
+> edc46d68abfd8e7100d75341a48b46c7881a77d262f2a49028764ab9ae63775e *./demo/_selftest_tmp/ai_degrade_3.sif
+> 42202e10e0e51ff17ab1fc682a044f6b74b84c3d12f1117733133ff6d894b035 *./demo/_selftest_tmp/ai_degrade_4.sif
+> 22f931cf273161317fc5a1a0bee1426b21cca3715b367e2587846e6cae111fa4 *./demo/_selftest_tmp/ai_degrade_5.sif
+> 35b8d7623c43c60234b8a517a35f2a66633a799068e86cbd89099928b7c4075b *./demo/_selftest_tmp/ai_degrade_6.sif
+> 3271cc7329908a64a9dbc72cfc31d34284fae75a19c2165ad9b0992e10b98efa *./demo/_selftest_tmp/ai_sample.sif
+988c988
+< f373eeb8911c4f7e9c26054733562871a86c4e2ddddeaea6e7e1bef287f4eefd *./demo/_selftest_tmp/corrupt.sif
+---
+> f3bdfd683e3af61e468069f8ccf8c402360dd32684e4de133e6c81a77a60c0d1 *./demo/_selftest_tmp/corrupt.sif
+992c992
+< 4591ddd28bd9ef846937574088b74d7d3cd20365290792457691d08c69d38c2e *./demo/_selftest_tmp/fr_sample.sif
+---
+> c911713b66181fc333ac8d954f25610bd043a0df66edd1ec569e99a33f44bc00 *./demo/_selftest_tmp/fr_sample.sif
+994,996c994,996
+< 6a13d9f7632533cb4eb230eb59ca348d36856015bbd0289520e1ffeca1016c85 *./demo/_selftest_tmp/orig_out.json
+< 4591ddd28bd9ef846937574088b74d7d3cd20365290792457691d08c69d38c2e *./demo/_selftest_tmp/orig_round.sif
+< 2dbf6f5fb040ff57dd80bf15c91c567639828d4403b5a7ac3dd4ac4999bb89d1 *./demo/_selftest_tmp/orig_sem.json
+---
+> c088d56a334b61bb3dba4d223a39b0d7003862d4c3e006d1af72de49d5486dfb *./demo/_selftest_tmp/orig_out.json
+> c911713b66181fc333ac8d954f25610bd043a0df66edd1ec569e99a33f44bc00 *./demo/_selftest_tmp/orig_round.sif
+> 72082d7079522987473d832a416ba5542e3487f3dc57e24b2f32d1dd0979ea7d *./demo/_selftest_tmp/orig_sem.json
+1006c1006
+< c599dff79cb10244ea7114f09e18ecd48fc8e25eeaec9cc85d1647459e7e6a45 *./demo/_selftest_tmp/wm_cli_extracted.json
+---
+> 04078d973b426cc18390c78601f76e1dcfa4a0a90f1e11d52b9111a16feb83d3 *./demo/_selftest_tmp/wm_cli_extracted.json
+1008c1008
+< 2e8aa197b6e1c513f6366fb234932c32c013e6cd2070a86549e93261e15b5f8f *./demo/_selftest_tmp/wm_cli_sem.json
+---
+> e588a321172dae8a4e276e0ce955ab2f3c71c0976686d02116d6947d53a0e485 *./demo/_selftest_tmp/wm_cli_sem.json

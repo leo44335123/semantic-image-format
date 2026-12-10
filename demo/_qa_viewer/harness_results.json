@@ -1,0 +1,262 @@
+{
+  "timestamp": "2026-12-09T23:43:59.472Z",
+  "checks": [
+    {
+      "id": "C4-sample",
+      "name": "embedded base64 === disk demo/sample.sif",
+      "pass": true,
+      "detail": {
+        "bytes": 3498
+      }
+    },
+    {
+      "id": "C5-sample",
+      "name": "decodeSIF(embedded) image+semantic match disk",
+      "pass": true,
+      "detail": {
+        "image_bytes": 369,
+        "base_png_equal": true,
+        "semantic_equal": true,
+        "objects": 3,
+        "ocr_texts": 2
+      }
+    },
+    {
+      "id": "C4-sample_ai",
+      "name": "embedded base64 === disk demo/sample_ai.sif",
+      "pass": true,
+      "detail": {
+        "bytes": 4870
+      }
+    },
+    {
+      "id": "C5-sample_ai",
+      "name": "decodeSIF(embedded) image+semantic match disk",
+      "pass": true,
+      "detail": {
+        "image_bytes": 369,
+        "base_png_equal": true,
+        "semantic_equal": true,
+        "objects": 3,
+        "ocr_texts": 2
+      }
+    },
+    {
+      "id": "C6-not_sif.bin",
+      "name": "decodeSIF error taxonomy: not_sif.bin",
+      "pass": true,
+      "detail": {
+        "kind": "not_sif",
+        "message": "非合法 .sif：未找到 trailer magic（需在文件尾追加 SIF v1 trailer）"
+      }
+    },
+    {
+      "id": "C6UI-not_sif.bin",
+      "name": "handleBytes shows Chinese error box: not_sif.bin",
+      "pass": true,
+      "detail": {
+        "title": "非合法 .sif",
+        "msg": "非合法 .sif：未找到 trailer magic（需在文件尾追加 SIF v1 trailer）",
+        "className": "error-box kind-not_sif"
+      }
+    },
+    {
+      "id": "C6-bad_len.sif",
+      "name": "decodeSIF error taxonomy: bad_len.sif",
+      "pass": true,
+      "detail": {
+        "kind": "corrupt",
+        "message": "SIF 已损坏：payload_len=3114 与 trailer 实际长度 3129 不符（应为 3130）"
+      }
+    },
+    {
+      "id": "C6UI-bad_len.sif",
+      "name": "handleBytes shows Chinese error box: bad_len.sif",
+      "pass": true,
+      "detail": {
+        "title": "SIF 已损坏",
+        "msg": "SIF 已损坏：payload_len=3114 与 trailer 实际长度 3129 不符（应为 3130）",
+        "className": "error-box kind-corrupt"
+      }
+    },
+    {
+      "id": "C6-bad_crc.sif",
+      "name": "decodeSIF error taxonomy: bad_crc.sif",
+      "pass": true,
+      "detail": {
+        "kind": "corrupt",
+        "message": "SIF 已损坏：CRC32 不匹配（文件 49c594e7 / 计算 49c594e6）"
+      }
+    },
+    {
+      "id": "C6UI-bad_crc.sif",
+      "name": "handleBytes shows Chinese error box: bad_crc.sif",
+      "pass": true,
+      "detail": {
+        "title": "SIF 已损坏",
+        "msg": "SIF 已损坏：CRC32 不匹配（文件 49c594e7 / 计算 49c594e6）",
+        "className": "error-box kind-corrupt"
+      }
+    },
+    {
+      "id": "C6-short_trailer.sif",
+      "name": "decodeSIF error taxonomy: short_trailer.sif",
+      "pass": true,
+      "detail": {
+        "kind": "corrupt",
+        "message": "SIF 已损坏：trailer 长度 12 小于固定开销 16 字节"
+      }
+    },
+    {
+      "id": "C6UI-short_trailer.sif",
+      "name": "handleBytes shows Chinese error box: short_trailer.sif",
+      "pass": true,
+      "detail": {
+        "title": "SIF 已损坏",
+        "msg": "SIF 已损坏：trailer 长度 12 小于固定开销 16 字节",
+        "className": "error-box kind-corrupt"
+      }
+    },
+    {
+      "id": "C6-bad_schema.sif",
+      "name": "decodeSIF error taxonomy: bad_schema.sif",
+      "pass": true,
+      "detail": {
+        "kind": "schema",
+        "message": "语义 schema 不合规：缺少必填顶层字段: caption"
+      }
+    },
+    {
+      "id": "C6UI-bad_schema.sif",
+      "name": "handleBytes shows Chinese error box: bad_schema.sif",
+      "pass": true,
+      "detail": {
+        "title": "语义 schema 不合规",
+        "msg": "语义 schema 不合规：缺少必填顶层字段: caption",
+        "className": "error-box kind-schema"
+      }
+    },
+    {
+      "id": "C6-bad_json.sif",
+      "name": "decodeSIF error taxonomy: bad_json.sif",
+      "pass": true,
+      "detail": {
+        "kind": "schema",
+        "message": "语义 schema 不合规：JSON 解析失败：Unexpected token 'h', \"this is def\"... is not valid JSON"
+      }
+    },
+    {
+      "id": "C6UI-bad_json.sif",
+      "name": "handleBytes shows Chinese error box: bad_json.sif",
+      "pass": true,
+      "detail": {
+        "title": "语义 schema 不合规",
+        "msg": "语义 schema 不合规：JSON 解析失败：Unexpected token 'h', \"this is def\"... is not valid JSON",
+        "className": "error-box kind-schema"
+      }
+    },
+    {
+      "id": "C6-valid",
+      "name": "valid sample decodes without error and UI renders",
+      "pass": true,
+      "detail": {
+        "status": "sample.sif · 3498 字节 · 解析成功（magic@尾部 / CRC32 OK / schema OK）"
+      }
+    },
+    {
+      "id": "C7-bbox-count",
+      "name": "renderBboxes draws 3 objects + 2 OCR boxes",
+      "pass": true,
+      "detail": {
+        "boxes": 5,
+        "label": "5 个框"
+      }
+    },
+    {
+      "id": "C7-coords-percent",
+      "name": "coords_norm converted to correct percentages",
+      "pass": true,
+      "detail": {
+        "style": {
+          "left": "10%",
+          "top": "11%",
+          "width": "75%",
+          "height": "62%"
+        },
+        "title": "cup 0.95 · coords_norm"
+      }
+    },
+    {
+      "id": "C7-toggle",
+      "name": "bbox toggle hides/shows the layer",
+      "pass": true,
+      "detail": {
+        "hidden": "none",
+        "shown": "block"
+      }
+    },
+    {
+      "id": "C7-px-fallback",
+      "name": "coords_px fallback converts against image size",
+      "pass": true,
+      "detail": {
+        "style": {
+          "left": "25%",
+          "top": "12.5%",
+          "width": "50%",
+          "height": "50%"
+        },
+        "title": "px-only 0.90 · coords_px"
+      }
+    },
+    {
+      "id": "C8-ai-full",
+      "name": "sample_ai renders generation_intent + decode_profile + example banner",
+      "pass": true,
+      "detail": {
+        "length": 1335,
+        "has_banner": true,
+        "has_gi": true,
+        "has_dp": true,
+        "seed": 123456789
+      }
+    },
+    {
+      "id": "C8-ai-degrade",
+      "name": "sample without x_ai_encoding soft-degrades without fabrication",
+      "pass": true,
+      "detail": {
+        "length": 109,
+        "soft_degrade": true,
+        "fabricated_fields": 0
+      }
+    },
+    {
+      "id": "C9-questions",
+      "name": "classifyIntent + sliceSemantic ran on 16 questions x 2 semantics",
+      "pass": true,
+      "detail": {
+        "question_count": 16,
+        "distinct_intents": [
+          "describe",
+          "objects",
+          "ocr",
+          "spatial",
+          "provenance",
+          "confidence",
+          "all"
+        ]
+      }
+    },
+    {
+      "id": "C11-badges",
+      "name": "slice badges mark example / estimate / no-API",
+      "pass": true,
+      "detail": {
+        "length": 1742,
+        "badges": 3
+      }
+    }
+  ],
+  "failures": []
+}

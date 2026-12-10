@@ -1,0 +1,616 @@
+{
+  "C2": {
+    "selftest_sha": "8ea22f47605982bfe67bf6dd7ae0812c34b220961db4da1819d294a442feed73",
+    "selftest_match": true,
+    "cli_sha": "39b250c41585302931f3f27646202205bb2ef02b5eb7364d725a306cbcdeea6b",
+    "cli_match": true,
+    "labels_ok": true
+  },
+  "C4": {
+    "len256": true,
+    "sentinel_a5": true,
+    "equals_ref_hex": true,
+    "status_ok": true,
+    "caption_exact": true,
+    "truncated_false": true,
+    "sentinel_flip_NOT_FOUND": true,
+    "inject64_RS_FAIL_fieldsNone": true,
+    "high_version_reject": true,
+    "high_version_status": "UNSUPPORTED_VERSION",
+    "crc_fail_fieldsNone": true,
+    "crc_fail_status": "CRC_FAIL"
+  },
+  "C5": {
+    "crc_check_29B1": true,
+    "recovery": {
+      "16": 12,
+      "32": 12,
+      "48": 12,
+      "63": 12
+    },
+    "reject64": 12
+  },
+  "C6": [
+    {
+      "label": "JPEG q75",
+      "status": "OK",
+      "biterr": 0,
+      "rs_corrected": 0,
+      "sentinel_ok": true,
+      "caption_ok": true,
+      "trigger": false
+    },
+    {
+      "label": "JPEG q50",
+      "status": "OK",
+      "biterr": 0,
+      "rs_corrected": 0,
+      "sentinel_ok": true,
+      "caption_ok": true,
+      "trigger": false
+    },
+    {
+      "label": "JPEG q40",
+      "status": "OK",
+      "biterr": 0,
+      "rs_corrected": 0,
+      "sentinel_ok": true,
+      "caption_ok": true,
+      "trigger": false
+    },
+    {
+      "label": "JPEG q30",
+      "status": "NOT_FOUND",
+      "biterr": 1166,
+      "rs_corrected": null,
+      "sentinel_ok": false,
+      "caption_ok": false,
+      "trigger": false
+    }
+  ],
+  "C7": {
+    "jpeg_gradient": [
+      {
+        "label": "JPEG q95",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q90",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q85",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q80",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q75",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q70",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q65",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q60",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q55",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q50",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q45",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q40",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q35",
+        "status": "NOT_FOUND",
+        "biterr": 620,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q30",
+        "status": "NOT_FOUND",
+        "biterr": 1166,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q25",
+        "status": "NOT_FOUND",
+        "biterr": 947,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q20",
+        "status": "NOT_FOUND",
+        "biterr": 935,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q15",
+        "status": "NOT_FOUND",
+        "biterr": 932,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      },
+      {
+        "label": "JPEG q10",
+        "status": "NOT_FOUND",
+        "biterr": 984,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      }
+    ],
+    "gauss_noise": [
+      {
+        "label": "gauss sigma2",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "gauss sigma3",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "gauss sigma4",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "gauss sigma5",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "gauss sigma6",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "gauss sigma8",
+        "status": "OK",
+        "biterr": 6,
+        "rs_corrected": 6,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "gauss sigma12",
+        "status": "NOT_FOUND",
+        "biterr": 107,
+        "rs_corrected": null,
+        "sentinel_ok": false,
+        "caption_ok": false,
+        "trigger": false
+      }
+    ],
+    "brightness": [
+      {
+        "label": "bright -3",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "bright -2",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "bright -1",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "bright +1",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "bright +2",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "bright +3",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      }
+    ],
+    "block_perturb": [
+      {
+        "label": "blk2 amp12",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "blk2 amp24",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "blk2 amp40",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "blk5 amp12",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "blk5 amp24",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk5 amp40",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk10 amp12",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "blk10 amp24",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk10 amp40",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk20 amp12",
+        "status": "OK",
+        "biterr": 0,
+        "rs_corrected": 0,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": false
+      },
+      {
+        "label": "blk20 amp24",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk20 amp40",
+        "status": "OK",
+        "biterr": 2,
+        "rs_corrected": 2,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk40 amp12",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk40 amp24",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk40 amp40",
+        "status": "OK",
+        "biterr": 9,
+        "rs_corrected": 3,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk80 amp12",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 2,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk80 amp24",
+        "status": "OK",
+        "biterr": 15,
+        "rs_corrected": 5,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk80 amp40",
+        "status": "OK",
+        "biterr": 12,
+        "rs_corrected": 5,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      }
+    ],
+    "any_trigger": true,
+    "trigger_count": 14,
+    "trigger_samples": [
+      {
+        "label": "gauss sigma6",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "gauss sigma8",
+        "status": "OK",
+        "biterr": 6,
+        "rs_corrected": 6,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk5 amp24",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk5 amp40",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk10 amp24",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk10 amp40",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk20 amp24",
+        "status": "OK",
+        "biterr": 3,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk20 amp40",
+        "status": "OK",
+        "biterr": 2,
+        "rs_corrected": 2,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk40 amp12",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      },
+      {
+        "label": "blk40 amp24",
+        "status": "OK",
+        "biterr": 1,
+        "rs_corrected": 1,
+        "sentinel_ok": true,
+        "caption_ok": true,
+        "trigger": true
+      }
+    ]
+  }
+}

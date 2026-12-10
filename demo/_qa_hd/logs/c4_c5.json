@@ -1,0 +1,95 @@
+{
+  "checks": {
+    "decode_image_equals_base512": true,
+    "decode_semantic_deep_equals_hd_json": true,
+    "validate_semantic_empty": true,
+    "image_ref_512": true,
+    "image_ref_sha_matches_disk": true,
+    "trailer_layout": true,
+    "x_hd_notice_ok": true,
+    "derived_deep_equal": true,
+    "x_demo_notice_unchanged": true
+  },
+  "diff_paths": [],
+  "coords_px_arrays": 5,
+  "coords_px_numbers": 20,
+  "coords_px_sample": [
+    [
+      "objects/0/bbox_2d/coords_px",
+      [
+        6,
+        7,
+        55,
+        47
+      ],
+      [
+        48,
+        56,
+        440,
+        376
+      ]
+    ],
+    [
+      "objects/1/bbox_2d/coords_px",
+      [
+        0,
+        43,
+        63,
+        63
+      ],
+      [
+        0,
+        344,
+        504,
+        504
+      ]
+    ],
+    [
+      "objects/2/bbox_2d/coords_px",
+      [
+        11,
+        44,
+        51,
+        52
+      ],
+      [
+        88,
+        352,
+        408,
+        416
+      ]
+    ],
+    [
+      "ocr/texts/0/bbox_2d/coords_px",
+      [
+        19,
+        22,
+        32,
+        29
+      ],
+      [
+        152,
+        176,
+        256,
+        232
+      ]
+    ],
+    [
+      "ocr/texts/1/bbox_2d/coords_px",
+      [
+        22,
+        32,
+        35,
+        39
+      ],
+      [
+        176,
+        256,
+        280,
+        312
+      ]
+    ]
+  ],
+  "pil_nearest_identical": true,
+  "sif_sha256": "1051537774e7b5369d100659d6dc0df83fb4cb477269be144f66a4a7fe175363"
+}

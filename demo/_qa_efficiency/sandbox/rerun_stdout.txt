@@ -1,0 +1,6 @@
+[efficiency_bench] generated_at=2026-12-10T08:31:20+08:00
+[efficiency_bench] full real_tokens=835
+[efficiency_bench] ocr compact=144 rendered=337
+[efficiency_bench] patches 64=4 512=256
+[efficiency_bench] wrote demo\efficiency_results.json
+[efficiency_bench] wrote demo\efficiency_report.md

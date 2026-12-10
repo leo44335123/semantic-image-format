@@ -1,0 +1,79 @@
+{
+  "checks": {
+    "fourth_button_present": true,
+    "three_old_buttons_present": true,
+    "base64_panel_present": true,
+    "initial_no_image": true,
+    "image_natural_512": true,
+    "status_mentions_mech": true,
+    "bbox_count_6": true,
+    "bbox_titles_have_gear": true,
+    "bbox_titles_have_ocr": true,
+    "no_error_box": true,
+    "no_js_errors": true,
+    "fastread_objects_route": true,
+    "screenshots_nonempty": true
+  },
+  "initial": {
+    "title": "SIF v1 离线查看器 · 语义图像格式",
+    "status": "等待文件…",
+    "resultsDisplay": "none",
+    "demoBtn": true,
+    "demoAiBtn": true,
+    "demoHdBtn": true,
+    "demoMechBtn": true,
+    "b64Panel": true,
+    "bboxCount": 0
+  },
+  "loaded": {
+    "status": "demo/sample_mech.sif（机械主题/示例虚构）（内置示例/虚构） · 13101 字节 · 解析成功（magic@尾部 / CRC32 OK / schema OK）",
+    "resultsDisplay": "block",
+    "image": {
+      "complete": true,
+      "naturalWidth": 512,
+      "naturalHeight": 512
+    },
+    "bboxCount": 6,
+    "bboxTitles": [
+      "gear 0.95 · coords_norm",
+      "gear 0.90 · coords_norm",
+      "wrench 0.86 · coords_norm",
+      "workbench 0.88 · coords_norm",
+      "GEAR 0.94 · coords_norm",
+      "机械 0.89 · coords_norm"
+    ],
+    "firstBbox": {
+      "left": "17.97%",
+      "top": "19.92%",
+      "width": "42.19%",
+      "height": "42.19%",
+      "title": "gear 0.95 · coords_norm"
+    },
+    "errorBoxDisplay": "none",
+    "captionText": "short一组橙色与钢灰齿轮、一把扳手放在工作台上，下方铭牌写着 GEAR 与机械detailed[示例/虚构] 工业风格扁平场景：中央一枚十二齿橙色大齿轮，右上九齿钢灰小齿轮与之相邻，一把银色开口扳手斜搁于右下，深灰工作台上有三颗六角螺栓，底部深蓝黑铭牌以白字写着 GEAR 和「机械」。本图由标准库代码绘制，不存在真实拍摄对象。tagsindustrial gear wrench bolt workbench mechanicalconfidence0.92",
+    "bodyHasMech": true
+  },
+  "fast": {
+    "ok": true,
+    "intent": "objects",
+    "hasObjects": true,
+    "objCount": 4
+  },
+  "errors": [],
+  "screenshots": [
+    {
+      "path": "demo/_qa_mech/shots/01_initial.png",
+      "bytes": 91878
+    },
+    {
+      "path": "demo/_qa_mech/shots/02_demo_mech_clicked.png",
+      "bytes": 303320
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 2800
+  },
+  "cdp_port": 9355,
+  "file_url": "file:///C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/viewer/sif_viewer_mech.html"
+}

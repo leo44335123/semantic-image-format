@@ -1,0 +1,10 @@
+demo/semantic_hd.json: OK
+demo/sample_hd.sif: OK
+viewer/sif_viewer_hd.html: OK
+viewer/make_hd_sample.py: OK
+viewer/make_hd_variant.py: OK
+data/T17_HD示例规范.md: OK
+
+missing_rule_rows=[]
+C10_CHECKS={"manifest_6_ok": true, "spec_R1": true, "spec_R2": true, "spec_R3": true, "spec_R4": true, "spec_R5": true, "boundary_8x_no_detail": true, "derived_rule_norm_unchanged": true, "derived_rule_px_times8": true, "rule_table_matches_5_boxes": true}
+C10_EXIT=0

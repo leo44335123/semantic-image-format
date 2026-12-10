@@ -1,0 +1,191 @@
+{
+  "comparisons": 32,
+  "fields_mismatches": 0,
+  "fallback_mismatches": 0,
+  "intent_mismatches": 0,
+  "status_mismatches": 0,
+  "budget_mismatches": 0,
+  "token_differing_rows": [
+    {
+      "semantic": "sample",
+      "intent": "objects",
+      "py": 132,
+      "js": 130,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "intent": "objects",
+      "py": 132,
+      "js": 130,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "intent": "objects",
+      "py": 132,
+      "js": 130,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "intent": "spatial",
+      "py": 181,
+      "js": 179,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "intent": "spatial",
+      "py": 181,
+      "js": 179,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample",
+      "intent": "all",
+      "py": 1029,
+      "js": 1027,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 1241,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "intent": "objects",
+      "py": 132,
+      "js": 130,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "intent": "objects",
+      "py": 132,
+      "js": 130,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "intent": "objects",
+      "py": 132,
+      "js": 130,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 264,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "intent": "spatial",
+      "py": 181,
+      "js": 179,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "intent": "spatial",
+      "py": 181,
+      "js": 179,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 425,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    },
+    {
+      "semantic": "sample_ai",
+      "intent": "all",
+      "py": 1561,
+      "js": 1559,
+      "delta": -2,
+      "explained": true,
+      "diff": [
+        {
+          "position": 1241,
+          "python": ":\"xyxy\",\"coords_norm\":[0.0,0.67,1.0,1.0],\"coords",
+          "javascript": ":\"xyxy\",\"coords_norm\":[0,0.67,1,1],\"coords_px\":["
+        }
+      ]
+    }
+  ],
+  "all_explained": true
+}

@@ -1,0 +1,7 @@
+[PASS] src/ultra_read.py                  imports=['__future__', 'build_prompt', 'json', 'pathlib', 'subprocess', 'sys', 'tiktoken']
+[PASS] src/ultra_cli.py                   imports=['__future__', 'argparse', 'build_prompt', 'pathlib', 'sif_core', 'sys', 'ultra_read']
+[PASS] demo/_qa_ultra/probe_derive.py     imports=['copy', 'json', 'pathlib', 'sys', 'ultra_read']
+[PASS] src/ultra_read.py                  'openai' 出现行=[52] ; import调用=[]
+[PASS] src/ultra_cli.py                   'openai' 出现行=[] ; import调用=[]
+[PASS] subprocess.run 调用=[(363, True)] => 仅用于 date=True
+C8 结论：PASS ; fails=[]

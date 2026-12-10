@@ -1,0 +1,15 @@
+[PASS] L0_micro/keywords -> 蓝book(未映射) shelf(未映射) bookshelf(未映射) library(未映射)
+[PASS] L0_micro/minimal -> 蓝book(未映射)shelf(未映射)bookshelf(未映射)library(未映射)
+[PASS] L0_micro/structured -> book:blue | shelf | bookshelf | library
+[PASS] L0_micro/tags_relation -> book on bookshelf, book above shelf, library
+[PASS] L1_answer/describe -> 场景标签：library(未映射)；物体：book(未映射)、shelf(未映射)、bookshelf(未映射)；属性：蓝
+[PASS] L1_answer/objects -> book(未映射)、shelf(未映射)、bookshelf(未映射)
+[PASS] L1_answer/ocr -> NEWS BOOK
+[PASS] L1_answer/spatial -> book(未映射)在…上bookshelf(未映射)，book(未映射)在…上方shelf(未映射)
+[PASS] L1_answer/provenance -> [QA] new-pipeline v9.9.9
+[PASS] L1_answer/confidence -> 最低0.50 最高0.50 均值0.50
+[PASS] L2_full/caption_short -> 一本蓝色精装书放在书架上
+[PASS] FALLBACK/未映射回退 -> 白瓷spaceship(未映射) 桌 杯碟 galaxy(未映射)
+
+12 checked, 0 FAIL
+C4 反硬编码结论：PASS ; FAIL列表=[]

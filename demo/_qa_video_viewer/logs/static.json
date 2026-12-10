@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-12-10T18:23:11+08:00",
+  "checks": {
+    "C1_baselines_unchanged": true,
+    "C2_generated_matches_disk": true,
+    "C3_reverse_4_hunks_restores_mech": true,
+    "C4_demos_video_matches_disk": true,
+    "C5_video_ui_and_bindings": true,
+    "C6_node_syntax": true,
+    "C7_no_network_markers": true
+  },
+  "checks_total": 7,
+  "checks_passed": 7,
+  "evidence": {
+    "baseline_mismatches": [],
+    "baseline_sha256": {
+      "src/sif_core.py": "e7d8962fdf4c99706558b8c8ee056ef68ae5888bde5ca49051a4c5bd94f69eed",
+      "src/sif_video.py": "65a41cd5afa670633a27979e8e7ca171ca6894c79c1f472b1e22e6a51c4813cd",
+      "src/sif_video_cli.py": "0c59c6c7be6adb6cf3774004ea350a489d9e87df44bc6ac3c791b5f3c915007b",
+      "demo/sample_video.sif": "16440f2729b84cd79692bbbdab4beff20b03daa10e8384a506bf347c6c9f5884",
+      "viewer/sif_viewer_mech.html": "1d658919bfe7fc01a64fde52215e9c984720a84ef4c9a98e359414d2b713338b",
+      "viewer/sif_viewer_hd.html": "6051ebe3f30203673255033995ab70b7bbfe46079757387770947c201fa655b0"
+    },
+    "hunks": [
+      "H1-DEMOS-video",
+      "H2-button-and-video-ui",
+      "H3-loadDemo-video-branch",
+      "H4-event-binding"
+    ],
+    "generated_sha256": "392ee0b966138e43cb04b4a13f0630a334d3a50275da639ca0995b63cd305790",
+    "mech_source_sha256": "1d658919bfe7fc01a64fde52215e9c984720a84ef4c9a98e359414d2b713338b",
+    "video_b64_len": 541748,
+    "sif_bytes": 406311,
+    "markers": {
+      "id=\"demoBtn\"": true,
+      "id=\"demoAiBtn\"": true,
+      "id=\"demoHdBtn\"": true,
+      "id=\"demoMechBtn\"": true,
+      "id=\"demoVideoBtn\"": true,
+      "loadDemo(\"video\")": true,
+      "video/mp4": true,
+      "id=\"sifVideo\"": true,
+      "id=\"videoScenes\"": true,
+      "id=\"secVideoSemantics\"": true,
+      "x_video_semantics": true,
+      "readU32BE": true,
+      "crc32(payload)": true,
+      "decodeSIF(bytes)": true
+    },
+    "node_check": {
+      "scripts": 1,
+      "exit": 0,
+      "stderr": ""
+    },
+    "network_hits": []
+  }
+}

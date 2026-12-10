@@ -1,0 +1,37 @@
+{
+  "verdict": "PASS",
+  "fails": [],
+  "imports": {
+    "src/ultra_read.py": [
+      "__future__",
+      "build_prompt",
+      "json",
+      "pathlib",
+      "subprocess",
+      "sys",
+      "tiktoken"
+    ],
+    "src/ultra_cli.py": [
+      "__future__",
+      "argparse",
+      "build_prompt",
+      "pathlib",
+      "sif_core",
+      "sys",
+      "ultra_read"
+    ],
+    "demo/_qa_ultra/probe_derive.py": [
+      "copy",
+      "json",
+      "pathlib",
+      "sys",
+      "ultra_read"
+    ]
+  },
+  "subprocess_calls": [
+    [
+      363,
+      true
+    ]
+  ]
+}

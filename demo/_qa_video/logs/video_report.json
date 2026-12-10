@@ -1,0 +1,55 @@
+{
+  "video": "C:\\Users\\Administrator\\WorkBuddy\\2026-12-10-02-54-44\\semantic-image-format\\demo\\sif_explainer.mp4",
+  "size_bytes": 404144,
+  "resolution": "1280x720",
+  "fps": 30,
+  "duration_s": 28.5,
+  "frames": 855,
+  "scenes": [
+    "intro",
+    "structure",
+    "convert",
+    "volume",
+    "outro"
+  ],
+  "ffmpeg": "D:\\ComfyUI\\Wav2Lip\\ffmpeg.exe",
+  "data_source": "demo/*.sif 实测（hash 配对 + trailer 解码）",
+  "rows": [
+    {
+      "name": "sample.sif",
+      "png": 369,
+      "sif": 3498,
+      "delta": 3129,
+      "pct": 847.9674796747968,
+      "json": 3113,
+      "trailer": 3129
+    },
+    {
+      "name": "sample_ai.sif",
+      "png": 369,
+      "sif": 4870,
+      "delta": 4501,
+      "pct": 1219.7831978319782,
+      "json": 4485,
+      "trailer": 4501
+    },
+    {
+      "name": "sample_hd.sif",
+      "png": 2901,
+      "sif": 6394,
+      "delta": 3493,
+      "pct": 120.40675629093415,
+      "json": 3477,
+      "trailer": 3493
+    },
+    {
+      "name": "sample_mech.sif",
+      "png": 9278,
+      "sif": 13101,
+      "delta": 3823,
+      "pct": 41.205001077818494,
+      "json": 3807,
+      "trailer": 3823
+    }
+  ]
+}

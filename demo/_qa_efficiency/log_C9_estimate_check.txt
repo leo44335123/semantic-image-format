@@ -1,0 +1,5 @@
+full chars= 1242
+same_text estimate_tokens()= 873 (report claims 873)
+json same_text_estimate_tokens= 873
+json old_estimate_tokens= 877
+legacy_bench full old_estimate= 877 chars= 1246

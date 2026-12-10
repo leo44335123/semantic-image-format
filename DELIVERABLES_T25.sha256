@@ -1,0 +1,6 @@
+# DELIVERABLES_T25.sha256: T25/T26 smart library + format conversion, shell-measured on final disk state.
+# Direct SHA256 manifest (LF, no mtime column). Verify: sha256sum -c DELIVERABLES_T25.sha256
+657820eacf70dabfb9f44ef8ec4e636bfae9d35a06330aa55bd084503a2d73ee  src/sif_smart.py
+a2c6ecada4475ce1b164fb7eae06ac499f408975905b0e095132b0c1b48a6654  src/sif_convert.py
+2191b410e9349f5881664aacd61157a37fd56eab79f0f766e9e14347964fd274  demo/_qa_smart/acceptance.py
+6294123c6fde1a24349a966e9979bd75c98a7f80b76902bd44abad44470a500d  data/T25_智能编码库与格式转换规范.md

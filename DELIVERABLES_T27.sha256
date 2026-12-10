@@ -1,0 +1,11 @@
+# DELIVERABLES_T27.sha256: T27 SIF explainer video acceptance.
+# Direct SHA256 (LF, no mtime). Verify: sha256sum -c DELIVERABLES_T27.sha256
+4b6c68afd64efea6f46693f018b269df1a838ec516cf6994d8d013c60a88bd52  demo/sif_explainer.mp4
+8dfe599a6601f37d0b0036e82724735d4a7b877dfecdfc351895eaf7fa86f3e0  demo/make_sif_video.py
+c2d65a1a7beed81d88e403a0d2de8499a41f9841a8d511e0b06138fd7a9e663f  demo/_qa_video/logs/video_report.json
+f23bab5d5bf29a034f96d9c7cb658f5007b2fb839a08aac3f7c57ce113b7d3ad  demo/_qa_video/shots/frame_2s.png
+fc9cbd2bfd730e0d9ac1fbd8d1c40134f69554f4b88a6ff58fcda32c4264ec3a  demo/_qa_video/shots/frame_8s.png
+13dcc6b12d7711ba8efe9bcd90841709da9462e046dce59fd31405c4c64b3121  demo/_qa_video/shots/frame_15s.png
+92cd3c98fc036320dc5fd0c245555231c545dd0ac2cc2cbe070611a736225438  demo/_qa_video/shots/frame_24s.png
+4c58f600db9849296bd9c49702bfb8dca67a274d8b3886e5b4e8485e9d0fe130  demo/_qa_video/shots/frame_27s.png
+5f0d72c086278e8f48215c95cf95738e9968f009a04fb3b1c3f25b5fed905674  data/T27_SIF讲解视频验收报告.md

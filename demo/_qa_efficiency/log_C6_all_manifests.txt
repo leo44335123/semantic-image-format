@@ -1,0 +1,74 @@
+--- DELIVERABLES.sha256 ---
+sha256sum: DELIVERABLES.sha256: no properly formatted SHA256 checksum lines found
+  EXIT=0
+--- DELIVERABLES_T2.sha256 ---
+sha256sum: DELIVERABLES_T2.sha256: no properly formatted SHA256 checksum lines found
+  EXIT=0
+--- DELIVERABLES_T2WM.sha256 ---
+sha256sum: DELIVERABLES_T2WM.sha256: no properly formatted SHA256 checksum lines found
+  EXIT=0
+--- DELIVERABLES_T9.sha256 ---
+sha256sum: DELIVERABLES_T9.sha256: no properly formatted SHA256 checksum lines found
+  EXIT=0
+--- DELIVERABLES_T11.sha256 ---
+sha256sum: DELIVERABLES_T11.sha256: no properly formatted SHA256 checksum lines found
+  EXIT=0
+--- DELIVERABLES_T13.sha256 ---
+sha256sum: DELIVERABLES_T13.sha256: no properly formatted SHA256 checksum lines found
+  EXIT=0
+--- DELIVERABLES_T15.sha256 ---
+viewer/sif_viewer.html: OK
+data/T14_SIF查看器规范.md: OK
+  EXIT=0
+--- DELIVERABLES_T16.sha256 ---
+viewer/sif_viewer_panel.html: OK
+demo/_qa_viewer/make_panel_variant.py: OK
+demo/_qa_viewer/browser_test.js: OK
+demo/_qa_viewer/panel_test.js: OK
+demo/_qa_viewer/shots/02_demo_button_loaded.png: OK
+demo/_qa_viewer/shots/04_file_select_sample.png: OK
+demo/_qa_viewer/shots/07_panel_base64_pasted.png: OK
+  EXIT=0
+--- DELIVERABLES_T17.sha256 ---
+demo/semantic_hd.json: OK
+demo/sample_hd.sif: OK
+viewer/sif_viewer_hd.html: OK
+viewer/make_hd_sample.py: OK
+viewer/make_hd_variant.py: OK
+data/T17_HD示例规范.md: OK
+  EXIT=0
+--- DELIVERABLES_T18.sha256 ---
+data/T18_验收报告.md: OK
+demo/_qa_hd/c10_spec_check.py: OK
+demo/_qa_hd/c1_hashes.sh: OK
+demo/_qa_hd/c2_selftest.sh: OK
+demo/_qa_hd/c3_js_check.py: OK
+demo/_qa_hd/c4_c5_core_check.py: OK
+demo/_qa_hd/c6_variant_check.py: OK
+demo/_qa_hd/c7_js_decode.js: OK
+demo/_qa_hd/c8_browser_test.js: OK
+demo/_qa_hd/c9_network.sh: OK
+demo/_qa_hd/logs/c1.log: OK
+demo/_qa_hd/logs/c10.json: OK
+demo/_qa_hd/logs/c10.log: OK
+demo/_qa_hd/logs/c1_post.log: OK
+demo/_qa_hd/logs/c2.log: OK
+demo/_qa_hd/logs/c2_selftest.out: OK
+demo/_qa_hd/logs/c3.json: OK
+demo/_qa_hd/logs/c3.log: OK
+demo/_qa_hd/logs/c4_c5.json: OK
+demo/_qa_hd/logs/c4_c5.log: OK
+demo/_qa_hd/logs/c6.json: OK
+demo/_qa_hd/logs/c6.log: OK
+demo/_qa_hd/logs/c7.json: OK
+demo/_qa_hd/logs/c7.log: OK
+demo/_qa_hd/logs/c8.json: OK
+demo/_qa_hd/logs/c8.log: OK
+demo/_qa_hd/logs/c9.log: OK
+demo/_qa_hd/logs/evidence_raw.txt: OK
+demo/_qa_hd/logs/hd_extracted.js: OK
+demo/_qa_hd/logs/run_all.log: OK
+demo/_qa_hd/run_all.sh: OK
+demo/_qa_hd/shots/01_initial.png: OK
+demo/_qa_hd/shots/02_demo_hd_clicked.png: OK
+  EXIT=0

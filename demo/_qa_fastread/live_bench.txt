@@ -1,0 +1,15 @@
+# FastRead 效率对比（--sif demo/sample.sif，问题：图里有什么？）
+# 全量文本字符数 1246；估算 token 877（token 为估算值，非真实 tokenizer）
+| 口径 | 意图 | 字符数 | 估算 token | 压缩比（全量字符/切片字符） |
+|---|---|---:|---:|---:|
+| 全量 | v1 prompt | 1246 | 877 | 1.00x |
+| 切片 | describe | 608 | 301 | 2.05x |
+| 切片 | objects | 438 | 132 | 2.84x |
+| 切片 | ocr | 370 | 114 | 3.37x |
+| 切片 | spatial | 602 | 181 | 2.07x |
+| 切片 | provenance | 496 | 169 | 2.51x |
+| 切片 | confidence | 877 | 266 | 1.42x |
+
+注：token 为估算值（CJK 字符按 1.5、其余按 0.3 近似后向上取整），非真实 tokenizer。
+注：切片字符数按其 fields 的紧凑 JSON 统计（与 token 估算同一份文本）；
+    全量字符数按 build_prompt 完整文本统计，压缩比 = 全量字符数 / 切片字符数。

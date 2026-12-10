@@ -1,0 +1,61 @@
+{
+  "checks": {
+    "embedded_equals_disk": true,
+    "image_is_512x512": true,
+    "image_ref_512": true,
+    "bbox_count_5": true,
+    "objects_3_ocr_2": true,
+    "first_box_pct_10_11_75_62": true
+  },
+  "png": {
+    "width": 512,
+    "height": 512,
+    "bytes": 2901
+  },
+  "bbox_count": 5,
+  "first_box_pct": {
+    "kind": "object",
+    "left": 10,
+    "top": 11,
+    "width": 75,
+    "height": 62
+  },
+  "all_pct": [
+    {
+      "kind": "object",
+      "left": 10,
+      "top": 11,
+      "width": 75,
+      "height": 62
+    },
+    {
+      "kind": "object",
+      "left": 0,
+      "top": 67,
+      "width": 100,
+      "height": 32.99999999999999
+    },
+    {
+      "kind": "object",
+      "left": 17,
+      "top": 69,
+      "width": 63,
+      "height": 12.00000000000001
+    },
+    {
+      "kind": "ocr",
+      "left": 30,
+      "top": 34,
+      "width": 20,
+      "height": 10.999999999999998
+    },
+    {
+      "kind": "ocr",
+      "left": 35,
+      "top": 50,
+      "width": 20.000000000000007,
+      "height": 10.999999999999998
+    }
+  ]
+}
+C7_EXIT=0

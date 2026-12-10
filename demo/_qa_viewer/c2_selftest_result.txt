@@ -1,0 +1,23 @@
+TIMESTAMP=2026-12-10T07:39:28+08:00
+--- python version ---
+Python 3.13.14
+--- selftest run ---
+EXIT=0
+PASS_COUNT=47
+FAIL_COUNT=0
+--- tail ---
+[PASS] T2WM-V6 原断言不退 — 原29断言未删改；移除WM块后 selftest=SHA256基线 CLI=SHA256基线
+[PASS] T2WM-V7 纯标准库 — 无 numpy/scipy/cv2；Pillow 仅用于 PNG/JPEG 读写
+[PASS] T2WM-V8 示例标注与时间 — generated_at=2026-12-10T05:05:55+08:00 (shell date -Iseconds)
+[PASS] F1 意图分类 — 中英各 6 例正确；4 类无法判定回退 all；全程无异常
+[PASS] F2 意图字段映射 — 7 意图字段集合精确匹配；ocr 不含 objects；spatial 只带三字段
+[PASS] F3 置信度门控 — 0.62 对象/0.55 OCR 均被裁并标注；高置信度零回退；confidence 全量
+[PASS] F4 token 预算裁剪 — max=12 -> 估算 10；truncated=True；dict 合法
+[PASS] F5 极简提示词 — 首行数据声明 + 无需读像素 + 两类回看像素提示齐全
+[PASS] F6 CLI 三命令 — ask/fastread/bench 均 exit=0，输出含预期片段，无 Traceback
+[PASS] F7 原命令零改动 — prompt/encode/decode/ai_decode 用 demo 样本实测与基线逐字一致
+[PASS] F8 增量块可逆 — 移除 T2-FR 后 SHA256=7e89d4b3e5c445fbab874e44bc78cca467c5740ad2319c3a2f91ea603e3e77b7；V1–V8 标记仍在
+[PASS] F9 核心文件零改动 — sif_core.py / build_prompt.py / SPEC.md 三文件 SHA256 与基线一致
+[PASS] F10 口语问句路由 — 10/10 命中期望意图；字段无交叉污染；全程无异常
+
+[ALL PASS] V1-V6 + V8 全部断言通过；V7 = 本次真实运行记录。

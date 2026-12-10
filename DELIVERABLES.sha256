@@ -1,0 +1,20 @@
+# T3 deliverable index: shell-measured mtime + SHA256 on final disk state.
+# Measured at 2026-12-10T03:09:47+08:00 (shell date -Iseconds).
+# Commands: stat -c '%y' <file>; sha256sum <file>
+# This index file and SPEC.md.sha256 are excluded on purpose (self-reference).
+# selftest.py re-measured at 2026-12-10T03:12:01+08:00 after adding exhaustive V2 assertion.
+# Format: path | mtime | sha256
+
+SPEC.md | 2026-12-10 03:08:06.236294600 +0800 | 065ca31b64dd80b67e98bf2878216fdc34c400940891d240d39fb3d0b3fb8b9d
+src/sif_core.py | 2026-12-10 03:05:34.196247400 +0800 | e7d8962fdf4c99706558b8c8ee056ef68ae5888bde5ca49051a4c5bd94f69eed
+src/sif_cli.py | 2026-12-10 03:07:09.600660600 +0800 | 5912c3ece65e4a3ed180d01b97da626bbb05a37f22cf5a5d3b749523f42dd57c
+src/build_prompt.py | 2026-12-10 03:09:23.371678400 +0800 | db35c068c5643b7a86b120d35d21439a021d67e87c902dd7b0e2393262d4c922
+src/make_demo.py | 2026-12-10 03:06:59.454249300 +0800 | 70e22c9887cd44a8a60538b11b584eeaa0c34cf0f486da77006db0d88700bfb3
+src/selftest.py | 2026-12-10 03:11:07.423521300 +0800 | 7efb52f77405111ccbf65e9941031988c28ad3100393f464e7372d752128ab80
+demo/README.md | 2026-12-10 03:08:40.459100500 +0800 | 7db4cd9d86972122cb0d36a0cfb62a32730dfbfe155ef0978386248edee344c4
+demo/base.png | 2026-12-10 03:09:05.881596200 +0800 | af0eaf8be337af82e10aa3c0673e8dae7f4e5b32a177883fa72ff138a2402a8c
+demo/sample.sif | 2026-12-10 03:09:05.884674100 +0800 | d639708fc4cbbebded1de164995e5aa592b96733ba045f4a3702e4b2ddcff1d5
+demo/semantic.json | 2026-12-10 03:09:05.883129300 +0800 | d544a6dc77bc9b1e0ce387533e7a37035ec1108cdc5e7089975ee2ad4c41dcde
+demo/decoded_semantic.json | 2026-12-10 03:09:06.612892200 +0800 | d544a6dc77bc9b1e0ce387533e7a37035ec1108cdc5e7089975ee2ad4c41dcde
+demo/decoded_base.png | 2026-12-10 03:09:06.614491300 +0800 | af0eaf8be337af82e10aa3c0673e8dae7f4e5b32a177883fa72ff138a2402a8c
+demo/reencoded.sif | 2026-12-10 03:09:06.164126500 +0800 | d639708fc4cbbebded1de164995e5aa592b96733ba045f4a3702e4b2ddcff1d5

@@ -1,0 +1,371 @@
+# FastRead v1.0 · ask 六意图输出示例
+# 生成时间：2026-12-10T05:48:20+08:00（shell date -Iseconds 实取）
+# 输入：demo/sample.sif（全部识别字段均为示例/虚构，非真实识别结果）
+# 复现：python src/make_fastread_demo.py
+
+===== 意图 describe ｜ 问题：请描述这张图片的内容 =====
+【数据声明】本语义层识别结果为「示例/虚构」，仅用于演示格式与读取流程，不代表任何真实 AI 识别结果。
+# 随图语义层 · FastRead 精确切片
+说明：仅据随图语义作答，无需读像素。
+【判定意图】describe
+【字段切片】
+{
+  "caption": {
+    "short": "一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气",
+    "detailed": "[示例/虚构] 室内桌面场景：一只白色陶瓷杯居中放在浅木色桌面上，下方有一只浅色杯碟，右侧是环形杯把，杯口可见饮品液面，上方三缕热气。本图由标准库代码绘制，不存在真实拍摄对象。",
+    "tags": [
+      "indoor",
+      "cup",
+      "table",
+      "saucer",
+      "steam"
+    ],
+    "confidence": 0.93
+  },
+  "visual_style": {
+    "dominant_colors": [
+      {
+        "hex": "#F2E8D5",
+        "name": "warm_cream",
+        "proportion": 0.34
+      },
+      {
+        "hex": "#FAF7EF",
+        "name": "ceramic_white",
+        "proportion": 0.26
+      },
+      {
+        "hex": "#C8A97E",
+        "name": "warm_beige",
+        "proportion": 0.24
+      },
+      {
+        "hex": "#8C6A4A",
+        "name": "beverage_brown",
+        "proportion": 0.16
+      }
+    ],
+    "color_space": "sRGB",
+    "category": "illustration",
+    "mood": [
+      "cozy",
+      "calm"
+    ],
+    "lighting": "daylight",
+    "tone": "warm",
+    "confidence": 0.8
+  }
+}
+
+===== 意图 objects ｜ 问题：图中有哪些物体？ =====
+【数据声明】本语义层识别结果为「示例/虚构」，仅用于演示格式与读取流程，不代表任何真实 AI 识别结果。
+# 随图语义层 · FastRead 精确切片
+说明：仅据随图语义作答，无需读像素。
+【判定意图】objects
+【字段切片】
+{
+  "objects": [
+    {
+      "category": "cup",
+      "confidence": 0.95,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.1,
+          0.11,
+          0.85,
+          0.73
+        ],
+        "coords_px": [
+          6,
+          7,
+          55,
+          47
+        ]
+      },
+      "attributes": [
+        "ceramic",
+        "white",
+        "with_handle"
+      ]
+    },
+    {
+      "category": "table",
+      "confidence": 0.89,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.0,
+          0.67,
+          1.0,
+          1.0
+        ],
+        "coords_px": [
+          0,
+          43,
+          63,
+          63
+        ]
+      }
+    },
+    {
+      "category": "saucer",
+      "confidence": 0.82,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.17,
+          0.69,
+          0.8,
+          0.81
+        ],
+        "coords_px": [
+          11,
+          44,
+          51,
+          52
+        ]
+      }
+    }
+  ]
+}
+
+===== 意图 ocr ｜ 问题：图片里写了什么文字？ =====
+【数据声明】本语义层识别结果为「示例/虚构」，仅用于演示格式与读取流程，不代表任何真实 AI 识别结果。
+# 随图语义层 · FastRead 精确切片
+说明：仅据随图语义作答，无需读像素。
+【判定意图】ocr
+【字段切片】
+{
+  "ocr": {
+    "texts": [
+      {
+        "id": "txt-01",
+        "content": "MUG",
+        "language": "en",
+        "confidence": 0.91,
+        "bbox_2d": {
+          "format": "xyxy",
+          "coords_norm": [
+            0.3,
+            0.34,
+            0.5,
+            0.45
+          ],
+          "coords_px": [
+            19,
+            22,
+            32,
+            29
+          ]
+        },
+        "text_type": "label"
+      },
+      {
+        "id": "txt-02",
+        "content": "杯子",
+        "language": "zh-CN",
+        "confidence": 0.88,
+        "bbox_2d": {
+          "format": "xyxy",
+          "coords_norm": [
+            0.35,
+            0.5,
+            0.55,
+            0.61
+          ],
+          "coords_px": [
+            22,
+            32,
+            35,
+            39
+          ]
+        },
+        "text_type": "label"
+      }
+    ]
+  }
+}
+
+===== 意图 spatial ｜ 问题：杯子相对碟子的位置关系是什么？ =====
+【数据声明】本语义层识别结果为「示例/虚构」，仅用于演示格式与读取流程，不代表任何真实 AI 识别结果。
+# 随图语义层 · FastRead 精确切片
+说明：仅据随图语义作答，无需读像素。
+【判定意图】spatial
+【字段切片】
+{
+  "spatial_relations": [
+    {
+      "subject_id": "obj-cup-01",
+      "predicate": "on",
+      "object_id": "obj-saucer-01",
+      "confidence": 0.92
+    },
+    {
+      "subject_id": "obj-cup-01",
+      "predicate": "above",
+      "object_id": "obj-table-01",
+      "confidence": 0.93
+    }
+  ],
+  "objects": [
+    {
+      "id": "obj-cup-01",
+      "category": "cup",
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.1,
+          0.11,
+          0.85,
+          0.73
+        ],
+        "coords_px": [
+          6,
+          7,
+          55,
+          47
+        ]
+      }
+    },
+    {
+      "id": "obj-table-01",
+      "category": "table",
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.0,
+          0.67,
+          1.0,
+          1.0
+        ],
+        "coords_px": [
+          0,
+          43,
+          63,
+          63
+        ]
+      }
+    },
+    {
+      "id": "obj-saucer-01",
+      "category": "saucer",
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.17,
+          0.69,
+          0.8,
+          0.81
+        ],
+        "coords_px": [
+          11,
+          44,
+          51,
+          52
+        ]
+      }
+    }
+  ]
+}
+
+===== 意图 provenance ｜ 问题：这些信息来自哪个模型和管线？ =====
+【数据声明】本语义层识别结果为「示例/虚构」，仅用于演示格式与读取流程，不代表任何真实 AI 识别结果。
+# 随图语义层 · FastRead 精确切片
+说明：仅据随图语义作答，无需读像素。
+【判定意图】provenance
+【字段切片】
+{
+  "provenance": {
+    "pipeline_name": "[示例/虚构] sif-demo-pipeline",
+    "pipeline_version": "1.0.0",
+    "recognition_time": "2026-12-10T05:05:52+08:00",
+    "global_confidence_threshold": 0.5,
+    "models": [
+      {
+        "name": "[示例/虚构] demo-caption-model",
+        "version": "example-only",
+        "task": "caption",
+        "confidence_threshold": 0.5
+      },
+      {
+        "name": "[示例/虚构] demo-detection-model",
+        "version": "example-only",
+        "task": "detection",
+        "confidence_threshold": 0.5
+      },
+      {
+        "name": "[示例/虚构] demo-ocr-model",
+        "version": "example-only",
+        "task": "ocr",
+        "confidence_threshold": 0.6
+      }
+    ]
+  }
+}
+
+===== 意图 confidence ｜ 问题：这些识别结果的置信度如何？ =====
+【数据声明】本语义层识别结果为「示例/虚构」，仅用于演示格式与读取流程，不代表任何真实 AI 识别结果。
+# 随图语义层 · FastRead 精确切片
+说明：仅据随图语义作答，无需读像素。
+【判定意图】confidence
+【字段切片】
+{
+  "confidence_summary": [
+    {
+      "path": "caption.confidence",
+      "confidence": 0.93,
+      "below_threshold": false
+    },
+    {
+      "path": "objects[0].confidence",
+      "category": "cup",
+      "confidence": 0.95,
+      "below_threshold": false
+    },
+    {
+      "path": "objects[1].confidence",
+      "category": "table",
+      "confidence": 0.89,
+      "below_threshold": false
+    },
+    {
+      "path": "objects[2].confidence",
+      "category": "saucer",
+      "confidence": 0.82,
+      "below_threshold": false
+    },
+    {
+      "path": "ocr.texts[0].confidence",
+      "content": "MUG",
+      "confidence": 0.91,
+      "below_threshold": false
+    },
+    {
+      "path": "ocr.texts[1].confidence",
+      "content": "杯子",
+      "confidence": 0.88,
+      "below_threshold": false
+    },
+    {
+      "path": "visual_style.confidence",
+      "confidence": 0.8,
+      "below_threshold": false
+    },
+    {
+      "path": "spatial_relations[0].confidence",
+      "confidence": 0.92,
+      "below_threshold": false
+    },
+    {
+      "path": "spatial_relations[1].confidence",
+      "confidence": 0.93,
+      "below_threshold": false
+    },
+    {
+      "path": "depth.confidence",
+      "confidence": 0.7,
+      "below_threshold": false
+    }
+  ]
+}

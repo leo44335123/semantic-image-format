@@ -1,0 +1,8 @@
+# DELIVERABLES_T23.sha256: T23/T24 mechanical sample acceptance, shell-measured on final disk state.
+# Direct SHA256 manifest (no mtime column). Verify: sha256sum -c DELIVERABLES_T23.sha256
+8424c552dec4869fa059a44847e5e1c6ac301f58a845ae2315cd74be3e532ccf  viewer/make_mech_sample.py
+a6151b240261c13459e446791d6c5880c5c25bd6cd9afc7c8d91c579804932f0  viewer/make_mech_variant.py
+ec06d806ff6cf3f229deb439ec965dae12261364341969da412c25ea4d977aa2  demo/base_mech.png
+bb9428e5f8c3c786285be6406fd7f04dcaea28af65511480d795e4a6d9b634ef  demo/semantic_mech.json
+b0b473c9edfd0a53cf93aef0e42b1dd1a73a14e592105cbceab2bbb9cd287857  demo/sample_mech.sif
+1d658919bfe7fc01a64fde52215e9c984720a84ef4c9a98e359414d2b713338b  viewer/sif_viewer_mech.html

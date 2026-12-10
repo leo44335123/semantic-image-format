@@ -1,0 +1,13 @@
+DELIVERABLES.sha256          OK(all)
+DELIVERABLES_T11.sha256      OK(all)
+DELIVERABLES_T13.sha256      OK(all)
+DELIVERABLES_T15.sha256      OK(all)
+DELIVERABLES_T16.sha256      OK(all)
+DELIVERABLES_T17.sha256      OK(all)
+DELIVERABLES_T18.sha256      OK(all)
+DELIVERABLES_T19.sha256      OK(all)
+DELIVERABLES_T2.sha256       OK(all)
+DELIVERABLES_T20.sha256      OK(all)
+DELIVERABLES_T21.sha256      FAIL: demo/ultraread_results.json: FAILED;demo/ultraread_report.md: FAILED;
+DELIVERABLES_T2WM.sha256     OK(all)
+DELIVERABLES_T9.sha256       OK(all)

@@ -1,0 +1,63 @@
+{
+  "t14_requirement_rows": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8"
+  ],
+  "mapping_checks": [
+    {
+      "id": "R1",
+      "markers": 5,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R2",
+      "markers": 7,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R3",
+      "markers": 4,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R4",
+      "markers": 7,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R5",
+      "markers": 8,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R6",
+      "markers": 6,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R7",
+      "markers": 6,
+      "missing": [],
+      "pass": true
+    },
+    {
+      "id": "R8",
+      "markers": 6,
+      "missing": [],
+      "pass": true
+    }
+  ],
+  "all_pass": true
+}

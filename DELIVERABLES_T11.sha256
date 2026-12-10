@@ -1,0 +1,20 @@
+# T11 deliverable index (FastRead v1.0): shell-measured SHA256 on final disk state.
+# Measured at 2026-12-10T05:51:15+08:00 (shell date -Iseconds).
+# Supplements (does NOT replace) DELIVERABLES*.sha256, which are historical snapshots.
+# Format: path | sha256
+
+src/fast_read.py | 9a41d8cdd1191423e6ffbdb61033a2e90fb941b4c4cea65e14434f0da2f58ad5
+src/sif_cli.py | bf0f739178f29bc7a154e11a0b152e3fa7f93c098a6fe3211c0078c6d344e496
+src/selftest.py | e7f5e241d604da6e423c9c212e0070f128c4c6f8aa86214b41d70481860a14f8
+src/make_fastread_demo.py | 592ba5908b5efcc2ebbf6c006dcc23999e75fc5a2bea4fe2978e4b93ee16eaea
+src/sif_core.py | e7d8962fdf4c99706558b8c8ee056ef68ae5888bde5ca49051a4c5bd94f69eed
+src/build_prompt.py | 0d1cf56c67c5ca85fe44b4c370e0ac45f35ebc39bc2974db9c4a62ce6913788c
+data/T10_FastRead协议规范.md | c42713389db67d145b1d41da0dc6067ff4d8529bec9b662999a1cd6a77d82f72
+data/T11_验收报告.md | 19e171d3e78d8b17c47765c39f15a9f3329bc49f4fe59feda338b86fe10dee68
+demo/fastread_输出示例.txt | 8c501533bfca5c4eaa291d8e30357056b245420ad99a59a6211bd6d36fc14625
+demo/fastread_bench.txt | 39dbae4b7e7c81743237d9ed0f71811add95f01dd16a0e11b422ff474d4a6ed3
+demo/_qa_fastread/qa_c2_rebuild.py | d306dece0c57bdf30dd08f8fa0829d38b1874db3112d71601d087f54f7975f0d
+demo/_qa_fastread/qa_c3_blind.py | e011bf336504126e4d3ec6dc629b2f3ee1946a6fbfc806abb5e3c09f34dd90ed
+demo/_qa_fastread/qa_c3_route_audit.py | 6c714fc9d0ecc6368c52dcabebff88254f36ed43b7c8267ef4d1f5e1b97e687e
+demo/_qa_fastread/qa_c4_gate_budget.py | 8ab9f2b137d9c02da3f0858b4fb1e477a9924181658afc57a50b4c2c585d38ac
+demo/_qa_fastread/qa_c5_bench.py | 3700b4589b661674b9dcba914bc603250ed987c62f9d22b2e1943159c7903bad

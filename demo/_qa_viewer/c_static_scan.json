@@ -1,0 +1,67 @@
+{
+  "script_count": 1,
+  "extracted_bytes": 53275,
+  "extracted_sha256": "fe9fcb0858d8d195e8c179f8951be92ab4f3ae75a348c7846ba4e4ab2351ebb5",
+  "network_scan": {
+    "fetch_call": {
+      "count": 0,
+      "hits": []
+    },
+    "XMLHttpRequest": {
+      "count": 0,
+      "hits": []
+    },
+    "import_statement": {
+      "count": 0,
+      "hits": []
+    },
+    "http_url": {
+      "count": 0,
+      "hits": []
+    },
+    "script_src": {
+      "count": 0,
+      "hits": []
+    },
+    "link_href": {
+      "count": 0,
+      "hits": []
+    },
+    "module_type": {
+      "count": 0,
+      "hits": []
+    },
+    "websocket": {
+      "count": 0,
+      "hits": []
+    },
+    "sendBeacon": {
+      "count": 0,
+      "hits": []
+    },
+    "ajax": {
+      "count": 0,
+      "hits": []
+    }
+  },
+  "declared_id_count": 33,
+  "referenced_id_count": 32,
+  "missing_ids": [],
+  "base64_checks": {
+    "sample": {
+      "embedded_len": 3498,
+      "disk_len": 3498,
+      "byte_equal": true,
+      "embedded_sha256": "4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508",
+      "disk_sha256": "4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508"
+    },
+    "sample_ai": {
+      "embedded_len": 4870,
+      "disk_len": 4870,
+      "byte_equal": true,
+      "embedded_sha256": "b73b0838e83921e549e74b7a14f2891a1a230f541b61d12475dc0cb317c9677b",
+      "disk_sha256": "b73b0838e83921e549e74b7a14f2891a1a230f541b61d12475dc0cb317c9677b"
+    }
+  },
+  "node_check_exit": 0
+}

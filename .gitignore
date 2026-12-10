@@ -1,0 +1,20 @@
+# Rust build artifacts
+**/target/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Browser QA profiles (large and machine-specific); keep screenshots/logs
+demo/_qa_viewer/edge_profile/
+
+# Temporary QA/selftest scratch
+demo/_selftest_tmp/
+*.tmp
+*.temp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

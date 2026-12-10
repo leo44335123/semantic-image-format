@@ -1,0 +1,199 @@
+===== EVIDENCE c1 @ 2026-12-10T08:15:05+08:00 =====
+C1_START=2026-12-10T08:14:50+08:00
+CWD=/c/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format
+src/sif_core.py: OK
+src/sif_cli.py: OK
+src/selftest.py: OK
+SPEC.md: OK
+demo/sample.sif: OK
+demo/sample_ai.sif: OK
+data/T13_验收报告.md: OK
+viewer/sif_viewer.html: OK
+viewer/sif_viewer_panel.html: OK
+DELIVERABLES_T15.sha256: OK
+DELIVERABLES_T16.sha256: OK
+BASELINE_11_EXIT=0
+--- sha256sum -c DELIVERABLES_T15.sha256 ---
+viewer/sif_viewer.html: OK
+data/T14_SIF查看器规范.md: OK
+MANIFEST_DELIVERABLES_T15.sha256_EXIT=0
+--- sha256sum -c DELIVERABLES_T16.sha256 ---
+viewer/sif_viewer_panel.html: OK
+demo/_qa_viewer/make_panel_variant.py: OK
+demo/_qa_viewer/browser_test.js: OK
+demo/_qa_viewer/panel_test.js: OK
+demo/_qa_viewer/shots/02_demo_button_loaded.png: OK
+demo/_qa_viewer/shots/04_file_select_sample.png: OK
+demo/_qa_viewer/shots/07_panel_base64_pasted.png: OK
+MANIFEST_DELIVERABLES_T16.sha256_EXIT=0
+C1_EXIT=0
+[safe-delete][SAFE_DELETE_INVALID_PATH] embedded drive prefix is not allowed
+===== EVIDENCE c2 @ 2026-12-10T08:15:05+08:00 =====
+C2_START=2026-12-10T08:14:51+08:00
+SELFTEST_EXIT=0
+PASS_COUNT=47
+FAIL_COUNT=0
+ALLPASS_LINE=1
+LOG=demo/_qa_hd/logs/c2_selftest.out
+[PASS] F7 原命令零改动 — prompt/encode/decode/ai_decode 用 demo 样本实测与基线逐字一致
+[PASS] F8 增量块可逆 — 移除 T2-FR 后 SHA256=7e89d4b3e5c445fbab874e44bc78cca467c5740ad2319c3a2f91ea603e3e77b7；V1–V8 标记仍在
+[PASS] F9 核心文件零改动 — sif_core.py / build_prompt.py / SPEC.md 三文件 SHA256 与基线一致
+[PASS] F10 口语问句路由 — 10/10 命中期望意图；字段无交叉污染；全程无异常
+
+[ALL PASS] V1-V6 + V8 全部断言通过；V7 = 本次真实运行记录。
+C2_EXIT=0
+===== EVIDENCE c3 @ 2026-12-10T08:15:05+08:00 =====
+script_blocks=1 (require 1)
+node_check_exit=0
+node_check_stderr=''
+embedded_len=6394 disk_len=6394 byte_equal=True
+embedded_sha256=1051537774e7b5369d100659d6dc0df83fb4cb477269be144f66a4a7fe175363
+disk_sha256=1051537774e7b5369d100659d6dc0df83fb4cb477269be144f66a4a7fe175363
+C3_EXIT=0
+===== EVIDENCE c4_c5 @ 2026-12-10T08:15:05+08:00 =====
+C4 {"decode_image_equals_base512": true, "decode_semantic_deep_equals_hd_json": true, "validate_semantic_empty": true, "image_ref_512": true, "image_ref_sha_matches_disk": true, "trailer_layout": true}
+coords_px_arrays=5 (require 5) coords_px_numbers=20 (require 20)
+C5_diff_paths=[]
+PIL_nearest_downsample_identical=True sizes=(64, 64)->(512, 512)
+C4_C5_EXIT=0
+===== EVIDENCE c6 @ 2026-12-10T08:15:05+08:00 =====
+anchor[HD button line] count=1 (require 1)
+DEMOS lines panel_ai=1 hd_ai=1 hd_hd=1
+anchor[loadDemo label] count=1 (require 1)
+anchor[init listener] count=1 (require 1)
+reverse_rebuild_byte_equal=True panel=68291B hd=77101B rebuilt=68291B
+non_equal_hunks=4 (require 4)
+  hunk1: insert panel_lines[124..123] hd_lines[124..124]
+  hunk2: replace panel_lines[228..228] hd_lines[229..230]
+  hunk3: replace panel_lines[935..935] hd_lines[937..937]
+  hunk4: insert panel_lines[981..980] hd_lines[983..983]
+anchors={"b64Panel": {"panel": 1, "hd": 1}, "b64Input": {"panel": 3, "hd": 3}, "b64LoadBtn": {"panel": 2, "hd": 2}, "demoBtn": {"panel": 2, "hd": 2}, "demoAiBtn": {"panel": 2, "hd": 2}, "demoHdBtn": {"panel": 0, "hd": 2}}
+C6_EXIT=0
+===== EVIDENCE c7 @ 2026-12-10T08:15:05+08:00 =====
+{
+  "checks": {
+    "embedded_equals_disk": true,
+    "image_is_512x512": true,
+    "image_ref_512": true,
+    "bbox_count_5": true,
+    "objects_3_ocr_2": true,
+    "first_box_pct_10_11_75_62": true
+  },
+  "png": {
+    "width": 512,
+    "height": 512,
+    "bytes": 2901
+  },
+  "bbox_count": 5,
+  "first_box_pct": {
+    "kind": "object",
+    "left": 10,
+    "top": 11,
+    "width": 75,
+    "height": 62
+  },
+  "all_pct": [
+    {
+      "kind": "object",
+      "left": 10,
+      "top": 11,
+      "width": 75,
+      "height": 62
+    },
+    {
+      "kind": "object",
+      "left": 0,
+      "top": 67,
+      "width": 100,
+      "height": 32.99999999999999
+    },
+    {
+      "kind": "object",
+      "left": 17,
+      "top": 69,
+      "width": 63,
+      "height": 12.00000000000001
+    },
+    {
+      "kind": "ocr",
+      "left": 30,
+      "top": 34,
+      "width": 20,
+      "height": 10.999999999999998
+    },
+    {
+      "kind": "ocr",
+      "left": 35,
+      "top": 50,
+      "width": 20.000000000000007,
+      "height": 10.999999999999998
+    }
+  ]
+}
+C7_EXIT=0
+===== EVIDENCE c8 @ 2026-12-10T08:15:05+08:00 =====
+CDP_TARGET {"url":"file:///C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/viewer/sif_viewer_hd.html","title":""}
+INITIAL {"title":"SIF v1 离线查看器 · 语义图像格式","status":"等待文件…","resultsDisplay":"none","demoBtn":true,"demoAiBtn":true,"demoHdBtn":true,"b64Panel":true,"bboxCount":0}
+SHOT C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/demo/_qa_hd/shots/01_initial.png 90047 bytes
+CLICK_RECT {"x":656.984375,"y":308.671875,"w":227.75,"h":27}
+DEMO_HD_CLICK {"status":"demo/sample_hd.sif（512×512 高清/示例虚构） · 6394 字节 · 解析成功（magic@尾部 / CRC32 OK / schema OK）","resultsDisplay":"block","image":{"complete":true,"naturalWidth":512,"naturalHeight":512,"src":"blob:null/bf2e25c2-fc4c-416a-9d10-0f711bdf0d6d"},"bboxCount":5,"bboxFirst":{"left":"10%","top":"11%","width":"75%","height":"62%","title":"cup 0.95 · coords_norm"},"errorBoxDisplay":"none","imageRefText":"width512height512formatpngsha25659ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584curidemo/base512.png","extensionsText":"x_demo_noticedata_status示例/虚构note本语义层所有识别字段（类别/坐标/置信度/OCR 文字/颜色/关系/风格）均为示例/虚构，仅演示 SIF v1 格式与读取流程，不代表任何真实 AI 识别结果。time_sourceshell date -Isecondsx_hd_noticedata_status示例/虚构note本文件为 demo/semantic.json 的 512×512 高清派生示例；底图 base512.png 是 base.png 的 8 倍最近邻放大，coords_norm 原样复用、coords_px 精确 ×8；所有识别字段仍为示例/虚构，不代表真实 AI 识别结果。derived_fromdemo/semantic.json"}
+SHOT C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/demo/_qa_hd/shots/02_demo_hd_clicked.png 285012 bytes
+C8_CHECKS {"third_button_present":true,"two_old_buttons_present":true,"base64_panel_present":true,"initial_no_image":true,"image_natural_512":true,"status_shows_512":true,"bbox_count_5":true,"first_bbox_10_11_75_62":true,"no_error_box":true,"no_js_errors":true,"screenshots_nonempty":true}
+C8_EXIT=0
+===== EVIDENCE c9 @ 2026-12-10T08:15:05+08:00 =====
+=== effective network references in HD HTML ===
+(none)
+html_hits=0
+=== effective network references in extracted JS ===
+(none)
+js_hits=0
+=== disclosure markers ===
+html[示例/虚构]=6
+html[token 为估算]=2
+html[不调用任何 API]=2
+html[零网络请求]=1
+semantic_hd["data_status": "示例/虚构"]=2
+semantic_hd[不代表任何真实 AI 识别结果]=1
+semantic_hd[8 倍最近邻放大]=1
+C9_EXIT=0
+===== EVIDENCE c10 @ 2026-12-10T08:15:05+08:00 =====
+demo/semantic_hd.json: OK
+demo/sample_hd.sif: OK
+viewer/sif_viewer_hd.html: OK
+viewer/make_hd_sample.py: OK
+viewer/make_hd_variant.py: OK
+data/T17_HD示例规范.md: OK
+
+missing_rule_rows=[]
+C10_CHECKS={"manifest_6_ok": true, "spec_R1": true, "spec_R2": true, "spec_R3": true, "spec_R4": true, "spec_R5": true, "boundary_8x_no_detail": true, "derived_rule_norm_unchanged": true, "derived_rule_px_times8": true, "rule_table_matches_5_boxes": true}
+C10_EXIT=0
+===== EVIDENCE c1_post @ 2026-12-10T08:15:05+08:00 =====
+C1_START=2026-12-10T08:15:04+08:00
+CWD=/c/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format
+src/sif_core.py: OK
+src/sif_cli.py: OK
+src/selftest.py: OK
+SPEC.md: OK
+demo/sample.sif: OK
+demo/sample_ai.sif: OK
+data/T13_验收报告.md: OK
+viewer/sif_viewer.html: OK
+viewer/sif_viewer_panel.html: OK
+DELIVERABLES_T15.sha256: OK
+DELIVERABLES_T16.sha256: OK
+BASELINE_11_EXIT=0
+--- sha256sum -c DELIVERABLES_T15.sha256 ---
+viewer/sif_viewer.html: OK
+data/T14_SIF查看器规范.md: OK
+MANIFEST_DELIVERABLES_T15.sha256_EXIT=0
+--- sha256sum -c DELIVERABLES_T16.sha256 ---
+viewer/sif_viewer_panel.html: OK
+demo/_qa_viewer/make_panel_variant.py: OK
+demo/_qa_viewer/browser_test.js: OK
+demo/_qa_viewer/panel_test.js: OK
+demo/_qa_viewer/shots/02_demo_button_loaded.png: OK
+demo/_qa_viewer/shots/04_file_select_sample.png: OK
+demo/_qa_viewer/shots/07_panel_base64_pasted.png: OK
+MANIFEST_DELIVERABLES_T16.sha256_EXIT=0
+C1_EXIT=0
+[safe-delete][SAFE_DELETE_INVALID_PATH] embedded drive prefix is not allowed

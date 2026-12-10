@@ -1,0 +1,47 @@
+{
+  "source_file": "demo/make_sif_video.py:SCENES",
+  "source_note": "场景时长逐字取自制作脚本真实 SCENES 常量，非 AI 识别结果",
+  "duration_s": 28.5,
+  "scenes": [
+    {
+      "id": "intro",
+      "label": "片头：SIF · 语义图片格式",
+      "start_s": 0.0,
+      "end_s": 4.0,
+      "summary": "标题与标语居中呈现",
+      "source": "production_script"
+    },
+    {
+      "id": "structure",
+      "label": "文件结构：底图 + trailer 四段",
+      "start_s": 4.0,
+      "end_s": 10.5,
+      "summary": "展开 magic/len/JSON/CRC32 四段，标注真实字节数",
+      "source": "production_script"
+    },
+    {
+      "id": "convert",
+      "label": "双向转换：常规图片 ⇄ .sif",
+      "start_s": 10.5,
+      "end_s": 17.0,
+      "summary": "png2sif 与 sif2video 双向流程及透传/转码分支",
+      "source": "production_script"
+    },
+    {
+      "id": "volume",
+      "label": "体积对比：四样本实测柱状图",
+      "start_s": 17.0,
+      "end_s": 24.5,
+      "summary": "sample/sample_ai/sample_hd/sample_mech 四样本增量对比",
+      "source": "production_script"
+    },
+    {
+      "id": "outro",
+      "label": "片尾：固定几千字节换免逐像素读图",
+      "start_s": 24.5,
+      "end_s": 28.5,
+      "summary": "三行要点收尾，说明核心价值",
+      "source": "production_script"
+    }
+  ]
+}

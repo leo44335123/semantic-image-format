@@ -1,0 +1,32 @@
+{
+  "total": 25,
+  "failed": 0,
+  "failures": [],
+  "checks": [
+    "C4-sample:PASS",
+    "C5-sample:PASS",
+    "C4-sample_ai:PASS",
+    "C5-sample_ai:PASS",
+    "C6-not_sif.bin:PASS",
+    "C6UI-not_sif.bin:PASS",
+    "C6-bad_len.sif:PASS",
+    "C6UI-bad_len.sif:PASS",
+    "C6-bad_crc.sif:PASS",
+    "C6UI-bad_crc.sif:PASS",
+    "C6-short_trailer.sif:PASS",
+    "C6UI-short_trailer.sif:PASS",
+    "C6-bad_schema.sif:PASS",
+    "C6UI-bad_schema.sif:PASS",
+    "C6-bad_json.sif:PASS",
+    "C6UI-bad_json.sif:PASS",
+    "C6-valid:PASS",
+    "C7-bbox-count:PASS",
+    "C7-coords-percent:PASS",
+    "C7-toggle:PASS",
+    "C7-px-fallback:PASS",
+    "C8-ai-full:PASS",
+    "C8-ai-degrade:PASS",
+    "C9-questions:PASS",
+    "C11-badges:PASS"
+  ]
+}

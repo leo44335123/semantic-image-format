@@ -1,0 +1,13 @@
+TIME=2026-12-10T07:45:02+08:00
+92f8e4801dac43bca88a833bf1ee44372c3e34988e1df8def83ef3439a696633 *data/T15_验收报告.md
+--- verify no baseline drift after report ---
+src/sif_core.py: OK
+src/sif_cli.py: OK
+src/selftest.py: OK
+SPEC.md: OK
+demo/sample.sif: OK
+demo/sample_ai.sif: OK
+data/T13_验收报告.md: OK
+BASELINE_CHECK_EXIT=0
+viewer/sif_viewer.html: OK
+data/T14_SIF查看器规范.md: OK

@@ -1,0 +1,29 @@
+C1_START=2026-12-10T08:15:04+08:00
+CWD=/c/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format
+src/sif_core.py: OK
+src/sif_cli.py: OK
+src/selftest.py: OK
+SPEC.md: OK
+demo/sample.sif: OK
+demo/sample_ai.sif: OK
+data/T13_验收报告.md: OK
+viewer/sif_viewer.html: OK
+viewer/sif_viewer_panel.html: OK
+DELIVERABLES_T15.sha256: OK
+DELIVERABLES_T16.sha256: OK
+BASELINE_11_EXIT=0
+--- sha256sum -c DELIVERABLES_T15.sha256 ---
+viewer/sif_viewer.html: OK
+data/T14_SIF查看器规范.md: OK
+MANIFEST_DELIVERABLES_T15.sha256_EXIT=0
+--- sha256sum -c DELIVERABLES_T16.sha256 ---
+viewer/sif_viewer_panel.html: OK
+demo/_qa_viewer/make_panel_variant.py: OK
+demo/_qa_viewer/browser_test.js: OK
+demo/_qa_viewer/panel_test.js: OK
+demo/_qa_viewer/shots/02_demo_button_loaded.png: OK
+demo/_qa_viewer/shots/04_file_select_sample.png: OK
+demo/_qa_viewer/shots/07_panel_base64_pasted.png: OK
+MANIFEST_DELIVERABLES_T16.sha256_EXIT=0
+C1_EXIT=0
+[safe-delete][SAFE_DELETE_INVALID_PATH] embedded drive prefix is not allowed

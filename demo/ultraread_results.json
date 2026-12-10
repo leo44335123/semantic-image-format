@@ -1,0 +1,82 @@
+{
+  "data_status": "示例/虚构",
+  "token_method": "tiktoken o200k_base (real tokenizer)",
+  "claim_boundary": [
+    "信息论硬顶：完整图意需 27 token（约 31x），纯工程压缩无法突破；不得宣称「完整知道图内容还 50x」。50x 以上只可能出现在丢信息的卡上。",
+    "50–100x 的代价是信息量减少：L0/L1 只保留关键词或单一意图答案，不是全量语义；ratio 越高信息越少，二者不可兼得。",
+    "旧估算 vs 真实分列：旧 3.37x 是字符比估算，本轮是 tiktoken o200k_base 真 token；两者口径不同，不可混用、不可相加。",
+    "不接 API、语义示例虚构：所有卡片源自 demo 虚构语义，不代表真实识别结果；推理延迟 / 准确率 / 费用数据不足，本轮不给出任何数字。",
+    "视觉侧跨口径不可换算费用：图像 patch 数（64px=4 / 512px=256）只是 OpenAI 官方 patch 规则的建模乘数，属「乘数前、非费用」，不可与 token 直接相加或换算费用。"
+  ],
+  "generated_at": "2026-12-10T08:50:55+08:00",
+  "time_source": "shell date -Iseconds (运行时实取，非手算/硬编码)",
+  "source_semantic": "demo/semantic.json",
+  "ratio_denominator": "build_prompt(semantic) real tokens",
+  "bench": {
+    "full_chars": 1242,
+    "full_tokens": 835,
+    "theoretical_floor_tokens": 27,
+    "theoretical_floor_ratio": 30.93,
+    "L0_micro": {
+      "keywords": {
+        "text": "白瓷杯 桌 杯碟 室内 热气",
+        "tokens": 15,
+        "ratio": 55.67
+      },
+      "minimal": {
+        "text": "白杯桌子带碟冒热气",
+        "tokens": 10,
+        "ratio": 83.5
+      },
+      "structured": {
+        "text": "cup:ceramic,white | table | saucer | indoor | steam",
+        "tokens": 15,
+        "ratio": 55.67
+      },
+      "tags_relation": {
+        "text": "cup on saucer, cup above table, indoor, steam",
+        "tokens": 12,
+        "ratio": 69.58
+      }
+    },
+    "L1_answer": {
+      "describe": {
+        "text": "场景标签：室内、热气；物体：杯、桌、杯碟；属性：陶瓷、白、带把",
+        "tokens": 31,
+        "ratio": 26.94
+      },
+      "objects": {
+        "text": "杯、桌、杯碟",
+        "tokens": 7,
+        "ratio": 119.29
+      },
+      "ocr": {
+        "text": "MUG 杯子",
+        "tokens": 5,
+        "ratio": 167.0
+      },
+      "spatial": {
+        "text": "杯在…上杯碟，杯在…上方桌",
+        "tokens": 14,
+        "ratio": 59.64
+      },
+      "provenance": {
+        "text": "[示例/虚构] sif-demo-pipeline v1.0.0",
+        "tokens": 17,
+        "ratio": 49.12
+      },
+      "confidence": {
+        "text": "最低0.82 最高0.95 均值0.90",
+        "tokens": 15,
+        "ratio": 55.67
+      }
+    },
+    "L2_full": {
+      "caption_short": {
+        "text": "一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气",
+        "tokens": 27,
+        "ratio": 30.93
+      }
+    }
+  }
+}

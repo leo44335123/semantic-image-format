@@ -1,0 +1,27 @@
+=== C9 CLI: --intent ocr ===
+数据声明: 示例/虚构 | token 方法: tiktoken o200k_base (real tokenizer)
+卡片: L1/ocr
+文本: MUG 杯子
+真 token: 5
+全量分母 token: 835
+ratio: 167.00x
+边界: 50x 以上以丢弃信息为代价；完整图意约 31x 为信息论硬顶。
+CLI_OCR_EXIT=0
+=== C9 CLI: --style keywords ===
+数据声明: 示例/虚构 | token 方法: tiktoken o200k_base (real tokenizer)
+卡片: L0/keywords
+文本: 白瓷杯 桌 杯碟 室内 热气
+真 token: 15
+全量分母 token: 835
+ratio: 55.67x
+边界: 50x 以上以丢弃信息为代价；完整图意约 31x 为信息论硬顶。
+CLI_KW_EXIT=0
+=== C9 CLI: --full ===
+数据声明: 示例/虚构 | token 方法: tiktoken o200k_base (real tokenizer)
+卡片: L2/caption_short
+文本: 一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气
+真 token: 27
+全量分母 token: 835
+ratio: 30.93x
+边界: 50x 以上以丢弃信息为代价；完整图意约 31x 为信息论硬顶。
+CLI_FULL_EXIT=0

@@ -1,0 +1,15 @@
+=== effective network references in HD HTML ===
+(none)
+html_hits=0
+=== effective network references in extracted JS ===
+(none)
+js_hits=0
+=== disclosure markers ===
+html[示例/虚构]=6
+html[token 为估算]=2
+html[不调用任何 API]=2
+html[零网络请求]=1
+semantic_hd["data_status": "示例/虚构"]=2
+semantic_hd[不代表任何真实 AI 识别结果]=1
+semantic_hd[8 倍最近邻放大]=1
+C9_EXIT=0

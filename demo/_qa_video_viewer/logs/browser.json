@@ -1,0 +1,96 @@
+{
+  "timestamp": "2026-12-10T18:23:14+08:00",
+  "checks": {
+    "fifth_button_present": true,
+    "four_old_buttons_present": true,
+    "base64_panel_and_bbox_preserved": true,
+    "initial_video_panel_hidden": true,
+    "video_element_present": true,
+    "video_blob_src": true,
+    "video_readyState_ge_2": true,
+    "video_dimensions_1280x720": true,
+    "video_duration_about_28_5": true,
+    "timeline_5_scenes": true,
+    "scene3_starts_10_5": true,
+    "scene3_click_seeks_to_10_5": true,
+    "status_parse_ok": true,
+    "semantic_panel_has_video_ext": true,
+    "no_error_box": true,
+    "no_js_errors": true,
+    "screenshots_nonempty": true
+  },
+  "initial": {
+    "title": "SIF v1 离线查看器 · 语义图像格式",
+    "status": "等待文件…",
+    "resultsDisplay": "none",
+    "demoBtn": true,
+    "demoAiBtn": true,
+    "demoHdBtn": true,
+    "demoMechBtn": true,
+    "demoVideoBtn": true,
+    "videoButtonText": "加载 sample_video.sif（视频版）",
+    "b64Panel": true,
+    "bboxToggle": true,
+    "bboxLayer": true,
+    "videoElement": true,
+    "videoPanelDisplay": "none",
+    "sceneCount": 0
+  },
+  "clicked": {
+    "status": "demo/sample_video.sif（视频版/示例虚构） · 406311 字节 · 解析成功（magic@尾部 / payload_len / CRC32 OK / schema OK / video/mp4）",
+    "resultsDisplay": "block",
+    "videoPanelDisplay": "block",
+    "imgWrapDisplay": "none",
+    "video": {
+      "tag": "VIDEO",
+      "srcScheme": "blob",
+      "readyState": 4,
+      "videoWidth": 1280,
+      "videoHeight": 720,
+      "duration": 28.5,
+      "currentTime": 0.472,
+      "muted": true
+    },
+    "meta": "mime video/mp4 · 404144 字节 · 声明 1280×720 · duration 28.5s · fps 30 · codec h264",
+    "sceneCount": 5,
+    "sceneLabels": [
+      "1. 片头：SIF · 语义图片格式 (0s–4s)",
+      "2. 文件结构：底图 + trailer 四段 (4s–10.5s)",
+      "3. 双向转换：常规图片 ⇄ .sif (10.5s–17s)",
+      "4. 体积对比：四样本实测柱状图 (17s–24.5s)",
+      "5. 片尾：固定几千字节换免逐像素读图 (24.5s–28.5s)"
+    ],
+    "sceneStarts": [
+      "0",
+      "4",
+      "10.5",
+      "17",
+      "24.5"
+    ],
+    "semanticText": "version: 1.0.0 · data_status: example · notice: 客观元数据（时长/分辨率/fps/codec/sha256）由本机 ffmpeg 真实探测；场景时间轴由调用方提供并标注 source，未经本库做任何逐帧识别。probe_tool: ffmpeg -i (local) · time_source: shell date -Isecondsduration_s: 28.5 · fps: 30 · codec: h264 · pixel_format: yuv420p · bitrate_kb_s: 113 · frame_count: 855container: mp4 · frame_count_source: derived_from_duration_x_fps{\n  \"version\": \"1.0.0\",\n  \"data_status\": \"example\",\n  \"notice\": \"客观元数据（时长/分辨率/fps/codec/sha256）由本机 ffmpeg 真实探测；场景时间轴由调用方提供并标注 source，未经本库做任何逐帧识别。\",\n  \"time_source\": \"shell date -Iseconds\",\n  \"probed_at\": \"2026-12-10T18:19:28+08:00\",\n  \"probe_tool\": \"ffmpeg -i (local)\",\n  \"video_ref\": {\n    \"duration_s\": 28.5,\n    \"fps\": 30,\n    \"codec\": \"h264\",\n    \"pixel_format\": \"yuv420p\",\n    \"bitrate_kb_s\": 113,\n    \"frame_count\": 855,\n    \"frame_count_source\": \"derived_from_duration_x_fps\",\n    \"container\": \"mp4\"\n  },\n  \"scenes\": [\n    {\n      \"i",
+    "rawJsonHasVideoExt": true,
+    "errorBoxDisplay": "none"
+  },
+  "sceneClick": {
+    "currentTime": 10.5,
+    "sceneCount": 5,
+    "thirdStart": "10.5"
+  },
+  "errors": [],
+  "screenshots": [
+    {
+      "path": "demo/_qa_video_viewer/shots/01_initial.png",
+      "bytes": 93309
+    },
+    {
+      "path": "demo/_qa_video_viewer/shots/02_video_clicked.png",
+      "bytes": 238704
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 1900
+  },
+  "cdp_port": 9361,
+  "file_url": "file:///C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/viewer/sif_viewer_video.html"
+}

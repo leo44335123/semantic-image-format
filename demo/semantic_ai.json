@@ -1,0 +1,260 @@
+{
+  "schema_version": "1.0.0",
+  "semantic_id": "a1b2c3d4-0000-4000-8000-000000000002",
+  "provenance": {
+    "pipeline_name": "[示例/虚构] sif-demo-pipeline",
+    "pipeline_version": "1.0.0",
+    "recognition_time": "2026-12-10T05:05:52+08:00",
+    "global_confidence_threshold": 0.5,
+    "models": [
+      {
+        "name": "[示例/虚构] demo-caption-model",
+        "version": "example-only",
+        "task": "caption",
+        "confidence_threshold": 0.5
+      },
+      {
+        "name": "[示例/虚构] demo-detection-model",
+        "version": "example-only",
+        "task": "detection",
+        "confidence_threshold": 0.5
+      },
+      {
+        "name": "[示例/虚构] demo-ocr-model",
+        "version": "example-only",
+        "task": "ocr",
+        "confidence_threshold": 0.6
+      }
+    ]
+  },
+  "image_ref": {
+    "width": 64,
+    "height": 64,
+    "format": "png",
+    "sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e",
+    "uri": "demo/base.png"
+  },
+  "caption": {
+    "short": "一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气",
+    "detailed": "[示例/虚构] 室内桌面场景：一只白色陶瓷杯居中放在浅木色桌面上，下方有一只浅色杯碟，右侧是环形杯把，杯口可见饮品液面，上方三缕热气。本图由标准库代码绘制，不存在真实拍摄对象。",
+    "tags": [
+      "indoor",
+      "cup",
+      "table",
+      "saucer",
+      "steam"
+    ],
+    "confidence": 0.93
+  },
+  "objects": [
+    {
+      "id": "obj-cup-01",
+      "category": "cup",
+      "confidence": 0.95,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.1,
+          0.11,
+          0.85,
+          0.73
+        ],
+        "coords_px": [
+          6,
+          7,
+          55,
+          47
+        ]
+      },
+      "attributes": [
+        "ceramic",
+        "white",
+        "with_handle"
+      ]
+    },
+    {
+      "id": "obj-table-01",
+      "category": "table",
+      "confidence": 0.89,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.0,
+          0.67,
+          1.0,
+          1.0
+        ],
+        "coords_px": [
+          0,
+          43,
+          63,
+          63
+        ]
+      }
+    },
+    {
+      "id": "obj-saucer-01",
+      "category": "saucer",
+      "confidence": 0.82,
+      "bbox_2d": {
+        "format": "xyxy",
+        "coords_norm": [
+          0.17,
+          0.69,
+          0.8,
+          0.81
+        ],
+        "coords_px": [
+          11,
+          44,
+          51,
+          52
+        ]
+      }
+    }
+  ],
+  "ocr": {
+    "detected_languages": [
+      "en",
+      "zh-CN"
+    ],
+    "texts": [
+      {
+        "id": "txt-01",
+        "content": "MUG",
+        "language": "en",
+        "confidence": 0.91,
+        "bbox_2d": {
+          "format": "xyxy",
+          "coords_norm": [
+            0.3,
+            0.34,
+            0.5,
+            0.45
+          ],
+          "coords_px": [
+            19,
+            22,
+            32,
+            29
+          ]
+        },
+        "text_type": "label"
+      },
+      {
+        "id": "txt-02",
+        "content": "杯子",
+        "language": "zh-CN",
+        "confidence": 0.88,
+        "bbox_2d": {
+          "format": "xyxy",
+          "coords_norm": [
+            0.35,
+            0.5,
+            0.55,
+            0.61
+          ],
+          "coords_px": [
+            22,
+            32,
+            35,
+            39
+          ]
+        },
+        "text_type": "label"
+      }
+    ]
+  },
+  "visual_style": {
+    "dominant_colors": [
+      {
+        "hex": "#F2E8D5",
+        "name": "warm_cream",
+        "proportion": 0.34
+      },
+      {
+        "hex": "#FAF7EF",
+        "name": "ceramic_white",
+        "proportion": 0.26
+      },
+      {
+        "hex": "#C8A97E",
+        "name": "warm_beige",
+        "proportion": 0.24
+      },
+      {
+        "hex": "#8C6A4A",
+        "name": "beverage_brown",
+        "proportion": 0.16
+      }
+    ],
+    "color_space": "sRGB",
+    "category": "illustration",
+    "mood": [
+      "cozy",
+      "calm"
+    ],
+    "lighting": "daylight",
+    "tone": "warm",
+    "confidence": 0.8
+  },
+  "spatial_relations": [
+    {
+      "subject_id": "obj-cup-01",
+      "predicate": "on",
+      "object_id": "obj-saucer-01",
+      "confidence": 0.92
+    },
+    {
+      "subject_id": "obj-cup-01",
+      "predicate": "above",
+      "object_id": "obj-table-01",
+      "confidence": 0.93
+    }
+  ],
+  "depth": {
+    "depth_order": [
+      "obj-cup-01",
+      "obj-saucer-01",
+      "obj-table-01"
+    ],
+    "method": "monocular_estimation",
+    "confidence": 0.7
+  },
+  "extensions": {
+    "x_demo_notice": {
+      "data_status": "示例/虚构",
+      "note": "本语义层所有识别字段（类别/坐标/置信度/OCR 文字/颜色/关系/风格）均为示例/虚构，仅演示 SIF v1 格式与读取流程，不代表任何真实 AI 识别结果。",
+      "time_source": "shell date -Iseconds"
+    },
+    "x_ai_encoding": {
+      "version": "1.0.0",
+      "intent_type": "generation_intent",
+      "generation_intent": {
+        "prompt": "示例/虚构：一只白色陶瓷杯放在木桌上，杯碟相衬，杯口升起热气，暖光胶片质感，浅景深",
+        "negative_prompt": "示例/虚构：模糊，畸形，多余肢体，水印",
+        "seed": 123456789,
+        "model": {
+          "name": "示例/虚构-Stable Diffusion XL",
+          "version": "示例/虚构-1.0.3"
+        },
+        "sampler": "示例/虚构-DPM++ 2M Karras",
+        "steps": 30,
+        "cfg_scale": 7.5,
+        "generation_time": "2026-12-10T05:05:52+08:00"
+      },
+      "decode_profile": {
+        "decode_instruction": "示例/虚构：读取本图语义层的 caption.short 与 objects[].category，按顺序拼接为一句中文描述；只做文本读取与拼装，不调用任何外部服务。",
+        "target_model_prompt": "示例/虚构：你是一名图片描述助手。根据提供的语义层字段，输出一段连贯的中文场景说明，不要编造字段中不存在的细节。输入：{{caption.short}}；{{objects}}",
+        "output_expectation": {
+          "description": "示例/虚构：输出一段 200 字以内的中文场景说明，不添加未标注内容",
+          "format": "plain_text",
+          "language": "zh-CN",
+          "max_length": 200
+        }
+      },
+      "data_status": "example",
+      "example_notice": "示例/虚构：本块全部生成参数（提示词/种子/模型/采样器/步数/CFG）与解码期望均为结构演示值，不代表任何真实 AI 生成记录。"
+    }
+  }
+}

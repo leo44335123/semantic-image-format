@@ -1,0 +1,63 @@
+{
+  "checks": {
+    "third_button_present": true,
+    "two_old_buttons_present": true,
+    "base64_panel_present": true,
+    "initial_no_image": true,
+    "image_natural_512": true,
+    "status_shows_512": true,
+    "bbox_count_5": true,
+    "first_bbox_10_11_75_62": true,
+    "no_error_box": true,
+    "no_js_errors": true,
+    "screenshots_nonempty": true
+  },
+  "initial": {
+    "title": "SIF v1 离线查看器 · 语义图像格式",
+    "status": "等待文件…",
+    "resultsDisplay": "none",
+    "demoBtn": true,
+    "demoAiBtn": true,
+    "demoHdBtn": true,
+    "b64Panel": true,
+    "bboxCount": 0
+  },
+  "loaded": {
+    "status": "demo/sample_hd.sif（512×512 高清/示例虚构） · 6394 字节 · 解析成功（magic@尾部 / CRC32 OK / schema OK）",
+    "resultsDisplay": "block",
+    "image": {
+      "complete": true,
+      "naturalWidth": 512,
+      "naturalHeight": 512,
+      "src": "blob:null/bf2e25c2-fc4c-416a-9d10-0f711bdf0d6d"
+    },
+    "bboxCount": 5,
+    "bboxFirst": {
+      "left": "10%",
+      "top": "11%",
+      "width": "75%",
+      "height": "62%",
+      "title": "cup 0.95 · coords_norm"
+    },
+    "errorBoxDisplay": "none",
+    "imageRefText": "width512height512formatpngsha25659ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584curidemo/base512.png",
+    "extensionsText": "x_demo_noticedata_status示例/虚构note本语义层所有识别字段（类别/坐标/置信度/OCR 文字/颜色/关系/风格）均为示例/虚构，仅演示 SIF v1 格式与读取流程，不代表任何真实 AI 识别结果。time_sourceshell date -Isecondsx_hd_noticedata_status示例/虚构note本文件为 demo/semantic.json 的 512×512 高清派生示例；底图 base512.png 是 base.png 的 8 倍最近邻放大，coords_norm 原样复用、coords_px 精确 ×8；所有识别字段仍为示例/虚构，不代表真实 AI 识别结果。derived_fromdemo/semantic.json"
+  },
+  "errors": [],
+  "screenshots": [
+    {
+      "path": "demo/_qa_hd/shots/01_initial.png",
+      "bytes": 90047
+    },
+    {
+      "path": "demo/_qa_hd/shots/02_demo_hd_clicked.png",
+      "bytes": 285012
+    }
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 2600
+  },
+  "cdp_port": 9333,
+  "file_url": "file:///C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/viewer/sif_viewer_hd.html"
+}

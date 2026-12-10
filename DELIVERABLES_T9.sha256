@@ -1,0 +1,35 @@
+# T9 deliverable index (scene replacement: cat -> cup): shell-measured SHA256 on final disk state.
+# Measured at 2026-12-10T05:09:50+08:00 (shell date -Iseconds).
+# Supplements (does NOT replace) DELIVERABLES*.sha256, which are historical snapshots.
+# Format: path | sha256
+
+src/sif_core.py | e7d8962fdf4c99706558b8c8ee056ef68ae5888bde5ca49051a4c5bd94f69eed
+src/sif_cli.py | bc0bf8f104156cce3c1aafeb974ffca7a728bd82ae84588a44eed0cb44875ac2
+src/build_prompt.py | 0d1cf56c67c5ca85fe44b4c370e0ac45f35ebc39bc2974db9c4a62ce6913788c
+src/make_demo.py | b325832c605c330693f543c854ae41f4441099324367fcd8e73bac86e25671a4
+src/make_ai_demo.py | 4dba9d49e821b88e09f3b846cff5b3a3eee2d5ad5786e7705f45f21415cc97fe
+src/make_wm_demo.py | 6f4ced5c8e77b37354c1324c5cb1155336cb728ab950a962fe2b95346c355de4
+src/selftest.py | 7e89d4b3e5c445fbab874e44bc78cca467c5740ad2319c3a2f91ea603e3e77b7
+SPEC.md | f8a5260c806ccd5009248a00f60bce61ca353a48243eaec2c55daa89cd42c61e
+data/T5_AI编码扩展规范.md | 8107dbaab615746994f585a46cf849996f0abbcd465106404338e9ce413942a6
+data/T7_水印载荷规范.md | e805d627cb8f5800917756798bdb4d75a75d32def9533d55af71ba3ce51ab291
+data/T8_验收报告.md | 5c215ba80f3fd46136972b1657fd71cf4aaef51efc1205c866373f414e01b863
+data/水印层增量附录.md | 84e3e87e81618c57a2173291167bca3beb4f2230436d9093386619e9a4d58bdd
+data/T9_验收报告.md | 9ff63c7daa81481ab424284e159cc33b9864d584fa445abf0e4a9c63d5bd803b
+demo/README.md | ea91a9942038b887c5fd71f404fe06ac69a114b7c1a53cf00f9058ca21a7790a
+demo/base.png | 622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e
+demo/semantic.json | 9566bc26abf75a10794d796da1cff1b0b46a4c86dffa481b29f2b59c61772ffb
+demo/sample.sif | 4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508
+demo/sample_ai.sif | b73b0838e83921e549e74b7a14f2891a1a230f541b61d12475dc0cb317c9677b
+demo/semantic_ai.json | c752beddda36396c54619b64659cffe24d609f6454ba7f68f2ad5c3a4987c558
+demo/reencoded.sif | 4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508
+demo/decoded_base.png | 622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e
+demo/decoded_semantic.json | 9566bc26abf75a10794d796da1cff1b0b46a4c86dffa481b29f2b59c61772ffb
+demo/base512.png | 59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c
+demo/watermarked.png | 31eafdde52a1b49be1c110a59729436c390e2a42df1804b465f147f4be8c7ecf
+demo/watermarked_q75.jpg | 789d8716bdda8755f6c7bd1cbf37ba158992933b884ba0d89ddab0fba7b79945
+demo/watermarked_q50.jpg | 4ea1ab6081ce328fdd963c93dd286eac9fc482c9c4397495d59e4e3b2ab1efdb
+demo/wm_extracted.json | 7a227847f79f6b0178e0759678143aea2352e9ea390bbfa77754e49feaa85932
+demo/wm_往返实测.txt | 1ec8ccec07c1f329e93aee4cb85fb4f84c20603f982a91de8d3f41b466898d0d
+demo/prompt_输出示例.txt | 9b81e733ced38aa99fe8581574abfecabed208b03198fca23b69b6c6a01eede5
+demo/ai_decode_输出示例.txt | 97e6efdffa29284ee186e63747fd76f31910b288d75c99606e875a38f346beab

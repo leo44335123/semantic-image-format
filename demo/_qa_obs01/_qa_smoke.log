@@ -1,0 +1,78 @@
+[obs01_probe] started_at=2026-12-10T06:36:10+08:00 (shell date -Iseconds)
+[obs01_probe] strengths=[16.0]
+[obs01_probe] qualities=40..75 (n=3)
+[obs01_probe] seed=44771103 base_sha256=59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c
+[obs01_probe] payload_sha256=951b19757f20491916e9540a0f2d23d0788241eb08b9a223dde72d9f9b4f7a58
+
+--- JPEG grid (3 cases) ---
+ idx    s    q   jpegB    psnr  biterr status          rs cap
+   0 16.0   40   13531   35.97       0 OK               0   Y
+   1 16.0   50   13788   37.60       0 OK               0   Y
+   2 16.0   75   14158   39.90       0 OK               0   Y
+
+--- Composite block perturbation (positive control) (42 cases) ---
+ idx    s    q   jpegB    psnr  biterr status          rs cap
+   0 16.0   75   14158   78.78       0 OK               0   Y
+   1 16.0   75   14158   74.06       0 OK               0   Y
+   2 16.0   75   14158   69.04       0 OK               0   Y
+   3 16.0   75   14158   63.33       0 OK               0   Y
+   4 16.0   75   14158   60.40       0 OK               0   Y
+   5 16.0   75   14158   56.33       0 OK               0   Y
+   6 16.0   75   14158   52.66       0 OK               0   Y
+   7 16.0   75   14158   72.88       0 OK               0   Y
+   8 16.0   75   14158   68.23       0 OK               0   Y
+   9 16.0   75   14158   63.01       0 OK               0   Y
+  10 16.0   75   14158   57.58       0 OK               0   Y
+  11 16.0   75   14158   54.19       0 OK               0   Y
+  12 16.0   75   14158   49.94       2 OK               2   Y
+  13 16.0   75   14158   46.32       5 OK               5   Y
+  14 16.0   75   14158   66.94       0 OK               0   Y
+  15 16.0   75   14158   62.22       0 OK               0   Y
+  16 16.0   75   14158   56.92       0 OK               0   Y
+  17 16.0   75   14158   51.44       0 OK               0   Y
+  18 16.0   75   14158   48.24       0 OK               0   Y
+  19 16.0   75   14158   43.95       5 OK               5   Y
+  20 16.0   75   14158   40.27       8 OK               8   Y
+  21 16.0   50   13788   79.42       0 OK               0   Y
+  22 16.0   50   13788   74.39       0 OK               0   Y
+  23 16.0   50   13788   69.74       0 OK               0   Y
+  24 16.0   50   13788   63.72       0 OK               0   Y
+  25 16.0   50   13788   59.79       0 OK               0   Y
+  26 16.0   50   13788   55.58       0 OK               0   Y
+  27 16.0   50   13788   52.45       0 OK               0   Y
+  28 16.0   50   13788   73.00       0 OK               0   Y
+  29 16.0   50   13788   68.35       0 OK               0   Y
+  30 16.0   50   13788   62.90       0 OK               0   Y
+  31 16.0   50   13788   57.40       0 OK               0   Y
+  32 16.0   50   13788   54.26       0 OK               0   Y
+  33 16.0   50   13788   50.27       0 OK               0   Y
+  34 16.0   50   13788   46.55       1 OK               1   Y
+  35 16.0   50   13788   66.97       0 OK               0   Y
+  36 16.0   50   13788   62.27       0 OK               0   Y
+  37 16.0   50   13788   57.06       0 OK               0   Y
+  38 16.0   50   13788   51.50       0 OK               0   Y
+  39 16.0   50   13788   48.18       0 OK               0   Y
+  40 16.0   50   13788   44.02       2 OK               2   Y
+  41 16.0   50   13788   40.42       2 OK               2   Y
+
+--- JPEG grid summary (OBS-01 under test) ---
+total_cases                       = 3
+biterr_zero_count                 = 3
+RS_FAIL_count                     = 0
+NOT_FOUND_count                   = 0
+OK_and_rs_corrected_gt_0_count    = 0
+min_nonzero_biterr                = None
+status_distribution               = {'OK': 3}
+
+--- Composite summary (positive control) ---
+total_cases                       = 42
+biterr_zero_count                 = 35
+RS_FAIL_count                     = 0
+NOT_FOUND_count                   = 0
+OK_and_rs_corrected_gt_0_count    = 7
+min_nonzero_biterr                = 1
+status_distribution               = {'OK': 42}
+
+[obs01_probe] total_cases_all_branches=45
+[obs01_probe] finished_at=2026-12-10T06:36:29+08:00 (shell date -Iseconds)
+[obs01_probe] json -> demo\_qa_obs01\_qa_smoke.json

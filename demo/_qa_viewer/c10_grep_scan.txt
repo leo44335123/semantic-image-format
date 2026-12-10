@@ -1,0 +1,74 @@
+--- script tags ---
+7:<style>
+104:</style>
+208:<script>
+978:</script>
+--- key function locations ---
+212:   内置示例（示例/虚构）：base64 编码的 demo/sample.sif 与 demo/sample_ai.sif
+236:function SIFError(kind, message){ this.name="SIFError"; this.kind=kind; this.message=message; }
+239:function NotSIFError(detail){ return new SIFError("not_sif", "非合法 .sif：" + detail); }
+240:function CorruptSIFError(detail){ return new SIFError("corrupt", "SIF 已损坏：" + detail); }
+241:function SchemaError(detail){ return new SIFError("schema", "语义 schema 不合规：" + detail); }
+246:function isPlainObject(v){ return v !== null && typeof v === "object" && !Array.isArray(v); }
+247:function isNum(v){ return typeof v === "number" && isFinite(v); }
+248:function isConf(v){ return isNum(v) && v >= 0 && v <= 1; }
+249:function isNonemptyStr(v){ return typeof v === "string" && v.trim().length > 0; }
+250:function esc(v){
+255:function pad8(v){ var s=(v>>>0).toString(16); while(s.length<8){ s="0"+s; } return s; }
+256:function clone(v){ return JSON.parse(JSON.stringify(v)); }
+257:function row(k,v){ return "<tr><th>"+esc(k)+"</th><td>"+v+"</td></tr>"; }
+258:function missing(v){ return (v === undefined || v === null || v === "") ? "（字段缺失）" : v; }
+259:function b64ToBytes(b64){
+260:  var bin = atob(b64);
+270:function crc32(bytes){
+283:function readU32BE(bytes, off){
+286:function findMagicFromEnd(data){
+298:function validateBbox(bbox, path, errors){
+309:function validateProvenance(p, errors){
+333:function validateImageRef(ref, errors){
+345:function validateCaption(c, errors){
+355:function validateSemantic(s){
+426:function decodeSIF(data){
+466:function classifyIntent(q){
+477:function isCjk(ch){
+481:function estimateTokens(v){
+487:function confidenceOf(entry){
+493:function fmtConf(v){ return Number(v).toFixed(2); }
+494:function gateFields(fields, minConfidence){
+551:function collectAllLowConfidence(s, minConfidence){
+553:  function add(path, entry){ candidates.push([path, confidenceOf(entry)]); }
+566:function confidenceSummary(s, minConfidence){
+568:  function add(path, entry, extra){
+589:function extractFields(s, intent){
+591:  function pick(obj, keys){
+620:function sliceSemantic(s, intent, minConfidence){
+648:function confBar(v){
+654:function fmtVal(v){
+670:function bboxSource(b){
+676:function renderCaption(c){
+685:function renderProvenance(p){
+699:function renderObjectList(objects){
+707:function renderOcrList(ocr){
+716:function renderVisualStyle(vs){
+732:function renderRelations(rels){
+740:function renderExtensions(ext){
+747:function renderAI(s){
+796:function renderFastResult(sliced){
+821:function $(id){ return document.getElementById(id); }
+822:function setStatus(text, cls){ var el=$("status"); el.textContent=text; el.className="status"+(cls ? " "+cls : ""); }
+823:function showNotice(text){
+828:function showError(kind, message, meta){
+836:function hideError(){ $("errorBox").style.display="none"; }
+837:function detectMime(b){
+842:function renderBboxes(s, imgW, imgH){
+846:  function addBox(bbox, label, cls){
+877:function renderAll(result){
+901:function handleBytes(bytes, name){
+915:function loadFile(file){
+921:function loadDemo(key){
+928:function runQuestion(q){
+930:  var intent = classifyIntent(q);
+931:  var sliced = sliceSemantic(currentSemantic, intent, 0.7);
+935:function copyRaw(){
+937:  function fallbackCopy(){
+949:function init(){

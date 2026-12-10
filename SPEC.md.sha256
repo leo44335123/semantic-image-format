@@ -1,0 +1,6 @@
+# SPEC.md sidecar: shell-measured mtime + SHA256 of SPEC.md itself.
+# Measured at 2026-12-10T03:09:47+08:00 (shell date -Iseconds).
+# Writing this sidecar does not modify SPEC.md, so the values below are final.
+file: SPEC.md
+mtime: 2026-12-10 03:08:06.236294600 +0800
+sha256: 065ca31b64dd80b67e98bf2878216fdc34c400940891d240d39fb3d0b3fb8b9d

@@ -1,0 +1,8 @@
+=== C1 manifest 漂移独立取证 ===
+当前 JSON generated_at = 2026-12-10T08:50:55+08:00
+当前 JSON 字节实测 sha256 = 08bd782b48a892029f2d9882338e4784cec7706d3b7d2470e039aad41c957b90
+当前 MD   字节实测 sha256 = 764f46ca28bccf416ac5958a239acebde6fb5d8944258c43bfb1de6adf5f14dc
+manifest 记录 JSON     = 698115b6cdb832330e77796654e9fcb2a308e1b48a55d8b0da7f756aea712cf5
+manifest 记录 MD       = ed44ce9680e69849018cae30ce89931ba631ecebda16ca39f5d24c70dc6c9bd9
+穷举复现 manifest 哈希的候选时间戳（字节级）：json=['2026-12-10T08:48:17+08:00'] ; md=['2026-12-10T08:48:17+08:00']
+结论：PASS(取证) — 把时间戳改回 json=2026-12-10T08:48:17+08:00 / md=2026-12-10T08:48:17+08:00 即逐字复现 manifest 哈希，证明差异 100% 来自时间戳重生成，内容字段无第三方改动。

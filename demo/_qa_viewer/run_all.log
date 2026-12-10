@@ -1,0 +1,141 @@
+RUN_START=2026-12-10T07:43:49+08:00
+ROOT=/c/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format
+=== C1 baseline + new-file hashes / mtimes ===
+e7d8962fdf4c99706558b8c8ee056ef68ae5888bde5ca49051a4c5bd94f69eed *src/sif_core.py
+bf0f739178f29bc7a154e11a0b152e3fa7f93c098a6fe3211c0078c6d344e496 *src/sif_cli.py
+e7f5e241d604da6e423c9c212e0070f128c4c6f8aa86214b41d70481860a14f8 *src/selftest.py
+f8a5260c806ccd5009248a00f60bce61ca353a48243eaec2c55daa89cd42c61e *SPEC.md
+4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508 *demo/sample.sif
+b73b0838e83921e549e74b7a14f2891a1a230f541b61d12475dc0cb317c9677b *demo/sample_ai.sif
+e98bc51285e737b7923ab5f53f227fc445708b5b756f524d31b2551747b11877 *data/T13_验收报告.md
+cecb16a116fe49cc33ed3803fbe93a99893194d7daed785f491cec807bbfecf3 *viewer/sif_viewer.html
+c19eb6385c4709c964f28bd48001a07291bab542c34e32e25cc27d260fe7fa58 *data/T14_SIF查看器规范.md
+6b0778cd893d1d846d3199231db31835b01bbcaf09dcb43025c86d5c86b9ea65 *DELIVERABLES_T15.sha256
+622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e *demo/base.png
+viewer/sif_viewer.html | 66502 | 2026-12-10 07:36:13.678845000 +0800
+data/T14_SIF查看器规范.md | 9949 | 2026-12-10 07:37:57.928746100 +0800
+DELIVERABLES_T15.sha256 | 186 | 2026-12-10 07:38:01.362742900 +0800
+=== C2 selftest ===
+SELFTEST_EXIT=0
+PASS_COUNT=47
+=== C3/C4/C10 static + node --check ===
+{
+  "script_count": 1,
+  "extracted_bytes": 53275,
+  "extracted_sha256": "fe9fcb0858d8d195e8c179f8951be92ab4f3ae75a348c7846ba4e4ab2351ebb5",
+  "network_scan": {
+    "fetch_call": {
+      "count": 0,
+      "hits": []
+    },
+    "XMLHttpRequest": {
+      "count": 0,
+      "hits": []
+    },
+    "import_statement": {
+      "count": 0,
+      "hits": []
+    },
+    "http_url": {
+      "count": 0,
+      "hits": []
+    },
+    "script_src": {
+      "count": 0,
+      "hits": []
+    },
+    "link_href": {
+      "count": 0,
+      "hits": []
+    },
+    "module_type": {
+      "count": 0,
+      "hits": []
+    },
+    "websocket": {
+      "count": 0,
+      "hits": []
+    },
+    "sendBeacon": {
+      "count": 0,
+      "hits": []
+    },
+    "ajax": {
+      "count": 0,
+      "hits": []
+    }
+  },
+  "declared_id_count": 33,
+  "referenced_id_count": 32,
+  "missing_ids": [],
+  "base64_checks": {
+    "sample": {
+      "embedded_len": 3498,
+      "disk_len": 3498,
+      "byte_equal": true,
+      "embedded_sha256": "4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508",
+      "disk_sha256": "4aec4bc1d8463a892a2b241f0c3a9862d0e2c9d4c1fda981dab7c6e977dcb508"
+    },
+    "sample_ai": {
+      "embedded_len": 4870,
+      "disk_len": 4870,
+      "byte_equal": true,
+      "embedded_sha256": "b73b0838e83921e549e74b7a14f2891a1a230f541b61d12475dc0cb317c9677b",
+      "disk_sha256": "b73b0838e83921e549e74b7a14f2891a1a230f541b61d12475dc0cb317c9677b"
+    }
+  }
+}
+NODE_CHECK_EXIT=0
+=== C6 fixtures ===
+{
+  "bad_crc.sif": {
+    "bytes": 3498,
+    "sha256": "d59f9ae3eb73dfa93bb7b1c0d1ce15231cbb5cd4e34d95f6a047f525bbe798bf"
+  },
+  "bad_json.sif": {
+    "bytes": 412,
+    "sha256": "ee976fe8d1850443890e616d0512083b1fedd30bc445a1bce43dfd1637aa9fcb"
+  },
+  "bad_len.sif": {
+    "bytes": 3498,
+    "sha256": "c6206512b903204a417d33e86c1af2989ddf25500e5d8eda896f5036281178c9"
+  },
+  "bad_schema.sif": {
+    "bytes": 3066,
+    "sha256": "633fe82aa9a8702993286f35b7cb548fc0cadd2b87afe61e9d1054352b7be651"
+  },
+  "fixtures.json": {
+    "bytes": 907,
+    "sha256": "f1a0d16cfd53d879b897e5ba0efef5f460be2eb0a73f211b7361e4bb9aa1a70c"
+  },
+  "not_sif.bin": {
+    "bytes": 369,
+    "sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e"
+  },
+  "short_trailer.sif": {
+    "bytes": 381,
+    "sha256": "29e8049b69d6727db38154402c9c3f6f6c91718f4f68f7026d190d04f6490c32"
+  }
+}
+=== C4-C8/C11 dynamic harness ===
+    "C7-toggle:PASS",
+    "C7-px-fallback:PASS",
+    "C8-ai-full:PASS",
+    "C8-ai-degrade:PASS",
+    "C9-questions:PASS",
+    "C11-badges:PASS"
+  ]
+}
+HARNESS_EXIT=0
+=== C9 Python cross-check ===
+CROSSCHECK_EXIT=0
+comparisons 32 fields_mismatch 0 fallback_mismatch 0 all_token_diffs_explained True
+=== C12 mapping + manifest ===
+    }
+  ],
+  "all_pass": true
+}
+viewer/sif_viewer.html: OK
+data/T14_SIF查看器规范.md: OK
+MANIFEST_EXIT=0
+RUN_END=2026-12-10T07:44:00+08:00
