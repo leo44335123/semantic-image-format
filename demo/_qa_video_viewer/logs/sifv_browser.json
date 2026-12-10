@@ -1,0 +1,114 @@
+{
+  "timestamp": "2026-12-10T19:38:36+08:00",
+  "checks": {
+    "static_sifv_markers": true,
+    "static_demos_sifv_byte_identical": true,
+    "static_legacy_video_base64_intact": true,
+    "static_other_four_viewers_unchanged": true,
+    "static_node_syntax": true,
+    "static_no_network": true,
+    "cdp_sifv_button_present": true,
+    "cdp_b64_sifv_button_present": true,
+    "cdp_legacy_video_button_intact": true,
+    "cdp_initial_video_panel_hidden": true,
+    "cdp_status_shows_siv_magic": true,
+    "cdp_video_blob_playable": true,
+    "cdp_video_dimensions_1280x720": true,
+    "cdp_video_duration_28_5": true,
+    "cdp_timeline_5_scenes": true,
+    "cdp_scene3_seek": true,
+    "cdp_semantic_panel_video_ext": true,
+    "cdp_no_error_box": true,
+    "cdp_b64_sifv_button_works": true,
+    "cdp_no_js_errors": true,
+    "cdp_screenshot_nonempty": true
+  },
+  "static": {
+    "markers": {
+      "id=\"demoSifvBtn\"": true,
+      "id=\"b64SifvDemoBtn\"": true,
+      "0x89,0x53,0x49,0x56": true,
+      "sifv: \"": true,
+      "895349560D0A1A0A": true,
+      "function findAnyMagicFromEnd(data){": true,
+      "function loadSifvDemo(){": true,
+      "loadDemo(\"sifv\")": true
+    },
+    "disk": {
+      "bytes": 406311,
+      "sha256": "0e814238020517ca877019a5f76aa2d543ba5746a15769464876751c893ec5bf"
+    },
+    "embedded": {
+      "b64_len": 541748,
+      "sha256": "0e814238020517ca877019a5f76aa2d543ba5746a15769464876751c893ec5bf"
+    },
+    "other_viewers": {
+      "viewer/sif_viewer.html": "cecb16a116fe49cc33ed3803fbe93a99893194d7daed785f491cec807bbfecf3",
+      "viewer/sif_viewer_hd.html": "6051ebe3f30203673255033995ab70b7bbfe46079757387770947c201fa655b0",
+      "viewer/sif_viewer_mech.html": "1d658919bfe7fc01a64fde52215e9c984720a84ef4c9a98e359414d2b713338b",
+      "viewer/sif_viewer_panel.html": "db860526b52c49f7425b8330e29ef5540283c80df226d59241986ac78ba12b0e"
+    },
+    "node_check": {
+      "scripts": 1,
+      "exit": 0
+    },
+    "network_hits": [],
+    "html": {
+      "bytes": 1184685,
+      "sha256": "5b86f474f878790a2fb6b51a0f4a1744497b9874bce1dd4ec1f7b6ab71086785",
+      "mtime": "2026-12-10T11:35:28.121Z"
+    }
+  },
+  "initial": {
+    "sifvBtn": true,
+    "sifvBtnText": "加载 sample_video.sifv（SIFv 视频版）",
+    "b64SifvBtn": true,
+    "legacyVideoBtn": true,
+    "oldFour": true,
+    "videoPanelDisplay": "none",
+    "sceneCount": 0
+  },
+  "clicked": {
+    "status": "demo/sample_video.sifv（SIFv 视频/示例虚构） · 406311 字节 · 解析成功（magic 895349560D0A1A0A/SIV@尾部 / payload_len / CRC32 OK / schema OK / video/mp4）",
+    "videoPanelDisplay": "block",
+    "imgWrapDisplay": "none",
+    "video": {
+      "tag": "VIDEO",
+      "srcScheme": "blob",
+      "readyState": 4,
+      "videoWidth": 1280,
+      "videoHeight": 720,
+      "duration": 28.5,
+      "muted": true
+    },
+    "meta": "mime video/mp4 · 404144 字节 · 声明 1280×720 · duration 28.5s · fps 30 · codec h264",
+    "sceneCount": 5,
+    "sceneStarts": [
+      "0",
+      "4",
+      "10.5",
+      "17",
+      "24.5"
+    ],
+    "semanticText": "version: 1.0.0 · data_status: example · notice: 客观元数据（时长/分辨率/fps/codec/sha256）由本机 ffmpeg 真实探测；场景时间轴由调用方提供并标注 source，未经本库做任何逐帧识别。probe_tool: ffmpeg -i (local) · time_source: shell date -Isecondsduration_s: 28.5 · fps: 30 · codec: h264 · pixel_format: yuv420p · bitrate_kb_s: 113 · frame_count: 855container: mp4 · frame_count_source: derived_from_duration_x_fps{\n  \"version\": \"1.0.0\",\n  \"data_status\": \"example\",\n  \"notice\": \"客观元数据（时长/分辨率/fps/codec/sha256）由本机 ffmpeg 真实探测；场景时间轴由调用方提供并标注 source，未经本库做任何",
+    "rawJsonHasVideoExt": true,
+    "errorBoxDisplay": "none"
+  },
+  "seek": {
+    "t": 10.5
+  },
+  "b64": {
+    "status": "demo/sample_video.sifv（SIFv 视频/示例虚构 · magic 895349560D0A1A0A） · 406311 字节 · 解析成功（magic 895349560D0A1A0A/SIV@尾部 / payload_len / CRC32 OK / schema OK / video/mp4）",
+    "textareaFilled": true,
+    "videoPanelDisplay": "block",
+    "sceneCount": 5,
+    "errorBoxDisplay": "none"
+  },
+  "errors": [],
+  "screenshot": {
+    "path": "demo/_qa_video_viewer/shots/03_sifv_clicked.png",
+    "bytes": 253498
+  },
+  "cdp_port": 9362,
+  "file_url": "file:///C:/Users/Administrator/WorkBuddy/2026-12-10-02-54-44/semantic-image-format/viewer/sif_viewer_video.html"
+}

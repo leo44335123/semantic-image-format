@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T18:23:14+08:00",
+  "timestamp": "2026-12-10T19:38:40+08:00",
   "checks": {
     "fifth_button_present": true,
     "four_old_buttons_present": true,
@@ -37,7 +37,7 @@
     "sceneCount": 0
   },
   "clicked": {
-    "status": "demo/sample_video.sif（视频版/示例虚构） · 406311 字节 · 解析成功（magic@尾部 / payload_len / CRC32 OK / schema OK / video/mp4）",
+    "status": "demo/sample_video.sif（视频版/示例虚构） · 406311 字节 · 解析成功（magic 895349460D0A1A0A/SIF@尾部 / payload_len / CRC32 OK / schema OK / video/mp4）",
     "resultsDisplay": "block",
     "videoPanelDisplay": "block",
     "imgWrapDisplay": "none",
@@ -48,7 +48,7 @@
       "videoWidth": 1280,
       "videoHeight": 720,
       "duration": 28.5,
-      "currentTime": 0.472,
+      "currentTime": 0.4616,
       "muted": true
     },
     "meta": "mime video/mp4 · 404144 字节 · 声明 1280×720 · duration 28.5s · fps 30 · codec h264",
@@ -80,11 +80,11 @@
   "screenshots": [
     {
       "path": "demo/_qa_video_viewer/shots/01_initial.png",
-      "bytes": 93309
+      "bytes": 101499
     },
     {
       "path": "demo/_qa_video_viewer/shots/02_video_clicked.png",
-      "bytes": 238704
+      "bytes": 246932
     }
   ],
   "viewport": {

@@ -10,6 +10,8 @@ use std::fmt;
 use std::sync::OnceLock;
 
 pub const MAGIC: &[u8; 8] = b"\x89SIF\r\n\x1a\n";
+/// SIFv 视频专用 magic：SIV = Semantic Image Video。与 MAGIC 等长，trailer 布局完全复用。
+pub const VIDEO_MAGIC: &[u8; 8] = b"\x89SIV\r\n\x1a\n";
 pub const MAGIC_LEN: usize = 8;
 pub const LEN_FIELD_LEN: usize = 4;
 pub const CRC_FIELD_LEN: usize = 4;
@@ -40,6 +42,50 @@ impl fmt::Display for SifError {
 }
 
 impl std::error::Error for SifError {}
+
+/// trailer magic 的种类：图片 SIF / 视频 SIFv（SIV）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SifMagic {
+    Image,
+    Video,
+}
+
+impl SifMagic {
+    pub fn bytes(self) -> &'static [u8; 8] {
+        match self {
+            SifMagic::Image => MAGIC,
+            SifMagic::Video => VIDEO_MAGIC,
+        }
+    }
+
+    /// 大写十六进制，便于 CLI / 验收比对。
+    pub fn hex(self) -> &'static str {
+        match self {
+            SifMagic::Image => "895349460D0A1A0A",
+            SifMagic::Video => "895349560D0A1A0A",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            SifMagic::Image => "SIF 图片",
+            SifMagic::Video => "SIV 视频 (.sifv)",
+        }
+    }
+
+    pub fn extension(self) -> &'static str {
+        match self {
+            SifMagic::Image => ".sif",
+            SifMagic::Video => ".sifv",
+        }
+    }
+}
+
+impl fmt::Display for SifMagic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} / {}", self.hex(), self.label())
+    }
+}
 
 // ---------------- CRC32 (IEEE, same as zlib.crc32) ----------------
 
@@ -406,6 +452,33 @@ pub fn encode_json(image_bytes: &[u8], semantic_json: &str) -> Result<Vec<u8>, S
     encode_bytes(image_bytes, &semantic)
 }
 
+/// 视频专用编码：trailer 布局与 encode_bytes 完全一致，仅 magic 写 VIDEO_MAGIC。
+/// 视频字节与语义 JSON 均原样保留，不二次转码、不改 schema。
+pub fn encode_video_bytes(video_bytes: &[u8], semantic: &Value) -> Result<Vec<u8>, SifError> {
+    let errors = validate_semantic(semantic);
+    if !errors.is_empty() {
+        return Err(SifError::Schema(errors.join("；")));
+    }
+    let payload = json::dumps(semantic);
+    let payload = payload.as_bytes();
+    if payload.len() > u32::MAX as usize {
+        return Err(SifError::Corrupt("payload_len 超过 4 字节上限".to_string()));
+    }
+    let checksum = crc32(payload);
+    let mut out = Vec::with_capacity(video_bytes.len() + TRAILER_OVERHEAD + payload.len());
+    out.extend_from_slice(video_bytes);
+    out.extend_from_slice(VIDEO_MAGIC);
+    out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    out.extend_from_slice(payload);
+    out.extend_from_slice(&checksum.to_be_bytes());
+    Ok(out)
+}
+
+pub fn encode_video_json(video_bytes: &[u8], semantic_json: &str) -> Result<Vec<u8>, SifError> {
+    let semantic = json::parse(semantic_json).map_err(SifError::Schema)?;
+    encode_video_bytes(video_bytes, &semantic)
+}
+
 fn find_magic(data: &[u8]) -> Option<usize> {
     if data.len() < TRAILER_OVERHEAD {
         return None;
@@ -416,6 +489,63 @@ fn find_magic(data: &[u8]) -> Option<usize> {
         }
     }
     None
+}
+
+/// 从尾部查找指定 magic 的最后一次出现位置（与 find_magic 同语义）。
+fn find_magic_with(data: &[u8], magic: &[u8; 8]) -> Option<usize> {
+    if data.len() < TRAILER_OVERHEAD {
+        return None;
+    }
+    for at in (0..=data.len() - MAGIC_LEN).rev() {
+        if &data[at..at + MAGIC_LEN] == magic {
+            return Some(at);
+        }
+    }
+    None
+}
+
+/// 同时找 SIF 与 SIV，取位置更靠后者（max index）作为真正 trailer。
+fn find_any_magic(data: &[u8]) -> Option<(usize, SifMagic)> {
+    let image_at = find_magic_with(data, MAGIC);
+    let video_at = find_magic_with(data, VIDEO_MAGIC);
+    match (image_at, video_at) {
+        (Some(a), Some(b)) => {
+            if a >= b {
+                Some((a, SifMagic::Image))
+            } else {
+                Some((b, SifMagic::Video))
+            }
+        }
+        (Some(a), None) => Some((a, SifMagic::Image)),
+        (None, Some(b)) => Some((b, SifMagic::Video)),
+        (None, None) => None,
+    }
+}
+
+/// 返回 trailer magic 的起始偏移与种类；payload 长度可变，不能用固定尾偏移推算。
+pub fn magic_offset(data: &[u8]) -> Option<(usize, SifMagic)> {
+    find_any_magic(data)
+}
+
+/// 视频语义扩展键：新维度一律挂 extensions.x_*，核心校验零改动。
+pub fn has_video_semantics(semantic: &Value) -> bool {
+    semantic
+        .get("extensions")
+        .and_then(|e| e.get("x_video_semantics"))
+        .map_or(false, |v| !v.is_null())
+}
+
+/// 所有视频解码入口共用的唯一语义校验：缺 extensions.x_video_semantics 即拒绝。
+/// sif2video / sifv2video / decode_any_bytes(SIV) 全部调用此函数，禁止分叉出第二份判断。
+pub fn require_video_semantic(semantic: &Value) -> Result<(), SifError> {
+    if has_video_semantics(semantic) {
+        Ok(())
+    } else {
+        Err(SifError::Schema(
+            "视频解码要求 extensions.x_video_semantics 语义扩展（当前文件不是视频 SIF/SIFv）"
+                .to_string(),
+        ))
+    }
 }
 
 /// Zero-copy decode: the returned image/video slice borrows from `sif_bytes`.
@@ -465,6 +595,68 @@ pub fn decode_bytes_owned(sif_bytes: &[u8]) -> Result<(Vec<u8>, Value), SifError
     Ok((image.to_vec(), semantic))
 }
 
+/// 双 magic 解码：SIF 图片与 SIV 视频都认，返回实际 magic 种类。
+/// trailer 布局完全相同，只有 magic 字节不同；SIV 必须带 x_video_semantics 扩展。
+pub fn decode_any_bytes<'a>(sif_bytes: &'a [u8]) -> Result<(&'a [u8], Value, SifMagic), SifError> {
+    let (magic_at, kind) = find_any_magic(sif_bytes).ok_or_else(|| {
+        SifError::NotSif(
+            "未找到 trailer magic（支持 SIF 图片 895349460D0A1A0A 与 SIV 视频 895349560D0A1A0A）"
+                .to_string(),
+        )
+    })?;
+    let trailer = &sif_bytes[magic_at..];
+    if trailer.len() < TRAILER_OVERHEAD {
+        return Err(SifError::Corrupt(format!(
+            "trailer 长度 {} 小于固定开销 {TRAILER_OVERHEAD} 字节",
+            trailer.len()
+        )));
+    }
+    if &trailer[..MAGIC_LEN] != kind.bytes() {
+        return Err(SifError::Corrupt("trailer magic 与识别结果不一致".to_string()));
+    }
+    let payload_len =
+        u32::from_be_bytes(trailer[MAGIC_LEN..HEADER_OVERHEAD].try_into().unwrap()) as usize;
+    let expected_len = TRAILER_OVERHEAD + payload_len;
+    if trailer.len() != expected_len {
+        return Err(SifError::Corrupt(format!(
+            "payload_len={payload_len} 与 trailer 实际长度 {} 不符（应为 {expected_len}）",
+            trailer.len()
+        )));
+    }
+    let payload = &trailer[HEADER_OVERHEAD..HEADER_OVERHEAD + payload_len];
+    let stored_crc =
+        u32::from_be_bytes(trailer[HEADER_OVERHEAD + payload_len..expected_len].try_into().unwrap());
+    let computed_crc = crc32(payload);
+    if stored_crc != computed_crc {
+        return Err(SifError::Corrupt(format!(
+            "CRC32 不匹配（文件 {stored_crc:08x} / 计算 {computed_crc:08x}）"
+        )));
+    }
+    let text = std::str::from_utf8(payload)
+        .map_err(|e| SifError::Schema(format!("JSON UTF-8 解析失败：{e}")))?;
+    let semantic = json::parse(text).map_err(SifError::Schema)?;
+    if semantic.as_object().is_none() {
+        return Err(SifError::Schema("语义层顶层必须是 JSON object".to_string()));
+    }
+    let errors = validate_semantic(&semantic);
+    if !errors.is_empty() {
+        return Err(SifError::Schema(errors.join("；")));
+    }
+    if kind == SifMagic::Video {
+        require_video_semantic(&semantic)?;
+    }
+    Ok((&sif_bytes[..magic_at], semantic, kind))
+}
+
+/// 视频解码入口：走双 magic 解码，并强制校验视频语义扩展存在（类型保护）。
+pub fn decode_video_bytes<'a>(
+    sif_bytes: &'a [u8],
+) -> Result<(&'a [u8], Value, SifMagic), SifError> {
+    let (video, semantic, kind) = decode_any_bytes(sif_bytes)?;
+    require_video_semantic(&semantic)?;
+    Ok((video, semantic, kind))
+}
+
 #[derive(Debug, Clone)]
 pub struct SifInfo {
     pub total_len: usize,
@@ -474,10 +666,12 @@ pub struct SifInfo {
     pub computed_crc: u32,
     pub schema_version: String,
     pub caption_short: String,
+    /// trailer magic 种类：图片 SIF / 视频 SIV(.sifv)。
+    pub magic: SifMagic,
 }
 
 pub fn inspect_bytes(sif_bytes: &[u8]) -> Result<SifInfo, SifError> {
-    let (image, semantic) = decode_bytes(sif_bytes)?;
+    let (image, semantic, magic) = decode_any_bytes(sif_bytes)?;
     let payload_len = sif_bytes.len() - image.len() - TRAILER_OVERHEAD;
     let crc_at = sif_bytes.len() - CRC_FIELD_LEN;
     let stored_crc =
@@ -501,6 +695,7 @@ pub fn inspect_bytes(sif_bytes: &[u8]) -> Result<SifInfo, SifError> {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string(),
+        magic,
     })
 }
 
@@ -518,5 +713,24 @@ mod tests {
         assert_eq!(MAGIC, b"\x89SIF\r\n\x1a\n");
         assert_eq!(HEADER_OVERHEAD, 12);
         assert_eq!(TRAILER_OVERHEAD, 16);
+    }
+
+    #[test]
+    fn video_magic_is_exact_and_equal_length() {
+        assert_eq!(VIDEO_MAGIC, b"\x89SIV\r\n\x1a\n");
+        assert_eq!(
+            VIDEO_MAGIC.iter().map(|b| format!("{b:02X}")).collect::<String>(),
+            "895349560D0A1A0A"
+        );
+        assert_eq!(VIDEO_MAGIC.len(), MAGIC_LEN);
+        assert_eq!(MAGIC.iter().zip(VIDEO_MAGIC.iter()).filter(|(a, b)| a != b).count(), 1);
+    }
+
+    #[test]
+    fn sif_magic_kind_metadata() {
+        assert_eq!(SifMagic::Image.hex(), "895349460D0A1A0A");
+        assert_eq!(SifMagic::Video.hex(), "895349560D0A1A0A");
+        assert_eq!(SifMagic::Image.extension(), ".sif");
+        assert_eq!(SifMagic::Video.extension(), ".sifv");
     }
 }

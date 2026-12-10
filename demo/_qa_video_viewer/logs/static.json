@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T18:23:11+08:00",
+  "timestamp": "2026-12-10T19:31:17+08:00",
   "checks": {
     "C1_baselines_unchanged": true,
     "C2_generated_matches_disk": true,
@@ -22,12 +22,12 @@
       "viewer/sif_viewer_hd.html": "6051ebe3f30203673255033995ab70b7bbfe46079757387770947c201fa655b0"
     },
     "hunks": [
-      "H1-DEMOS-video",
+      "H1-DEMOS-video-and-sifv",
       "H2-button-and-video-ui",
-      "H3-loadDemo-video-branch",
+      "H3-dual-magic-decode-and-video-route",
       "H4-event-binding"
     ],
-    "generated_sha256": "392ee0b966138e43cb04b4a13f0630a334d3a50275da639ca0995b63cd305790",
+    "generated_sha256": "6ac4b8c6898957cb56fac634b8d0befa80ac87960f1b75c9df6de2ab537fd715",
     "mech_source_sha256": "1d658919bfe7fc01a64fde52215e9c984720a84ef4c9a98e359414d2b713338b",
     "video_b64_len": 541748,
     "sif_bytes": 406311,
