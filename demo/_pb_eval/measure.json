@@ -1,0 +1,25 @@
+{
+  "fixture": "真实最大 payload: demo/_compose/three_layout.sif, 9332B, 10 objects + 6 OCR + x_compose",
+  "method": "Python 3.13 标准库 json(C) vs 零依赖手写 protobuf wire(varint+length-delimited)；预热后 5000/3000 次取中位数",
+  "json": {
+    "bytes": 9332,
+    "gzip_bytes": 3135,
+    "parse_us": 38.8,
+    "serialize_us": 44.5,
+    "extract_us": 50.2
+  },
+  "protobuf_wire": {
+    "bytes": 12721,
+    "gzip_bytes": 3905,
+    "parse_scan_us": 8.9,
+    "serialize_us": 557.9,
+    "extract_scan_us": 10.4,
+    "note": "parse/extract 仅为 wire 扫描，未构建对象树；真实 protobuf 反序列化会更慢"
+  },
+  "ratio": {
+    "pb_vs_json_bytes": 1.36,
+    "pb_vs_json_gzip": 1.25,
+    "pb_vs_json_parse_scan": 0.23,
+    "pb_vs_json_serialize": 12.54
+  }
+}
