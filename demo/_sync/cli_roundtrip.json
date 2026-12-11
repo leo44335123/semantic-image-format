@@ -53,5 +53,5 @@
     "detail": "demo/_sync/test_results.txt"
   },
   "evidence_verification": "python demo/_sync/verify_cli.py → 141 PASS / 0 FAIL",
-  "commit_hash": "待回填"
+  "commit_hash": "5e55a6faa9ad9aaa1d339e42726752b2beceaccc"
 }
