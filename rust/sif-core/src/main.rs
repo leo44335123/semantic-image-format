@@ -2,12 +2,14 @@ use sif_core::json::{dumps, parse};
 use sif_core::{
     all_categories_prompt, apply_object_parts, check_object_parts, object_parts_prompt,
     crc32, crop_image_bytes_with_history, decode_any_bytes, decode_bytes, decode_video_bytes,
-    encode_ai_generated_bytes, encode_bytes, encode_json, encode_video_bytes,
-    export_svg_bytes, flip_image_bytes_with_history, has_video_semantics, image_dimensions,
-    import_svg_bytes, inspect_bytes, rescale_image_bytes_with_history, rotate_image_bytes_with_history,
-    sha256_hex, update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions,
-    HistoryPolicy, SifMagic, SvgExportOptions, SvgImportOptions, MAGIC, OBJECT_PART_ALIASES,
-    OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION, VIDEO_MAGIC,
+    ai_refill_prompt, ai_semantic_prompt, encode_ai_generated_bytes, encode_ai_semantic,
+    encode_bytes, encode_json, encode_video_bytes, export_svg_bytes,
+    flip_image_bytes_with_history, has_video_semantics, image_dimensions, import_svg_bytes,
+    inspect_bytes, rescale_image_bytes_with_history, rotate_image_bytes_with_history, sha256_hex,
+    update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions,
+    AiSemanticEncodingOptions, AiSemanticPromptOptions, HistoryPolicy, SifMagic, SvgExportOptions,
+    SvgImportOptions, MAGIC, OBJECT_PART_ALIASES, OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION,
+    VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -27,6 +29,9 @@ fn main() {
         "edit" => cmd_edit(&args),
         "compose" => cmd_compose(&args),
         "ai-gen" => cmd_ai_gen(&args),
+        "ai-prompt" => cmd_ai_prompt(&args),
+        "ai-semantic" => cmd_ai_semantic(&args),
+        "ai-refill" => cmd_ai_refill(&args),
         "parts" => cmd_parts(&args),
         "export-svg" => cmd_export_svg(&args),
         "import-svg" => cmd_import_svg(&args),
@@ -64,6 +69,13 @@ fn print_help() {
                   --output <输出.sif> [--negative-prompt <文本>] [--seed <整数>] [--sampler <名>]\n\
                   [--steps <整数>] [--cfg-scale <数>] [--data-status real|example] [--source-uri <标识>]\n\
                   [--generation-time <ISO8601>]   缺省时 shell date -Iseconds 实取\n\
+  sif ai-prompt    输出给生图模型的完整语义自报提示词 [--prompt <生成意图>] [--category <类别约束>] [--out <文件>]\n\
+  sif ai-semantic  生图模型自报语义 → .sif（库不生图、不识别图，模型字段原样保留）\n\
+                  --image <图片> --semantic <模型语义.json> --output <输出.sif> --data-status real|example\n\
+                  [--prompt <生成意图> --model <名> --model-version <版本>] [--source-uri <标识>]\n\
+                  [--negative-prompt <文本>] [--seed <整数>] [--sampler <名>] [--steps <整数>]\n\
+                  [--cfg-scale <数>] [--generation-time <ISO8601>]\n\
+  sif ai-refill    读软校验报告生成部件补填提示词 --semantic <语义.json> [--out <文件>] [--report <报告.json>]\n\
   sif parts list                    列出对象分类部件字典（必需/可选/别名）\n\
   sif parts check --sif <输入> [--out <报告.json>]   独立软校验：只警告、不拒绝编码\n\
   sif parts prompt [--category <类别>]   输出部件标注提示词（缺省输出全表）\n\
@@ -88,7 +100,8 @@ fn print_help() {
   - edit --history：last=只留当前画面同步记录（默认，体积恒定）；full=保留全部（旧行为）；none=不写历史。\n\
   - compose：多张 .sif 合成一张，采用不重叠独立槽位；不给 --image 时只合并语义、沿用首图底图，不做像素覆盖。\n\
   - compose --layout 列x行 必须与 --image 同给；库只重算 bbox 坐标，不解码/拼贴像素。\n\
-  - export-svg/import-svg：SVG 仅作可视化交换层，语义层仍是 .sif trailer JSON，不做替换。\n"
+  - export-svg/import-svg：SVG 仅作可视化交换层，语义层仍是 .sif trailer JSON，不做替换。\n\
+  - ai-semantic：objects/bbox 为生图模型自报估计，非视觉检测结果；data_status 必须显式声明。\n"
     );
 }
 
@@ -803,6 +816,98 @@ fn cmd_parts(args: &[String]) -> Result<(), String> {
             "parts 子命令未知：{other}（可用 list / check / prompt / apply）"
         )),
     }
+}
+
+/// T46：输出给生图模型的完整语义自报提示词契约。
+fn cmd_ai_prompt(args: &[String]) -> Result<(), String> {
+    let intent = optional_arg(args, "--prompt");
+    let category = optional_arg(args, "--category");
+    let options = AiSemanticPromptOptions {
+        generation_intent: intent.as_deref(),
+        category_hint: category.as_deref(),
+    };
+    let text = ai_semantic_prompt(&options);
+    match optional_arg(args, "--out").or_else(|| optional_arg(args, "--output")) {
+        Some(path) => {
+            write_bytes(&path, text.as_bytes())?;
+            println!("AI PROMPT OK  bytes={} -> {path}", text.len());
+        }
+        None => print!("{text}"),
+    }
+    Ok(())
+}
+
+/// T46：把生图模型自报语义经硬校验后封装为 `.sif`，模型字段原样保留。
+fn cmd_ai_semantic(args: &[String]) -> Result<(), String> {
+    let image_path = arg(args, "--image")?;
+    let semantic_path = arg(args, "--semantic")?;
+    let output = arg(args, "--output").or_else(|_| arg(args, "--out"))?;
+    let image = read_bytes(&image_path)?;
+    let semantic_text = fs::read_to_string(&semantic_path)
+        .map_err(|e| format!("读取 {semantic_path} 失败：{e}"))?;
+
+    let prompt = optional_arg(args, "--prompt");
+    let model_name = optional_arg(args, "--model");
+    let model_version = optional_arg(args, "--model-version");
+    let data_status = optional_arg(args, "--data-status");
+    let source_uri = optional_arg(args, "--source-uri");
+    let negative_prompt = optional_arg(args, "--negative-prompt");
+    let sampler = optional_arg(args, "--sampler");
+    let generation_time = generation_time_or_now(args)?;
+    let seed = optional_arg(args, "--seed")
+        .map(|v| v.parse::<i64>().map_err(|e| format!("--seed 必须是整数：{e}"))).transpose()?;
+    let steps = optional_arg(args, "--steps")
+        .map(|v| v.parse::<i64>().map_err(|e| format!("--steps 必须是整数：{e}"))).transpose()?;
+    let cfg_scale = optional_arg(args, "--cfg-scale")
+        .map(|v| v.parse::<f64>().map_err(|e| format!("--cfg-scale 必须是数字：{e}"))).transpose()?;
+
+    let options = AiSemanticEncodingOptions {
+        prompt: prompt.as_deref().unwrap_or(""),
+        model_name: model_name.as_deref().unwrap_or(""),
+        model_version: model_version.as_deref().unwrap_or(""),
+        data_status: data_status.as_deref().unwrap_or(""),
+        generation_time: &generation_time,
+        negative_prompt: negative_prompt.as_deref(),
+        seed,
+        sampler: sampler.as_deref(),
+        steps,
+        cfg_scale,
+        source_uri: source_uri.as_deref(),
+    };
+    let encoded = encode_ai_semantic(&image, &semantic_text, &options).map_err(|e| e.to_string())?;
+    let payload = encoded.len() - image.len() - sif_core::TRAILER_OVERHEAD;
+    write_bytes(&output, &encoded)?;
+    println!(
+        "AI SEMANTIC OK  image={}B payload={}B total={}B magic={} status={} time={} -> {}",
+        image.len(), payload, encoded.len(), SifMagic::Image.hex(),
+        data_status.as_deref().unwrap_or("(未声明)"), generation_time, output
+    );
+    Ok(())
+}
+
+/// T46：由 check_object_parts 报告生成回喂提示词；--report 可选落盘报告原文。
+fn cmd_ai_refill(args: &[String]) -> Result<(), String> {
+    let path = arg(args, "--semantic")?;
+    let text = fs::read_to_string(&path)
+        .map_err(|e| format!("读取 {path} 失败：{e}"))?;
+    let semantic = parse(&text)?;
+    let report = check_object_parts(&semantic);
+    let prompt = ai_refill_prompt(&semantic, &report);
+    if let Some(report_path) = optional_arg(args, "--report") {
+        write_bytes(&report_path, format!("{}\n", dumps(&report)).as_bytes())?;
+    }
+    match optional_arg(args, "--out").or_else(|| optional_arg(args, "--output")) {
+        Some(out) => {
+            write_bytes(&out, prompt.as_bytes())?;
+            println!(
+                "AI REFILL OK  status={} bytes={} -> {out}",
+                report.get("status").and_then(|v| v.as_str()).unwrap_or("unknown"),
+                prompt.len()
+            );
+        }
+        None => print!("{prompt}"),
+    }
+    Ok(())
 }
 
 /// SVG 桥接时间戳：与 generation_time_or_now 同一口径，用 shell `date -Iseconds` 实取。

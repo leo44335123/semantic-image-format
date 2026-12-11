@@ -3744,6 +3744,329 @@ pub fn import_svg_bytes(
     encode_bytes(&base, &semantic)
 }
 
+// ---------------- 生图模型完整语义三项接口（T46, additive） ----------------
+// 定位：模型无关封装层，库不生图、不接 API、不枚举模型。
+// 本层只补「生成者自报语义」的提示词契约、封装入口与软校验回喂；
+// objects/bbox 是模型自报估计，非视觉检测结果，必须带 data_status。
+// T42 的 x_ai_encoding 字段口径保持不变，新增键为叠加，不覆盖既有键。
+
+/// 合法模型自报语义示例（取自 tests 中已通过 validate_semantic 的夹具字段）。
+/// 只含模型应填写的字段；schema_version / provenance / image_ref 由库填。
+pub const AI_SEMANTIC_EXAMPLE_JSON: &str = r#"{
+  "caption": {
+    "short": "街景行人与车辆",
+    "detailed": "一名行人与一辆汽车位于街道上，背景为建筑与天空，自然光照明。",
+    "tags": ["street", "outdoor", "person", "vehicle"],
+    "confidence": 0.92
+  },
+  "objects": [
+    {"id": "o1", "category": "person", "confidence": 0.94,
+     "bbox_2d": {"coords_norm": [0.12, 0.18, 0.34, 0.82], "format": "xyxy"},
+     "attributes": ["head", "body", "hands", "feet"]},
+    {"id": "o2", "category": "vehicle", "confidence": 0.89,
+     "bbox_2d": {"coords_norm": [0.45, 0.4, 0.78, 0.7], "format": "xyxy"},
+     "attributes": ["body", "wheels"]}
+  ],
+  "faces": [
+    {"id": "f1", "confidence": 0.91,
+     "bbox_2d": {"coords_norm": [0.15, 0.19, 0.24, 0.3], "format": "xyxy"},
+     "attributes": ["glasses", "mouth"]}
+  ],
+  "ocr": {"texts": [
+    {"id": "t1", "content": "STOP", "language": "en", "confidence": 0.97,
+     "bbox_2d": {"coords_norm": [0.6, 0.1, 0.7, 0.15], "format": "xyxy"}},
+    {"id": "t2", "content": "主街", "language": "zh-CN", "confidence": 0.88,
+     "bbox_2d": {"coords_norm": [0.17, 0.8, 0.5, 0.95], "format": "xyxy"}}
+  ]},
+  "extensions": {"x_object_parts": {
+    "o1": {"category": "person", "parts": {"head": "present", "body": "present", "hands": "present", "feet": "present"}}
+  }}
+}"#;
+
+/// 提示词契约选项。`generation_intent` 为本轮生成意图；`category_hint` 为可选类别约束。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AiSemanticPromptOptions<'a> {
+    pub generation_intent: Option<&'a str>,
+    pub category_hint: Option<&'a str>,
+}
+
+/// 产出可复制给任意大模型的「完整 SIF 语义自报」提示词。
+/// 内含 9 类部件字典、字段契约、合法夹具示例与自报声明。
+pub fn ai_semantic_prompt(options: &AiSemanticPromptOptions<'_>) -> String {
+    let intent = options.generation_intent.filter(|v| !v.trim().is_empty())
+        .unwrap_or("（未提供生成意图；请仅依据你实际生成的图像自报）");
+    let hint = options.category_hint.filter(|v| !v.trim().is_empty())
+        .unwrap_or("不限定类别，按图中实际生成内容选择");
+
+    let mut out = String::new();
+    out.push_str("你是该图的生成者，请按生成意图自报完整 SIF 语义。\n");
+    out.push_str("重要：bbox/category/confidence 是你的自报估计，不是视觉检测结果，不得当作 AI 识别证据；\n");
+    out.push_str("不得臆造未生成的内容；缺失字段显式写 null 或省略数组项，禁止用 0 / 空串冒充未知。\n");
+    out.push_str("下游会用 validate_semantic 严格校验，不合规的 JSON 会被直接拒绝。\n\n");
+    out.push_str("【库负责填写，你不要编造】schema_version、provenance、image_ref。\n");
+    out.push_str("【你只需输出一个 JSON 对象（不要 markdown 代码块），包含以下字段】\n");
+    out.push_str("- caption: {short: 非空 string, detailed: string|null, tags: string[]|null, confidence: 0..1 number}\n");
+    out.push_str("- objects: [{id: string, category: 英语小写蛇形 string, confidence: 0..1 number,\n");
+    out.push_str("               bbox_2d: {coords_norm: [x0,y0,x1,y1], format: \"xyxy\"}, attributes: string[]|null}]\n");
+    out.push_str("- faces: [{id: string, confidence: 0..1, bbox_2d: 同上, attributes: string[]|null}]；无脸时输出 []\n");
+    out.push_str("- ocr: {texts: [{id: string, content: 非空 string, language: BCP-47 string（如 zh-CN / en）,\n");
+    out.push_str("                   confidence: 0..1, bbox_2d: 同上}]}；图中无文字时请省略 ocr 字段（不要写空 texts）\n");
+    out.push_str("- extensions.x_object_parts: {object_id: {category: string, parts: {部位: \"present\"|null}}}；仅显式标注可观察部件\n");
+    out.push_str("- coords_norm 四个值均为归一化坐标，范围 0..1，格式固定 xyxy（左上 x0,y0，右下 x1,y1，且 x1>=x0、y1>=y0）。\n");
+    out.push_str("- confidence 一律 0..1 的 JSON number，不要用字符串；language 必须是 BCP-47 非空字符串。\n");
+    out.push_str("- data_status 由调用方在封装时自报 real|example，你不必写；但自报内容必须如实。\n\n");
+    out.push_str(&format!("【生成意图】{intent}\n【类别约束】{hint}\n\n"));
+    out.push_str("【对象部件字典（9 类；未知类别按通用提示，不得臆造必需部位）】\n");
+    out.push_str(&all_categories_prompt());
+    out.push_str("\n\n【合法 JSON 示例（真实夹具，来自 tests/svg_bridge.rs；仅展示你应填的字段）】\n");
+    out.push_str(AI_SEMANTIC_EXAMPLE_JSON);
+    out.push_str("\n\n请严格输出与示例同形态的 JSON 对象。");
+    out
+}
+
+/// 封装选项：生成意图与模型身份由调用方提供，库不猜测、不接 API。
+#[derive(Clone, Copy, Debug)]
+pub struct AiSemanticEncodingOptions<'a> {
+    pub prompt: &'a str,
+    pub model_name: &'a str,
+    pub model_version: &'a str,
+    pub data_status: &'a str,
+    pub generation_time: &'a str,
+    pub negative_prompt: Option<&'a str>,
+    pub seed: Option<i64>,
+    pub sampler: Option<&'a str>,
+    pub steps: Option<i64>,
+    pub cfg_scale: Option<f64>,
+    pub source_uri: Option<&'a str>,
+}
+
+fn ai_semantic_generation_intent(options: &AiSemanticEncodingOptions<'_>) -> Result<Value, SifError> {
+    if options.prompt.trim().is_empty() {
+        return Err(SifError::Schema("prompt 必须是非空字符串（生成意图自报）".to_string()));
+    }
+    if options.model_name.trim().is_empty() || options.model_version.trim().is_empty() {
+        return Err(SifError::Schema("model_name / model_version 必须是非空字符串".to_string()));
+    }
+    if options.data_status != "real" && options.data_status != "example" {
+        return Err(SifError::Schema("data_status 缺失或非法；只能显式填 real 或 example".to_string()));
+    }
+    if !options.generation_time.contains('T') {
+        return Err(SifError::Schema("generation_time 必须是 ISO8601 带时区字符串（含 T）".to_string()));
+    }
+    if let Some(seed) = options.seed {
+        if seed < 0 {
+            return Err(SifError::Schema("seed 必须 >= 0".to_string()));
+        }
+    }
+    if let Some(steps) = options.steps {
+        if steps <= 0 {
+            return Err(SifError::Schema("steps 必须 > 0".to_string()));
+        }
+    }
+    if let Some(cfg) = options.cfg_scale {
+        if !cfg.is_finite() || cfg < 0.0 {
+            return Err(SifError::Schema("cfg_scale 必须是有限 number 且 >= 0".to_string()));
+        }
+    }
+    if let Some(negative) = options.negative_prompt {
+        if negative.trim().is_empty() {
+            return Err(SifError::Schema("negative_prompt 非空；无值请传 None".to_string()));
+        }
+    }
+    if let Some(sampler) = options.sampler {
+        if sampler.trim().is_empty() {
+            return Err(SifError::Schema("sampler 非空；无值请传 None".to_string()));
+        }
+    }
+
+    let mut intent = vec![("prompt".to_string(), jstr(options.prompt))];
+    if let Some(negative) = options.negative_prompt {
+        intent.push(("negative_prompt".to_string(), jstr(negative)));
+    }
+    if let Some(seed) = options.seed {
+        intent.push(("seed".to_string(), Value::Number(seed.to_string())));
+    }
+    intent.push((
+        "model".to_string(),
+        Value::Object(vec![
+            ("name".to_string(), jstr(options.model_name)),
+            ("version".to_string(), jstr(options.model_version)),
+        ]),
+    ));
+    if let Some(sampler) = options.sampler {
+        intent.push(("sampler".to_string(), jstr(sampler)));
+    }
+    if let Some(steps) = options.steps {
+        intent.push(("steps".to_string(), Value::Number(steps.to_string())));
+    }
+    if let Some(cfg) = options.cfg_scale {
+        intent.push(("cfg_scale".to_string(), Value::Number(format!("{cfg}"))));
+    }
+    intent.push(("generation_time".to_string(), jstr(options.generation_time)));
+    Ok(Value::Object(intent))
+}
+
+/// 生图模型自报语义 → `.sif`：解析模型 JSON、由库补必备元数据、硬校验后封装。
+/// 模型填的 caption / objects / faces / ocr 逐字段原样保留，一个字段都不改。
+pub fn encode_ai_semantic(
+    image_bytes: &[u8],
+    semantic_json: &str,
+    options: &AiSemanticEncodingOptions<'_>,
+) -> Result<Vec<u8>, SifError> {
+    let intent = ai_semantic_generation_intent(options)?;
+    let (width, height, format) = image_dimensions(image_bytes)
+        .map_err(|e| SifError::Schema(format!("底图不是可解析图片：{e}")))?;
+    let sha = sha256_hex(image_bytes);
+
+    let mut semantic = json::parse(semantic_json)
+        .map_err(|e| SifError::Schema(format!("模型自报语义不是合法 JSON：{e}")))?;
+    if semantic.as_object().is_none() {
+        return Err(SifError::Schema("模型自报语义顶层必须是 JSON object".to_string()));
+    }
+
+    // 库负责的四个必备顶层字段：按真实图片字节实测，不用模型编造值。
+    let mut ir = vec![
+        ("width".to_string(), Value::Number(width.to_string())),
+        ("height".to_string(), Value::Number(height.to_string())),
+        ("format".to_string(), jstr(&format)),
+        ("sha256".to_string(), jstr(&sha)),
+    ];
+    if let Some(uri) = options.source_uri.filter(|v| !v.trim().is_empty()) {
+        ir.push(("uri".to_string(), jstr(uri)));
+    }
+    let provenance = Value::Object(vec![
+        ("pipeline_name".to_string(), jstr("sif-ai-semantic")),
+        ("pipeline_version".to_string(), jstr("1.0.0")),
+        ("recognition_time".to_string(), jstr(options.generation_time)),
+        (
+            "models".to_string(),
+            Value::Array(vec![Value::Object(vec![
+                ("name".to_string(), jstr(options.model_name)),
+                ("version".to_string(), jstr(options.model_version)),
+                ("task".to_string(), jstr("classification")),
+                ("confidence_threshold".to_string(), Value::Number("0".to_string())),
+            ])]),
+        ),
+    ]);
+    {
+        let root = match &mut semantic {
+            Value::Object(entries) => entries,
+            _ => unreachable!(),
+        };
+        upsert_field(root, "schema_version", jstr(SCHEMA_VERSION_SUPPORTED));
+        upsert_field(root, "provenance", provenance);
+        upsert_field(root, "image_ref", Value::Object(ir));
+    }
+
+    let errors = validate_semantic(&semantic);
+    if !errors.is_empty() {
+        return Err(SifError::Schema(format!("模型自报语义未通过校验：{}", errors.join("；"))));
+    }
+
+    // 只动 extensions.x_ai_encoding；模型已有的其他扩展键逐条保留（共存不覆盖）。
+    let root = match &mut semantic {
+        Value::Object(entries) => entries,
+        _ => unreachable!(),
+    };
+    let extensions = ensure_object_entries(root, "extensions");
+    let existing = extensions.iter().find(|(key, _)| key == "x_ai_encoding")
+        .and_then(|(_, value)| value.as_object())
+        .map(|entries| entries.to_vec())
+        .unwrap_or_default();
+    let mut ai_encoding = existing;
+    let notice = "objects/bbox 由生图模型自报估计，非视觉检测结果，不得作识别证据";
+    let decode_instruction = format!(
+        "读取 caption.short 与生成意图，按 T5 口径输出场景说明；本记录的 objects/faces/ocr/bbox 由生图模型自报估计，非视觉检测结果，不得作识别证据。"
+    );
+    let encoding_fields = vec![
+        ("version".to_string(), jstr("1.0.0")),
+        ("intent_type".to_string(), jstr("generation_intent")),
+        ("generation_intent".to_string(), intent),
+        (
+            "decode_profile".to_string(),
+            Value::Object(vec![
+                ("decode_instruction".to_string(), jstr(&decode_instruction)),
+                (
+                    "target_model_prompt".to_string(),
+                    jstr("仅依据语义层字段输出连贯说明，不编造字段中不存在的细节。输入：{{caption.short}}；{{generation_intent.prompt}}"),
+                ),
+                (
+                    "output_expectation".to_string(),
+                    Value::Object(vec![
+                        ("description".to_string(), jstr("输出一段 200 字以内的中文场景说明，不添加未标注内容")),
+                        ("format".to_string(), jstr("plain_text")),
+                        ("language".to_string(), jstr("zh-CN")),
+                        ("max_length".to_string(), Value::Number("200".to_string())),
+                    ]),
+                ),
+            ]),
+        ),
+        ("data_status".to_string(), jstr(options.data_status)),
+        (
+            "example_notice".to_string(),
+            if options.data_status == "example" {
+                jstr("示例/虚构：本记录仅演示字段结构，不代表真实识别结果")
+            } else {
+                Value::Null
+            },
+        ),
+        ("semantic_source_notice".to_string(), jstr(notice)),
+    ];
+    for (key, value) in encoding_fields {
+        upsert_entry(&mut ai_encoding, &key, value);
+    }
+    upsert_entry(extensions, "x_ai_encoding", Value::Object(ai_encoding));
+
+    encode_bytes(image_bytes, &semantic)
+}
+
+/// 读取 check_object_parts 报告，生成给模型回喂的部件补填提示词。
+/// 只读报告、不改语义；缺部件逐条列全，未知类别走软提示，不臆造必需部位。
+pub fn ai_refill_prompt(semantic: &Value, report: &Value) -> String {
+    let status = report.get("status").and_then(Value::as_str).unwrap_or("");
+    let data_status = semantic.get("extensions")
+        .and_then(|e| e.get("x_ai_encoding"))
+        .and_then(|v| v.get("data_status"))
+        .and_then(Value::as_str)
+        .unwrap_or("调用方未声明");
+    let mut lines = vec![format!(
+        "请按 SIF x_object_parts 格式补充部件声明；库不生成识别结果，data_status 由调用方自报（当前：{data_status}）；缺失部位显式 null。"
+    )];
+    if status == "ok" {
+        return format!("无需补填：所有已声明对象的必需部件齐全。\n{}", lines[0]);
+    }
+    let items = report.get("items").and_then(Value::as_array);
+    if let Some(items) = items {
+        for item in items {
+            let item_status = item.get("status").and_then(Value::as_str).unwrap_or("");
+            let object_id = item.get("object_id").and_then(Value::as_str).unwrap_or("未知对象");
+            let category = item.get("category").and_then(Value::as_str).unwrap_or("未知类别");
+            match item_status {
+                "needs_attention" => {
+                    let missing: Vec<&str> = item.get("missing_required")
+                        .and_then(Value::as_array)
+                        .map(|arr| arr.iter().filter_map(Value::as_str).collect())
+                        .unwrap_or_default();
+                    lines.push(format!(
+                        "对象 {object_id}(category={category}) 缺必需部件 {}，请按 SIF x_object_parts 格式补充声明，缺失显式 null。",
+                        missing.join("/")
+                    ));
+                }
+                "unknown_category" => {
+                    lines.push(format!(
+                        "对象 {object_id}(category={category}) 无内置部件字典；请只按可观察结构逐项标注，不得臆造必需部位，缺失显式 null。"
+                    ));
+                }
+                _ => {}
+            }
+        }
+    }
+    if lines.len() == 1 {
+        lines.push("无需补填：软校验未发现 needs_attention / unknown_category 项。".to_string());
+    }
+    lines.join("\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

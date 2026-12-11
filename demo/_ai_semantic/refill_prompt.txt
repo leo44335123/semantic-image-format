@@ -1,0 +1,3 @@
+请按 SIF x_object_parts 格式补充部件声明；库不生成识别结果，data_status 由调用方自报（当前：调用方未声明）；缺失部位显式 null。
+对象 o1(category=person) 缺必需部件 hands/feet，请按 SIF x_object_parts 格式补充声明，缺失显式 null。
+对象 f1(category=face) 缺必需部件 ears/hairstyle，请按 SIF x_object_parts 格式补充声明，缺失显式 null。

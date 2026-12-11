@@ -1,0 +1,67 @@
+你是该图的生成者，请按生成意图自报完整 SIF 语义。
+重要：bbox/category/confidence 是你的自报估计，不是视觉检测结果，不得当作 AI 识别证据；
+不得臆造未生成的内容；缺失字段显式写 null 或省略数组项，禁止用 0 / 空串冒充未知。
+下游会用 validate_semantic 严格校验，不合规的 JSON 会被直接拒绝。
+
+【库负责填写，你不要编造】schema_version、provenance、image_ref。
+【你只需输出一个 JSON 对象（不要 markdown 代码块），包含以下字段】
+- caption: {short: 非空 string, detailed: string|null, tags: string[]|null, confidence: 0..1 number}
+- objects: [{id: string, category: 英语小写蛇形 string, confidence: 0..1 number,
+               bbox_2d: {coords_norm: [x0,y0,x1,y1], format: "xyxy"}, attributes: string[]|null}]
+- faces: [{id: string, confidence: 0..1, bbox_2d: 同上, attributes: string[]|null}]；无脸时输出 []
+- ocr: {texts: [{id: string, content: 非空 string, language: BCP-47 string（如 zh-CN / en）,
+                   confidence: 0..1, bbox_2d: 同上}]}；图中无文字时请省略 ocr 字段（不要写空 texts）
+- extensions.x_object_parts: {object_id: {category: string, parts: {部位: "present"|null}}}；仅显式标注可观察部件
+- coords_norm 四个值均为归一化坐标，范围 0..1，格式固定 xyxy（左上 x0,y0，右下 x1,y1，且 x1>=x0、y1>=y0）。
+- confidence 一律 0..1 的 JSON number，不要用字符串；language 必须是 BCP-47 非空字符串。
+- data_status 由调用方在封装时自报 real|example，你不必写；但自报内容必须如实。
+
+【生成意图】机械齿轮徽章，铜色
+【类别约束】electronic
+
+【对象部件字典（9 类；未知类别按通用提示，不得臆造必需部位）】
+对象部件标注提示词总表（字典版本 1.0.0）：
+- 识别人形(person)时，请分别标注以下必需部位：头部、身体、手、脚；可选：手臂、腿、脖子。缺失部位请显式标 null，不要臆造。
+- 识别脸部(face)时，请分别标注以下必需部位：眼镜、嘴巴、耳朵、发型；可选：眼睛、鼻子、眉毛。缺失部位请显式标 null，不要臆造。
+- 识别动物(animal)时，请分别标注以下必需部位：头部、身体、腿、尾巴；可选：耳朵、眼睛。缺失部位请显式标 null，不要臆造。
+- 识别交通工具(vehicle)时，请分别标注以下必需部位：身体、车轮；可选：窗户、车灯、车门。缺失部位请显式标 null，不要臆造。
+- 识别建筑(building)时，请分别标注以下必需部位：身体、屋顶、入口；可选：窗户、楼层。缺失部位请显式标 null，不要臆造。
+- 识别植物(plant)时，请分别标注以下必需部位：茎干、叶子；可选：花朵、根部。缺失部位请显式标 null，不要臆造。
+- 识别食物(food)时，请分别标注以下必需部位：主体；可选：包装、装饰。缺失部位请显式标 null，不要臆造。
+- 识别电子设备(electronic)时，请分别标注以下必需部位：身体、屏幕或交互界面；可选：按钮、接口、线缆。缺失部位请显式标 null，不要臆造。
+- 识别背景场景(background)时，请分别标注以下必需部位：场景类型、背景元素、光照、色调氛围；可选：天气、时段、空间层次。缺失部位请显式标 null，不要臆造。
+- 未列入字典的类别使用通用提示：不得臆造必需部位，缺失部位显式标 null。
+
+【合法 JSON 示例（真实夹具，来自 tests/svg_bridge.rs；仅展示你应填的字段）】
+{
+  "caption": {
+    "short": "街景行人与车辆",
+    "detailed": "一名行人与一辆汽车位于街道上，背景为建筑与天空，自然光照明。",
+    "tags": ["street", "outdoor", "person", "vehicle"],
+    "confidence": 0.92
+  },
+  "objects": [
+    {"id": "o1", "category": "person", "confidence": 0.94,
+     "bbox_2d": {"coords_norm": [0.12, 0.18, 0.34, 0.82], "format": "xyxy"},
+     "attributes": ["head", "body", "hands", "feet"]},
+    {"id": "o2", "category": "vehicle", "confidence": 0.89,
+     "bbox_2d": {"coords_norm": [0.45, 0.4, 0.78, 0.7], "format": "xyxy"},
+     "attributes": ["body", "wheels"]}
+  ],
+  "faces": [
+    {"id": "f1", "confidence": 0.91,
+     "bbox_2d": {"coords_norm": [0.15, 0.19, 0.24, 0.3], "format": "xyxy"},
+     "attributes": ["glasses", "mouth"]}
+  ],
+  "ocr": {"texts": [
+    {"id": "t1", "content": "STOP", "language": "en", "confidence": 0.97,
+     "bbox_2d": {"coords_norm": [0.6, 0.1, 0.7, 0.15], "format": "xyxy"}},
+    {"id": "t2", "content": "主街", "language": "zh-CN", "confidence": 0.88,
+     "bbox_2d": {"coords_norm": [0.17, 0.8, 0.5, 0.95], "format": "xyxy"}}
+  ]},
+  "extensions": {"x_object_parts": {
+    "o1": {"category": "person", "parts": {"head": "present", "body": "present", "hands": "present", "feet": "present"}}
+  }}
+}
+
+请严格输出与示例同形态的 JSON 对象。

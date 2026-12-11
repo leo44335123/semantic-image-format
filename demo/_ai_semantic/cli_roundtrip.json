@@ -1,0 +1,72 @@
+{
+  "checks": [
+    {
+      "field": "model.caption.verbatim",
+      "pass": true
+    },
+    {
+      "field": "model.objects.verbatim",
+      "pass": true
+    },
+    {
+      "field": "model.faces.verbatim",
+      "pass": true
+    },
+    {
+      "field": "model.ocr.verbatim",
+      "pass": true
+    },
+    {
+      "field": "model.extensions.x_object_parts.verbatim",
+      "pass": true
+    },
+    {
+      "field": "x_ai_encoding.version",
+      "pass": true
+    },
+    {
+      "field": "x_ai_encoding.intent_type",
+      "pass": true
+    },
+    {
+      "field": "x_ai_encoding.data_status",
+      "pass": true
+    },
+    {
+      "field": "generation_intent.prompt",
+      "pass": true
+    },
+    {
+      "field": "generation_intent.model",
+      "pass": true
+    },
+    {
+      "field": "self_report_notice",
+      "pass": true
+    },
+    {
+      "field": "decode_instruction_notice",
+      "pass": true
+    },
+    {
+      "field": "example_notice_null",
+      "pass": true
+    },
+    {
+      "field": "schema_version",
+      "pass": true
+    },
+    {
+      "field": "image_ref.sha256_measured",
+      "pass": true
+    },
+    {
+      "field": "image.bytes",
+      "pass": true
+    }
+  ],
+  "passed": 16,
+  "total": 16,
+  "all_pass": true,
+  "image_sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e"
+}

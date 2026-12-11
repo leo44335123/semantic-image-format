@@ -1,0 +1,113 @@
+{
+  "caption": {
+    "short": "街景行人与车辆",
+    "detailed": "一名行人与一辆汽车位于街道上，背景为建筑与天空，自然光照明。",
+    "tags": [
+      "street",
+      "outdoor",
+      "person",
+      "vehicle"
+    ],
+    "confidence": 0.92
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "category": "person",
+      "confidence": 0.94,
+      "bbox_2d": {
+        "coords_norm": [
+          0.12,
+          0.18,
+          0.34,
+          0.82
+        ],
+        "format": "xyxy"
+      }
+    },
+    {
+      "id": "o2",
+      "category": "vehicle",
+      "confidence": 0.89,
+      "bbox_2d": {
+        "coords_norm": [
+          0.45,
+          0.4,
+          0.78,
+          0.7
+        ],
+        "format": "xyxy"
+      },
+      "attributes": [
+        "body",
+        "wheels"
+      ]
+    }
+  ],
+  "faces": [
+    {
+      "id": "f1",
+      "confidence": 0.91,
+      "bbox_2d": {
+        "coords_norm": [
+          0.15,
+          0.19,
+          0.24,
+          0.3
+        ],
+        "format": "xyxy"
+      },
+      "attributes": [
+        "glasses",
+        "mouth"
+      ]
+    }
+  ],
+  "ocr": {
+    "texts": [
+      {
+        "id": "t1",
+        "content": "STOP",
+        "language": "en",
+        "confidence": 0.97,
+        "bbox_2d": {
+          "coords_norm": [
+            0.6,
+            0.1,
+            0.7,
+            0.15
+          ],
+          "format": "xyxy"
+        }
+      },
+      {
+        "id": "t2",
+        "content": "主街",
+        "language": "zh-CN",
+        "confidence": 0.88,
+        "bbox_2d": {
+          "coords_norm": [
+            0.17,
+            0.8,
+            0.5,
+            0.95
+          ],
+          "format": "xyxy"
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "x_object_parts": {
+      "o1": {
+        "category": "person",
+        "parts": {
+          "head": "present",
+          "body": "present",
+          "hands": null,
+          "feet": null
+        }
+      }
+    }
+  }
+}
