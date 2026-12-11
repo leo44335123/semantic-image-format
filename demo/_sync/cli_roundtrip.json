@@ -1,0 +1,57 @@
+{
+  "task": "T48 改图语义同步接口 · 真实 CLI 轮次摘要",
+  "captured_at": "2026-12-12T07:28:02+08:00",
+  "generation_time": "2026-12-12T07:28:02+08:00",
+  "generation_time_source": "CLI --time 缺省时由 date -Iseconds 实取；本轮实取后显式回放，便于复现",
+  "binary": "rust/sif-core/target/debug/sif.exe（cargo build 产出）",
+  "inputs": {
+    "sif": "demo/sample.sif",
+    "unchanged_image": "demo/base.png",
+    "changed_image": "demo/base512.png",
+    "new_semantic": "demo/_sync/new_semantic.json",
+    "no_sha_semantic": "demo/_sync/baseline_semantic_no_sha.json"
+  },
+  "commands": [
+    "sif encode --input demo/base.png --semantic demo/_sync/baseline_semantic_no_sha.json --output demo/_sync/old_no_sha.sif",
+    "sif sync-check --sif demo/sample.sif --image demo/base.png --out demo/_sync/report_match.json",
+    "sif sync-check --sif demo/sample.sif --image demo/base512.png --out demo/_sync/report_mismatch.json",
+    "sif sync-check --sif demo/_sync/old_no_sha.sif --image demo/base.png --out demo/_sync/report_unknown.json",
+    "sif sync-update --sif demo/sample.sif --image demo/base512.png --semantic demo/_sync/new_semantic.json --output demo/_sync/synced.sif --note 内容改动后模型重新识别 --history last --data-status real --model SyncModel --model-version 3.1 --time 2026-12-12T07:28:02+08:00",
+    "sif decode --sif demo/_sync/synced.sif --semantic-out demo/_sync/decoded_semantic.json",
+    "sif sync-check --sif demo/_sync/synced.sif --image demo/base512.png --out demo/_sync/report_after_update.json",
+    "python demo/_sync/verify_cli.py"
+  ],
+  "sync_check_status": ["match", "mismatch", "unknown"],
+  "sync_check_after_update": "match",
+  "old_sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e",
+  "new_sha256": "59ecdd0e9a6d35f5f2d5f5ec06bb0ea896e349f81174905553f40203af42584c",
+  "sizes": {
+    "unchanged_image_bytes": 369,
+    "changed_image_bytes": 2901,
+    "synced_sif_bytes": 5001,
+    "synced_payload_bytes": 2084
+  },
+  "sha256_of_outputs": {
+    "synced.sif": "6d5b801564728ffafe24ed3477912c8035627b8409db99c9741d8ae37739b0ac",
+    "decoded_semantic.json": "b1dfe95cd1978de79dac185440a006d8cdb839825667e9dca0120c8210c8be6d",
+    "report_match.json": "a970defe9f33f526381fd7e9b62517fc22a7d36d1af3eb7031627629e7e8ca6f",
+    "report_mismatch.json": "3150ef50b9c8d4617a1366c406d7862d2f876880df6ebbecf1d02e2c424478f4",
+    "report_unknown.json": "cd57b224f6b284c7952b82b4b9571d6620867cc2b46e90ddd7982a06fffc1f83"
+  },
+  "rejections": {
+    "count": 4,
+    "all_exit_1": true,
+    "all_no_output_file": true,
+    "detail": "demo/_sync/rejections.txt"
+  },
+  "test_summary": {
+    "command": "cargo test --all-targets",
+    "passed": 101,
+    "failed": 0,
+    "t48_tests": 10,
+    "baseline_tests": 91,
+    "detail": "demo/_sync/test_results.txt"
+  },
+  "evidence_verification": "python demo/_sync/verify_cli.py → 141 PASS / 0 FAIL",
+  "commit_hash": "待回填"
+}

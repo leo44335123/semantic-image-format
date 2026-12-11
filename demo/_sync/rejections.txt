@@ -1,0 +1,20 @@
+[sync-update 缺 --data-status]
+exit=1
+stderr=错误：语义 schema 不合规：data_status 缺失或非法；只能显式填 real 或 example
+落盘核验=PASS：未落盘
+
+[sync-update 非法 data_status]
+exit=1
+stderr=错误：语义 schema 不合规：data_status 缺失或非法；只能显式填 real 或 example
+落盘核验=PASS：未落盘
+
+[sync-update 非图片字节]
+exit=1
+stderr=错误：语义 schema 不合规：new_image 不是可解析图片：SIF 已损坏：无法从图片头解析尺寸；请用显式 width/height 参数
+落盘核验=PASS：未落盘
+
+[sync-check 非图片字节（--out 不落盘）]
+exit=1
+stderr=错误：语义 schema 不合规：new_image 不是可解析图片：SIF 已损坏：无法从图片头解析尺寸；请用显式 width/height 参数
+落盘核验=PASS：未落盘
+

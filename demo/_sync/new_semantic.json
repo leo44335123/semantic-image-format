@@ -1,0 +1,37 @@
+{
+  "schema_version": "0.0.0",
+  "provenance": {
+    "pipeline_name": "model-self-report",
+    "pipeline_version": "9",
+    "recognition_time": "not-a-time",
+    "models": []
+  },
+  "image_ref": {
+    "width": 1,
+    "height": 1,
+    "format": "jpeg",
+    "sha256": "deadbeef",
+    "uri": "model-claimed-should-be-overwritten"
+  },
+  "caption": {
+    "short": "改图后重新识别：铜色机械齿轮徽章",
+    "detailed": "齿轮与铆钉细节由模型自报，非视觉检测结果",
+    "confidence": 0.93
+  },
+  "objects": [
+    {
+      "id": "o1",
+      "category": "machine",
+      "confidence": 0.88,
+      "bbox_2d": {"coords_norm": [0.1, 0.2, 0.7, 0.8], "format": "xyxy"}
+    }
+  ],
+  "extensions": {
+    "x_keep_me": {"keep": "yes"},
+    "x_ai_encoding": {"custom": "stay", "version": "1.0.0"},
+    "x_object_parts": {
+      "o1": {"category": "machine", "parts": {"gear": "present"}}
+    }
+  },
+  "semantic_id": "keep-verbatim"
+}

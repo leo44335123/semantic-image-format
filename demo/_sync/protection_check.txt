@@ -1,0 +1,17 @@
+T48 四处保护 HEAD vs WORK 逐字节比对（git show HEAD vs 工作区）
+哈希口径：切片按行 join('\n') 后 strip('\n')，与 tests/sync.rs 保护断言一致
+
+PASS  validate_semantic 函数体(含上一行doc)
+  HEAD=5833B WORK=5833B  sha256(HEAD)=7f044a5d18a9f96f487a71c5cece3db8c23b75354e2d41b3d375fb88b9bbbfb1
+  sha256(WORK)=7f044a5d18a9f96f487a71c5cece3db8c23b75354e2d41b3d375fb88b9bbbfb1
+PASS  lib.rs #[cfg(test)] mod tests 至文件尾
+  HEAD=1028B WORK=1028B  sha256(HEAD)=911315aeae2d96dcb33d7b0d3b64280e83fbac3e29c347811e93f0a1b086bb6e
+  sha256(WORK)=911315aeae2d96dcb33d7b0d3b64280e83fbac3e29c347811e93f0a1b086bb6e
+PASS  tests/compat.rs 全文
+  HEAD=6143B WORK=6143B  sha256(HEAD)=09c909f78034975111e63a0becc310e191cf3a222a382326b2b7722b4ab4bd3a
+  sha256(WORK)=09c909f78034975111e63a0becc310e191cf3a222a382326b2b7722b4ab4bd3a
+PASS  main.rs cmd_selftest() 至文件尾
+  HEAD=3790B WORK=3790B  sha256(HEAD)=c2b682e6352090b11adb8f30cbf7e3787844c2299fba9cd2f1aa6de12d9ebf64
+  sha256(WORK)=c2b682e6352090b11adb8f30cbf7e3787844c2299fba9cd2f1aa6de12d9ebf64
+
+结论：四处保护 HEAD vs WORK 逐字节比对 全部相等（零改）

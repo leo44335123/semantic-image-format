@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "provenance": {
+    "pipeline_name": "t48-fixture",
+    "pipeline_version": "1.0.0",
+    "recognition_time": "2026-12-12T00:00:00+08:00",
+    "models": [
+      {"name": "fixture", "version": "1", "task": "detection", "confidence_threshold": 0.5}
+    ]
+  },
+  "image_ref": {"width": 64, "height": 64},
+  "caption": {"short": "基线场景（无 sha256 夹具，用于 unknown 三态演示）", "confidence": 0.9}
+}

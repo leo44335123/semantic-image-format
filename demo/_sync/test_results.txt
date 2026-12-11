@@ -1,0 +1,195 @@
+warning: unused import: `Value`
+ --> tests\recognize.rs:1:36
+  |
+1 | use sif_core::json::{dumps, parse, Value};
+  |                                    ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `sif-core` (test "recognize") generated 1 warning (run `cargo fix --test "recognize" -p sif-core` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running unittests src\lib.rs (rust\sif-core\target\debug\build\sif-core/99d0f2458220e1e8\out\sif_core-99d0f2458220e1e8.exe)
+
+running 6 tests
+test json::tests::surrogate_pair_decodes ... ok
+test json::tests::parse_and_dump_roundtrip ... ok
+test tests::sif_magic_kind_metadata ... ok
+test tests::magic_is_exact ... ok
+test tests::video_magic_is_exact_and_equal_length ... ok
+test tests::crc32_known_vector ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (rust\sif-core\target\debug\build\sif-core/0c581da6bdb46943\out\sif-0c581da6bdb46943.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ai_generation.rs (rust\sif-core\target\debug\build\sif-core/27ad2a43d6b18ad8\out\ai_generation-27ad2a43d6b18ad8.exe)
+
+running 12 tests
+test rejects_non_image_bytes ... ok
+test rejects_fake_or_missing_values ... ok
+test example_status_forces_notice ... ok
+test caption_derived_from_prompt_not_vision ... ok
+test history_record_is_single_synced_snapshot ... ok
+test image_ref_is_measured_not_faked ... ok
+test full_optional_fields_written_when_given ... ok
+test optional_fields_truly_absent_not_placeholder ... ok
+test real_record_roundtrip_schema_ok ... ok
+test real_status_has_null_notice ... ok
+test decode_profile_is_pure_text_no_api ... ok
+test payload_is_valid_utf8_json_and_parseable ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ai_semantic.rs (rust\sif-core\target\debug\build\sif-core/057f5e3a367617ac\out\ai_semantic-057f5e3a367617ac.exe)
+
+running 10 tests
+test refill_prompt_lists_missing_parts_and_keeps_data_status_source ... ok
+test prompt_contains_all_fields_and_nine_category_dictionary ... ok
+test refill_prompt_handles_ok_and_unknown_category_without_fabrication ... ok
+test embedded_example_is_parseable_and_schema_valid_after_library_fields ... ok
+test prompt_and_payload_contain_no_api_or_fabricated_extra_fields ... ok
+test valid_semantic_roundtrip_keeps_model_fields_byte_for_byte ... ok
+test data_status_is_required_and_example_status_forces_notice ... ok
+test x_ai_encoding_keeps_t42_contract_and_self_report_notice ... ok
+test invalid_json_and_invalid_schema_are_rejected ... ok
+test protected_assertions_are_byte_identical ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\compat.rs (rust\sif-core\target\debug\build\sif-core/bf143674ffa202e9\out\compat-bf143674ffa202e9.exe)
+
+running 11 tests
+test magic_constants_are_exact ... ok
+test siv_requires_video_semantics_extension ... ok
+test error_taxonomy_matches_python ... ok
+test sif2video_rejects_pure_image_sif ... ok
+test video_payload_is_untouched ... ok
+test python_samples_roundtrip_byte_exact ... ok
+test image_samples_still_decode_as_image ... ok
+test sifv_differs_from_legacy_sif_only_by_magic ... ok
+test sifv_sample_is_video_magic_and_roundtrips ... ok
+test sif_only_decoder_rejects_siv_magic ... ok
+test sif2video_legacy_video_still_works ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\compose.rs (rust\sif-core\target\debug\build\sif-core/40c599de4ce6b61e\out\compose-40c599de4ce6b61e.exe)
+
+running 6 tests
+test compose_rejects_empty_bad_layout_and_slot_overflow ... ok
+test compose_rejects_video_semantics_and_dual_magic ... ok
+test compose_layout_remaps_bboxes_to_non_overlapping_slots ... ok
+test compose_two_merges_semantics_without_pixel_overlay ... ok
+test compose_history_none_strips_ops_and_full_keeps_record ... ok
+test compose_2x2_grid_places_four_inputs_in_distinct_cells ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\frame_info.rs (rust\sif-core\target\debug\build\sif-core/2d94bc6e4b18cf32\out\frame_info-2d94bc6e4b18cf32.exe)
+
+running 5 tests
+test attach_frame_index_rejects_malformed_frames ... ok
+test attach_frame_index_roundtrips_without_touching_video_bytes ... ok
+test framed_sifv_exposes_frames_and_sampling ... ok
+test recognize_frame_exact_and_nearest ... ok
+test recognize_frame_supports_time_query_and_rejects_missing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\history_policy.rs (rust\sif-core\target\debug\build\sif-core/37f38a793b571ed8\out\history_policy-37f38a793b571ed8.exe)
+
+running 5 tests
+test policy_parse_accepts_aliases_and_rejects_unknown ... ok
+test policy_none_removes_history_field ... ok
+test update_last_keeps_sync_with_unchanged_base ... ok
+test policy_full_accumulates_all_records ... ok
+test policy_last_keeps_single_record_with_sync_info ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\image_ops.rs (rust\sif-core\target\debug\build\sif-core/a1e05c00c31bc436\out\image_ops-a1e05c00c31bc436.exe)
+
+running 9 tests
+test sha256_known_vector ... ok
+test image_dimensions_png ... ok
+test update_keeps_base_and_merges_fields ... ok
+test rotate_90_moves_bbox ... ok
+test crop_remaps_bbox ... ok
+test rotate_and_flip_transform_bbox ... ok
+test rescale_recomputes_image_ref_and_keeps_semantics ... ok
+test image_ops_chain_is_traceable ... ok
+test rebase_rejects_sifv ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\object_parts.rs (rust\sif-core\target\debug\build\sif-core/1931c4f7126a845c\out\object_parts-1931c4f7126a845c.exe)
+
+running 16 tests
+test absent_x_object_parts_soft_degrades_without_error ... ok
+test alias_human_maps_to_person ... ok
+test background_required_parts_all_hit ... ok
+test malformed_object_entries_are_skipped_without_panic ... ok
+test apply_preserves_existing_extension_entries ... ok
+test background_apply_check_roundtrip ... ok
+test apply_rejects_unknown_object_id ... ok
+test background_aliases_and_prompt ... ok
+test apply_writes_extension_and_check_reads_it ... ok
+test dictionary_full_table_is_nonempty_and_consistent ... ok
+test encode_decode_roundtrip_keeps_base_and_parts ... ok
+test person_required_parts_all_hit ... ok
+test unknown_category_soft_downgrade ... ok
+test missing_parts_are_soft_warning_only ... ok
+test face_required_parts_all_hit ... ok
+test prompts_cover_required_labels_and_unknown_fallback ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\recognize.rs (rust\sif-core\target\debug\build\sif-core/8c8a627dd5faf90b\out\recognize-8c8a627dd5faf90b.exe)
+
+running 3 tests
+test recognize_rejects_legacy_video_and_image ... ok
+test recognize_returns_ai_info_from_trailer_only ... ok
+test recognize_at_returns_matching_scene_from_trailer ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\svg_bridge.rs (rust\sif-core\target\debug\build\sif-core/7a34cc11c01a800f\out\svg_bridge-7a34cc11c01a800f.exe)
+
+running 8 tests
+test soft_degradation_does_not_fabricate_optional_fields ... ok
+test numeric_lexeme_and_xml_entities_roundtrip ... ok
+test export_contract_elements_and_root_attributes ... ok
+test explicit_image_roundtrip_without_embed ... ok
+test missing_required_semantic_fields_are_never_fabricated ... ok
+test roundtrip_embedded_image_preserves_core_fields ... ok
+test missing_image_or_disabled_embed_is_rejected ... ok
+test malformed_svg_rejected ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\sync.rs (rust\sif-core\target\debug\build\sif-core/c04022650ef4ca00\out\sync-c04022650ef4ca00.exe)
+
+running 10 tests
+test sync_check_reports_unknown_when_old_sha_missing ... ok
+test sync_check_rejects_non_image_and_non_sif_without_writing ... ok
+test sync_check_is_read_only_and_passes_through_data_status ... ok
+test sync_check_reports_match_on_unchanged_image ... ok
+test sync_check_reports_mismatch_on_changed_image_and_on_declared_dimension_drift ... ok
+test protected_assertions_are_byte_identical ... ok
+test sync_update_roundtrip_covers_measured_image_ref_and_full_x_sync ... ok
+test sync_update_history_last_full_none ... ok
+test sync_update_keeps_other_extensions_and_never_fabricates_x_ai_encoding ... ok
+test sync_update_rejects_invalid_options_and_inputs ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples\bench_ops.rs (rust\sif-core\target\debug\build\sif-core/1d36c221befbeb43\out\bench_ops-1d36c221befbeb43.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

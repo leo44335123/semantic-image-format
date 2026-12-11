@@ -6,10 +6,10 @@ use sif_core::{
     encode_bytes, encode_json, encode_video_bytes, export_svg_bytes,
     flip_image_bytes_with_history, has_video_semantics, image_dimensions, import_svg_bytes,
     inspect_bytes, rescale_image_bytes_with_history, rotate_image_bytes_with_history, sha256_hex,
-    update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions,
-    AiSemanticEncodingOptions, AiSemanticPromptOptions, HistoryPolicy, SifMagic, SvgExportOptions,
-    SvgImportOptions, MAGIC, OBJECT_PART_ALIASES, OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION,
-    VIDEO_MAGIC,
+    sync_check, sync_update, update_semantic_bytes_with_history, validate_semantic,
+    AiGenerationOptions, AiSemanticEncodingOptions, AiSemanticPromptOptions, HistoryPolicy,
+    SifMagic, SvgExportOptions, SvgImportOptions, SyncUpdateOptions, MAGIC, OBJECT_PART_ALIASES,
+    OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION, VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -35,6 +35,8 @@ fn main() {
         "parts" => cmd_parts(&args),
         "export-svg" => cmd_export_svg(&args),
         "import-svg" => cmd_import_svg(&args),
+        "sync-check" => cmd_sync_check(&args),
+        "sync-update" => cmd_sync_update(&args),
         "hash" => cmd_hash(&args),
         "video2sifv" => cmd_encode_video(&args),
         "decode" => cmd_decode(&args),
@@ -83,6 +85,10 @@ fn print_help() {
   sif export-svg  --sif <输入.sif> --out <输出.svg> [--embed-image] [--exported-at <ISO8601>]\n\
   sif import-svg  --svg <输入.svg> --out <输出.sif> [--image <底图>] [--no-embed] [--imported-at <ISO8601>]\n\
                   内嵌底图时 --image 可省；--no-embed 表示忽略 SVG 内嵌底图，必须给 --image。\n\
+  sif sync-check  --sif <输入.sif> --image <改后图> [--out <报告.json>]  （只读 sha256 + 尺寸双比对）\n\
+  sif sync-update --sif <输入.sif> --image <改后图> --semantic <新语义.json> --output <输出.sif>\n\
+                  [--note <说明>] [--history last|full|none] [--data-status real|example]\n\
+                  [--model <名>] [--model-version <版本>] [--time <ISO8601>]\n\
   sif hash        --input <文件>            \n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
@@ -101,6 +107,8 @@ fn print_help() {
   - compose：多张 .sif 合成一张，采用不重叠独立槽位；不给 --image 时只合并语义、沿用首图底图，不做像素覆盖。\n\
   - compose --layout 列x行 必须与 --image 同给；库只重算 bbox 坐标，不解码/拼贴像素。\n\
   - export-svg/import-svg：SVG 仅作可视化交换层，语义层仍是 .sif trailer JSON，不做替换。\n\
+  - sync-check：只读三态 match/mismatch/unknown；库不推断内容语义，几何改动走既有图操作。\n\
+  - sync-update：data_status/model/model-version 必填，不许占位冒充；--time 缺省 date -Iseconds 实取。\n\
   - ai-semantic：objects/bbox 为生图模型自报估计，非视觉检测结果；data_status 必须显式声明。\n"
     );
 }
@@ -972,6 +980,94 @@ fn cmd_import_svg(args: &[String]) -> Result<(), String> {
     println!(
         "IMPORT SVG OK  svg={}B sif={}B image={}B magic={} validate=PASS time={} -> {}",
         svg.len(), encoded.len(), info.image_len, SifMagic::Image.hex(), imported_at, output
+    );
+    Ok(())
+}
+
+/// T48：--time 缺省实取系统时间，与 generation_time_or_now / timestamp_now 同口径（date -Iseconds，带 T 与时区）。
+fn sync_time_or_now(args: &[String]) -> Result<String, String> {
+    if let Some(time) = optional_arg(args, "--time") {
+        return Ok(time);
+    }
+    timestamp_now().map_err(|_| "无法实取系统时间，请显式传 --time <ISO8601>".to_string())
+}
+
+/// T48-T1：改图同步检查。报告 JSON 打印到 stdout，--out 可选落盘（UTF-8）；只读不重封装。
+fn cmd_sync_check(args: &[String]) -> Result<(), String> {
+    let sif_path = arg(args, "--sif")?;
+    let image_path = arg(args, "--image")?;
+    let sif = read_bytes(&sif_path)?;
+    reject_legacy_video_input(&sif, "--sif")?;
+    let image = read_bytes(&image_path)?;
+
+    let report = sync_check(&sif, &image).map_err(|e| e.to_string())?;
+    let text = format!("{}\n", dumps(&report));
+    if let Some(out) = optional_arg(args, "--out") {
+        write_bytes(&out, text.as_bytes())?;
+    }
+    print!("{text}");
+    Ok(())
+}
+
+/// T48-T2：内容改动重封装。库成功返回后才写 --output；失败 exit 1 不落盘。
+fn cmd_sync_update(args: &[String]) -> Result<(), String> {
+    let sif_path = arg(args, "--sif")?;
+    let image_path = arg(args, "--image")?;
+    let semantic_path = arg(args, "--semantic")?;
+    let output = arg(args, "--output")?;
+
+    let sif = read_bytes(&sif_path)?;
+    reject_legacy_video_input(&sif, "--sif")?;
+    let image = read_bytes(&image_path)?;
+    let semantic_text = fs::read_to_string(&semantic_path)
+        .map_err(|e| format!("读取 {semantic_path} 失败：{e}"))?;
+
+    let data_status = optional_arg(args, "--data-status");
+    let model_name = optional_arg(args, "--model");
+    let model_version = optional_arg(args, "--model-version");
+    let history = optional_arg(args, "--history").unwrap_or_else(|| "last".to_string());
+    let generation_time = sync_time_or_now(args)?;
+    let note = optional_arg(args, "--note");
+    let source_uri = optional_arg(args, "--source-uri");
+
+    let options = SyncUpdateOptions {
+        note: note.as_deref(),
+        history: &history,
+        data_status: data_status.as_deref().unwrap_or(""),
+        generation_time: &generation_time,
+        model_name: model_name.as_deref().unwrap_or(""),
+        model_version: model_version.as_deref().unwrap_or(""),
+        source_uri: source_uri.as_deref(),
+    };
+    let encoded = sync_update(&sif, &image, &semantic_text, &options).map_err(|e| e.to_string())?;
+    let payload = encoded.len() - image.len() - sif_core::TRAILER_OVERHEAD;
+
+    // 摘要取自真实产物：status 用同口径 sync_check 复核；synced_image_ref 读 x_sync。
+    let status = sync_check(&encoded, &image)
+        .ok()
+        .and_then(|report| {
+            report
+                .get("status")
+                .and_then(|value| value.as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "unknown".to_string());
+    let synced_ref = decode_bytes(&encoded)
+        .ok()
+        .and_then(|(_, semantic)| {
+            semantic
+                .get("extensions")
+                .and_then(|ext| ext.get("x_sync"))
+                .and_then(|value| value.get("synced_image_ref"))
+                .map(dumps)
+        })
+        .unwrap_or_else(|| "{}".to_string());
+
+    write_bytes(&output, &encoded)?;
+    println!(
+        "SYNC UPDATE OK  status={} synced_image_ref={} image={}B payload={}B total={}B magic={} history={} data_status={} time={} -> {}",
+        status, synced_ref, image.len(), payload, encoded.len(), SifMagic::Image.hex(),
+        history, data_status.as_deref().unwrap_or("(未声明)"), generation_time, output
     );
     Ok(())
 }

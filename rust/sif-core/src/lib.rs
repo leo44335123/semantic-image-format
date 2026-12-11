@@ -4067,6 +4067,306 @@ pub fn ai_refill_prompt(semantic: &Value, report: &Value) -> String {
     lines.join("\n")
 }
 
+// ---------------- T48: 改图语义同步接口（叠加层，核心校验与既有测试零改） ----------------
+
+/// T48 固定声明：库只做字节级失配检测，不推断图片内容语义是否变化。
+const SYNC_NOTICE: &str = "库只做字节级失配检测，不推断图片内容语义是否变化；内容改动需模型重新识别后重封装";
+/// T48 语义来源声明：只写进新语义已有的 x_ai_encoding，绝不新建该扩展。
+const SYNC_SEMANTIC_SOURCE_NOTICE: &str =
+    "本次语义由内容改动后模型重新识别自报，非视觉检测结果、不得作识别证据";
+
+/// T48-T1：只读失配检测。比较旧 SIF 的 image_ref 声明与新底图实测字节，返回三态报告。
+/// 纯只读：不写扩展、不重封装、不返回新 SIF；判定口径与 viewer renderSyncCheck 一致。
+pub fn sync_check(old_sif: &[u8], new_image: &[u8]) -> Result<Value, SifError> {
+    let (_, old_semantic) = decode_bytes(old_sif)?;
+
+    // 新底图必须可解析；口径与 encode_ai_semantic「底图不是可解析图片」一致，统一Schema。
+    let (width, height, format) = image_dimensions(new_image)
+        .map_err(|e| SifError::Schema(format!("new_image 不是可解析图片：{e}")))?;
+    let new_sha = sha256_hex(new_image);
+    let size_bytes = new_image.len();
+
+    let old_ref = old_semantic.get("image_ref");
+    let declared = |key: &str| -> Value {
+        old_ref.and_then(|v| v.get(key)).cloned().unwrap_or(Value::Null)
+    };
+
+    // viewer 口径：sha 必须是 64 位小写十六进制才算有效声明；缺失/非法 -> 该项 Null。
+    let declared_sha = old_ref
+        .and_then(|v| v.get("sha256"))
+        .and_then(Value::as_str)
+        .filter(|s| is_sha256(s))
+        .map(str::to_string);
+    let old_w = old_ref
+        .and_then(|v| v.get("width"))
+        .and_then(Value::as_i64)
+        .filter(|v| *v > 0);
+    let old_h = old_ref
+        .and_then(|v| v.get("height"))
+        .and_then(Value::as_i64)
+        .filter(|v| *v > 0);
+
+    let sha256_match = declared_sha.as_deref().map(|s| s.eq_ignore_ascii_case(&new_sha));
+    let dimension_match = match (old_w, old_h) {
+        (Some(w), Some(h)) => Some(w == width as i64 && h == height as i64),
+        _ => None,
+    };
+    let size_match = old_ref
+        .and_then(|v| v.get("size_bytes"))
+        .and_then(Value::as_i64)
+        .filter(|v| *v >= 0)
+        .map(|v| v == size_bytes as i64);
+
+    // 判定优先级：旧 sha 缺失 -> unknown；sha 不等或尺寸不等 -> mismatch；
+    // sha 与尺寸均可比且相等 -> match；sha 相等但尺寸不可比 -> unknown（软降级，不算失配）。
+    let status = match (sha256_match, dimension_match) {
+        (None, _) => "unknown",
+        (Some(false), _) => "mismatch",
+        (Some(true), Some(false)) => "mismatch",
+        (Some(true), Some(true)) => "match",
+        (Some(true), None) => "unknown",
+    };
+
+    let data_status = old_semantic
+        .get("extensions")
+        .and_then(|e| e.get("x_ai_encoding"))
+        .and_then(|v| v.get("data_status"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("unknown")
+        .to_string();
+
+    let opt_bool = |value: Option<bool>| match value {
+        Some(flag) => Value::Bool(flag),
+        None => Value::Null,
+    };
+
+    Ok(Value::Object(vec![
+        ("status".to_string(), jstr(status)),
+        (
+            "old".to_string(),
+            Value::Object(vec![
+                ("sha256".to_string(), declared("sha256")),
+                ("width".to_string(), declared("width")),
+                ("height".to_string(), declared("height")),
+                ("format".to_string(), declared("format")),
+            ]),
+        ),
+        (
+            "new".to_string(),
+            Value::Object(vec![
+                ("sha256".to_string(), jstr(&new_sha)),
+                ("width".to_string(), Value::Number(width.to_string())),
+                ("height".to_string(), Value::Number(height.to_string())),
+                ("format".to_string(), jstr(&format)),
+                ("size_bytes".to_string(), Value::Number(size_bytes.to_string())),
+            ]),
+        ),
+        (
+            "checks".to_string(),
+            Value::Object(vec![
+                ("sha256_match".to_string(), opt_bool(sha256_match)),
+                ("dimension_match".to_string(), opt_bool(dimension_match)),
+                ("size_match".to_string(), opt_bool(size_match)),
+            ]),
+        ),
+        ("notice".to_string(), jstr(SYNC_NOTICE)),
+        ("data_status".to_string(), jstr(&data_status)),
+    ]))
+}
+
+/// T48-T2 选项：署名、时间、data_status 必须显式，库不替调用方伪造来源。
+pub struct SyncUpdateOptions<'a> {
+    pub note: Option<&'a str>,
+    pub history: &'a str, // "last"(默认) | "full" | "none"；非法值 Schema 拒绝
+    pub data_status: &'a str, // "real" | "example"，必须显式
+    pub generation_time: &'a str, // ISO8601 含 T；CLI 缺省 date -Iseconds 实取
+    pub model_name: &'a str,
+    pub model_version: &'a str,
+    pub source_uri: Option<&'a str>,
+}
+
+/// T48-T2：内容改动后的语义同步重封装。以模型重新识别的 new_semantic 为基底，
+/// 库实测覆盖 image_ref、补必备字段、复用 validate_semantic 硬校验，只写 x_sync /
+/// 既有 x_ai_encoding.semantic_source_notice / x_image_ops；其余扩展键逐条共存。
+/// 库绝不根据像素差自动生成 objects/caption。
+pub fn sync_update(
+    old_sif: &[u8],
+    new_image: &[u8],
+    new_semantic: &str,
+    options: &SyncUpdateOptions<'_>,
+) -> Result<Vec<u8>, SifError> {
+    // 1. 选项硬校验：来源与署名必须显式，缺一律 Schema 拒绝，不用 unknown/占位冒充。
+    if options.data_status != "real" && options.data_status != "example" {
+        return Err(SifError::Schema(
+            "data_status 缺失或非法；只能显式填 real 或 example".to_string(),
+        ));
+    }
+    if options.model_name.trim().is_empty() || options.model_version.trim().is_empty() {
+        return Err(SifError::Schema(
+            "model_name / model_version 必须是非空字符串".to_string(),
+        ));
+    }
+    if !options.generation_time.contains('T') {
+        return Err(SifError::Schema(
+            "generation_time 必须是 ISO8601 带时区字符串（含 T）".to_string(),
+        ));
+    }
+    let policy = HistoryPolicy::parse(options.history)?;
+
+    // 2. 实测新底图，不采信模型填写的尺寸/格式/sha256。
+    let (width, height, format) = image_dimensions(new_image)
+        .map_err(|e| SifError::Schema(format!("new_image 不是可解析图片：{e}")))?;
+    let sha = sha256_hex(new_image);
+    let source_uri = options.source_uri.filter(|v| !v.trim().is_empty());
+
+    // 3. 旧语义只读：取旧 image_ref 作为变更前景像；缺失写 Null，不伪造。
+    let (_, old_semantic) = decode_bytes(old_sif)?;
+    let old_ref = old_semantic.get("image_ref");
+    let old_sha = old_ref
+        .and_then(|v| v.get("sha256"))
+        .and_then(Value::as_str)
+        .map(jstr)
+        .unwrap_or(Value::Null);
+    let old_w = old_ref.and_then(|v| v.get("width")).cloned().unwrap_or(Value::Null);
+    let old_h = old_ref.and_then(|v| v.get("height")).cloned().unwrap_or(Value::Null);
+
+    // 4. 以新语义为基底：库只覆盖客观元数据与必备字段，模型识别结果逐字段保留。
+    let mut next = json::parse(new_semantic)
+        .map_err(|e| SifError::Schema(format!("新语义不是合法 JSON：{e}")))?;
+    if next.as_object().is_none() {
+        return Err(SifError::Schema("新语义顶层必须是 JSON object".to_string()));
+    }
+    let mut ir = vec![
+        ("width".to_string(), Value::Number(width.to_string())),
+        ("height".to_string(), Value::Number(height.to_string())),
+        ("format".to_string(), jstr(&format)),
+        ("sha256".to_string(), jstr(&sha)),
+    ];
+    if let Some(uri) = source_uri {
+        ir.push(("uri".to_string(), jstr(uri)));
+    }
+    let provenance = Value::Object(vec![
+        ("pipeline_name".to_string(), jstr("sif-sync")),
+        ("pipeline_version".to_string(), jstr("1.0.0")),
+        ("recognition_time".to_string(), jstr(options.generation_time)),
+        (
+            "models".to_string(),
+            Value::Array(vec![Value::Object(vec![
+                ("name".to_string(), jstr(options.model_name)),
+                ("version".to_string(), jstr(options.model_version)),
+                ("task".to_string(), jstr("classification")),
+                ("confidence_threshold".to_string(), Value::Number("0".to_string())),
+            ])]),
+        ),
+    ]);
+    {
+        let root = match &mut next {
+            Value::Object(entries) => entries,
+            _ => unreachable!(),
+        };
+        upsert_field(root, "schema_version", jstr(SCHEMA_VERSION_SUPPORTED));
+        upsert_field(root, "provenance", provenance);
+        upsert_field(root, "image_ref", Value::Object(ir));
+    }
+
+    // 5. 复用硬校验；caption 由模型给出并经校验，库不按像素差推断内容语义。
+    let errors = validate_semantic(&next);
+    if !errors.is_empty() {
+        return Err(SifError::Schema(format!(
+            "新语义未通过校验：{}",
+            errors.join("；")
+        )));
+    }
+
+    // 6. 同步后 image_ref 快照，x_sync 与历史 record 共用同一凭据。
+    let mut synced_entries = vec![
+        ("width".to_string(), Value::Number(width.to_string())),
+        ("height".to_string(), Value::Number(height.to_string())),
+        ("format".to_string(), jstr(&format)),
+        ("sha256".to_string(), jstr(&sha)),
+    ];
+    if let Some(uri) = source_uri {
+        synced_entries.push(("uri".to_string(), jstr(uri)));
+    }
+    let synced_image_ref = Value::Object(synced_entries);
+
+    let note = options.note.filter(|v| !v.trim().is_empty());
+    let sync_value = Value::Object(vec![
+        ("version".to_string(), jstr("1.0.0")),
+        ("sync_type".to_string(), jstr("content_change")),
+        ("old_sha256".to_string(), old_sha.clone()),
+        ("new_sha256".to_string(), jstr(&sha)),
+        ("synced_image_ref".to_string(), synced_image_ref.clone()),
+        ("model_redetect_required".to_string(), Value::Bool(true)),
+        ("semantic_source".to_string(), jstr("model_self_report")),
+        ("data_status".to_string(), jstr(options.data_status)),
+        ("note".to_string(), note.map(jstr).unwrap_or(Value::Null)),
+        ("generator".to_string(), jstr("sif-core::sync_update")),
+    ]);
+
+    // 7. 历史记录：op=content_change，params 记本次同步的客观调用参数，不臆造几何操作。
+    let record_params = Value::Object(vec![
+        ("data_status".to_string(), jstr(options.data_status)),
+        ("model_name".to_string(), jstr(options.model_name)),
+        ("model_version".to_string(), jstr(options.model_version)),
+        ("source_uri".to_string(), source_uri.map(jstr).unwrap_or(Value::Null)),
+    ]);
+    let record = Value::Object(vec![
+        ("op".to_string(), jstr("content_change")),
+        ("params".to_string(), record_params),
+        ("old_width".to_string(), old_w),
+        ("old_height".to_string(), old_h),
+        ("old_sha256".to_string(), old_sha),
+        ("new_width".to_string(), Value::Number(width.to_string())),
+        ("new_height".to_string(), Value::Number(height.to_string())),
+        ("new_sha256".to_string(), jstr(&sha)),
+        ("synced_image_ref".to_string(), synced_image_ref),
+        ("note".to_string(), note.map(jstr).unwrap_or(Value::Null)),
+        ("generator".to_string(), jstr("sif-core::sync_update")),
+    ]);
+
+    // 8. 只动 x_sync、既有 x_ai_encoding 的 notice、x_image_ops；其余扩展键共存不覆盖。
+    {
+        let root = match &mut next {
+            Value::Object(entries) => entries,
+            _ => unreachable!(),
+        };
+        let extensions = ensure_object_entries(root, "extensions");
+
+        // 内容改动延续旧 SIF 的操作历史链：新语义自带 x_image_ops 时以其为准（共存不覆盖），
+        // 否则继承旧值再按 history 策略写入，这样 full 能真正追加、none 能真正删除。
+        if !extensions.iter().any(|(key, _)| key == "x_image_ops") {
+            if let Some(old_ops) = old_semantic
+                .get("extensions")
+                .and_then(|ext| ext.get("x_image_ops"))
+                .cloned()
+            {
+                extensions.push(("x_image_ops".to_string(), old_ops));
+            }
+        }
+
+        // 新语义本来就带 x_ai_encoding 才叠加声明；不带则不新建，不伪造该扩展。
+        if let Some((_, ai_value)) = extensions.iter_mut().find(|(key, _)| key == "x_ai_encoding") {
+            if ai_value.as_object().is_none() {
+                *ai_value = Value::Object(Vec::new());
+            }
+            if let Value::Object(ai_entries) = ai_value {
+                upsert_entry(
+                    ai_entries,
+                    "semantic_source_notice",
+                    jstr(SYNC_SEMANTIC_SOURCE_NOTICE),
+                );
+            }
+        }
+
+        upsert_entry(extensions, "x_sync", sync_value);
+        write_history(extensions, record, policy);
+    }
+
+    encode_bytes(new_image, &next)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
