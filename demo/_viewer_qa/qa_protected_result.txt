@@ -1,0 +1,26 @@
+=== 受保护函数体逐字节比对 (HEAD vs 工作版) ===
+  validateSemantic       IDENTICAL  old_sha=aca5b9732424 new_sha=aca5b9732424 len=3160/3160
+  decodeSIF              IDENTICAL  old_sha=c6858c253845 new_sha=c6858c253845 len=1389/1389
+  findMagicFromEnd       IDENTICAL  old_sha=7a3aa3beb139 new_sha=7a3aa3beb139 len=221/221
+  crc32                  IDENTICAL  old_sha=1dec1b81b6a3 new_sha=1dec1b81b6a3 len=391/391
+  readU32BE              IDENTICAL  old_sha=f3df4d9c0e1e new_sha=f3df4d9c0e1e len=126/126
+  sha256Hex              IDENTICAL  old_sha=b92f93f9c669 new_sha=b92f93f9c669 len=1566/1566
+  encodeSIF              IDENTICAL  old_sha=746531c3336d new_sha=746531c3336d len=478/478
+  transformCoordsNorm    IDENTICAL  old_sha=a9f1aa2b6243 new_sha=a9f1aa2b6243 len=836/836
+  applyBboxOps           IDENTICAL  old_sha=3c9da1612bb8 new_sha=3c9da1612bb8 len=546/546
+  runImageOp             IDENTICAL  old_sha=2a4ec6726bea new_sha=2a4ec6726bea len=3168/3168
+
+=== 常量定义逐字节比对 ===
+  MAGIC                  IDENTICAL
+  MAGIC_LEN              IDENTICAL
+  HEADER_OVERHEAD        IDENTICAL
+  TRAILER_OVERHEAD       IDENTICAL
+  SCHEMA_MAJOR           IDENTICAL
+  REQUIRED_TOP_LEVEL     IDENTICAL
+
+=== 三类错误分类 ===
+  "not_sif"      old=3 new=4
+  "corrupt"      old=1 new=1
+  "schema"       old=2 new=2
+
+PROTECTED_ALL_IDENTICAL: True

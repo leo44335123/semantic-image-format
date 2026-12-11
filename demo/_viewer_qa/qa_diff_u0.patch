@@ -1,0 +1,586 @@
+diff --git a/viewer/sif_viewer.html b/viewer/sif_viewer.html
+index c181bd5..a5f9457 100644
+--- a/viewer/sif_viewer.html
++++ b/viewer/sif_viewer.html
+@@ -115,0 +116,23 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px;border-t
++/* ---- AI 完整语义 / 部件软校验 / 同步检查 / SVG 导出（叠加，零外部依赖）---- */
++.ai-source-notice{border-left:3px solid var(--warn);background:#2a2113;border-radius:6px;padding:8px 12px;margin:0 0 10px;font-size:12px}
++.ai-source-notice strong{color:var(--warn)}
++.sync-card{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
++.sync-ok{border-color:var(--ok);background:#12281a}
++.sync-mismatch{border-color:var(--err);background:#2a1519}
++.sync-missing{border-color:var(--warn);background:#2a2113}
++.sync-verdict{font-size:13px;font-weight:700}
++.sync-ok .sync-verdict{color:var(--ok)}
++.sync-mismatch .sync-verdict{color:var(--err)}
++.sync-missing .sync-verdict{color:var(--warn)}
++.parts-summary{margin:0 0 10px}
++.parts-pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
++.parts-ok{background:#123322;color:var(--ok)}
++.parts-needs{background:#3a2e12;color:var(--warn)}
++.parts-unknown{background:#211a2e;color:#bc8cff}
++table.parts{font-size:11px;border-collapse:collapse;width:100%}
++table.parts th,table.parts td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
++table.parts th{color:var(--muted);font-weight:600;white-space:nowrap;background:var(--panel2)}
++.svg-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
++.svg-source{width:100%;min-height:140px;background:#0c111c;border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:10px;font-family:var(--mono);font-size:11px;resize:vertical;white-space:pre;overflow:auto}
++.svg-preview-box{margin-top:10px;border:1px solid var(--line);border-radius:6px;background:#0c111c;padding:10px;min-height:60px}
++.svg-preview-box img{max-width:100%;max-height:420px;display:block;margin:0 auto}
+@@ -135,0 +159 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px;border-t
++      <button class="btn ghost sm" id="demoFullBtn">加载 AI 完整语义样例（含部件字典）</button>
+@@ -223,0 +248,23 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px;border-t
++    <div class="panel">
++      <h2><span class="dot"></span>对象部件字典软校验（本地复刻 check_object_parts）</h2>
++      <div id="secParts"></div>
++    </div>
++
++    <div class="panel">
++      <h2><span class="dot"></span>改图同步检查（本地只读校验）</h2>
++      <div id="secSync"></div>
++    </div>
++
++    <div class="panel">
++      <h2><span class="dot"></span>SVG 导出预览（本地复刻 export_svg_bytes）</h2>
++      <p class="hint" style="margin:0 0 8px">把当前语义层复刻为可读 SVG 契约文本（不内嵌底图、无网络请求）。源码可复制，亦可本地预览 / 下载。</p>
++      <div class="svg-toolbar">
++        <button class="btn sm" id="svgGenBtn">重新生成 SVG</button>
++        <button class="btn ghost sm" id="svgPreviewBtn">预览 SVG</button>
++        <button class="btn ghost sm" id="svgDownloadBtn">下载 .svg</button>
++      </div>
++      <div id="svgStatus"></div>
++      <textarea class="svg-source" id="svgSource" readonly spellcheck="false" aria-label="SVG 源码"></textarea>
++      <div class="svg-preview-box" id="svgPreviewBox"></div>
++    </div>
++
+@@ -257 +304,2 @@ var DEMOS = {
+-  sample_ai: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAABOElEQVR42u3YPQrCQBAF4JzPo3gIT+BFbDyFhbYBIRaCWIiIEhAhYGUgEJbExP2ZmZ2ND15jis37yGxWkj2v+6STAQCAKsD5mI/8/HpFNaBzhbw9ywiNNE4AgBHCCGGEMEI4iX3yuBSuiQ8Yaracz4bCgfEBvKvSpq5N2nUO+UYOQNW+YxAdIfInIL0HzCkK3wPe8xMEMOPxFqpLm4kMcE2nPQAAhAOq171N8gAnhl6AJQMA6k3savD/N0oI6C8+KcC4QSnA/iEAAMA090BibyGzZZLnwNAxzHgSA/AbwP5hiw8g92mRBBDz26gKwHa18A4JIKRAnX8FlLdTHRJAs5QEoLmTGUKAGXpA/x4CIQMUu3WskD0Bte3d9oC26kFvobilyc4BGyfr+uwAgQAAAAAAAAAAADHzAa10ftIED6IhAAAAAElFTkSuQmCCiVNJRg0KGgoAABGFeyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwic2VtYW50aWNfaWQiOiJhMWIyYzNkNC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJwcm92ZW5hbmNlIjp7InBpcGVsaW5lX25hbWUiOiJb56S65L6LL+iZmuaehF0gc2lmLWRlbW8tcGlwZWxpbmUiLCJwaXBlbGluZV92ZXJzaW9uIjoiMS4wLjAiLCJyZWNvZ25pdGlvbl90aW1lIjoiMjAyNi0xMi0xMFQwNTowNTo1MiswODowMCIsImdsb2JhbF9jb25maWRlbmNlX3RocmVzaG9sZCI6MC41LCJtb2RlbHMiOlt7Im5hbWUiOiJb56S65L6LL+iZmuaehF0gZGVtby1jYXB0aW9uLW1vZGVsIiwidmVyc2lvbiI6ImV4YW1wbGUtb25seSIsInRhc2siOiJjYXB0aW9uIiwiY29uZmlkZW5jZV90aHJlc2hvbGQiOjAuNX0seyJuYW1lIjoiW+ekuuS+iy/omZrmnoRdIGRlbW8tZGV0ZWN0aW9uLW1vZGVsIiwidmVyc2lvbiI6ImV4YW1wbGUtb25seSIsInRhc2siOiJkZXRlY3Rpb24iLCJjb25maWRlbmNlX3RocmVzaG9sZCI6MC41fSx7Im5hbWUiOiJb56S65L6LL+iZmuaehF0gZGVtby1vY3ItbW9kZWwiLCJ2ZXJzaW9uIjoiZXhhbXBsZS1vbmx5IiwidGFzayI6Im9jciIsImNvbmZpZGVuY2VfdGhyZXNob2xkIjowLjZ9XX0sImltYWdlX3JlZiI6eyJ3aWR0aCI6NjQsImhlaWdodCI6NjQsImZvcm1hdCI6InBuZyIsInNoYTI1NiI6IjYyMmNiZDhkZTFkYzUyM2YxMjg1MjA2ZTYxNmY5Njk0ODI0ZmQzYmVlYTU3MGE3NzdjOGMxMWM5ZWJmYzcwOGUiLCJ1cmkiOiJkZW1vL2Jhc2UucG5nIn0sImNhcHRpb24iOnsic2hvcnQiOiLkuIDlj6rnmb3oibLpmbbnk7fmna/mlL7lnKjmnKjmoYzkuIrvvIzmna/nop/nm7jooazvvIzmna/lj6PljYfotbfng63msJQiLCJkZXRhaWxlZCI6IlvnpLrkvosv6Jma5p6EXSDlrqTlhoXmoYzpnaLlnLrmma/vvJrkuIDlj6rnmb3oibLpmbbnk7fmna/lsYXkuK3mlL7lnKjmtYXmnKjoibLmoYzpnaLkuIrvvIzkuIvmlrnmnInkuIDlj6rmtYXoibLmna/nop/vvIzlj7PkvqfmmK/njq/lvaLmna/miorvvIzmna/lj6Plj6/op4Hppa7lk4HmtrLpnaLvvIzkuIrmlrnkuInnvJXng63msJTjgILmnKzlm77nlLHmoIflh4blupPku6PnoIHnu5jliLbvvIzkuI3lrZjlnKjnnJ/lrp7mi43mkYTlr7nosaHjgIIiLCJ0YWdzIjpbImluZG9vciIsImN1cCIsInRhYmxlIiwic2F1Y2VyIiwic3RlYW0iXSwiY29uZmlkZW5jZSI6MC45M30sIm9iamVjdHMiOlt7ImlkIjoib2JqLWN1cC0wMSIsImNhdGVnb3J5IjoiY3VwIiwiY29uZmlkZW5jZSI6MC45NSwiYmJveF8yZCI6eyJmb3JtYXQiOiJ4eXh5IiwiY29vcmRzX25vcm0iOlswLjEsMC4xMSwwLjg1LDAuNzNdLCJjb29yZHNfcHgiOls2LDcsNTUsNDddfSwiYXR0cmlidXRlcyI6WyJjZXJhbWljIiwid2hpdGUiLCJ3aXRoX2hhbmRsZSJdfSx7ImlkIjoib2JqLXRhYmxlLTAxIiwiY2F0ZWdvcnkiOiJ0YWJsZSIsImNvbmZpZGVuY2UiOjAuODksImJib3hfMmQiOnsiZm9ybWF0IjoieHl4eSIsImNvb3Jkc19ub3JtIjpbMC4wLDAuNjcsMS4wLDEuMF0sImNvb3Jkc19weCI6WzAsNDMsNjMsNjNdfX0seyJpZCI6Im9iai1zYXVjZXItMDEiLCJjYXRlZ29yeSI6InNhdWNlciIsImNvbmZpZGVuY2UiOjAuODIsImJib3hfMmQiOnsiZm9ybWF0IjoieHl4eSIsImNvb3Jkc19ub3JtIjpbMC4xNywwLjY5LDAuOCwwLjgxXSwiY29vcmRzX3B4IjpbMTEsNDQsNTEsNTJdfX1dLCJvY3IiOnsiZGV0ZWN0ZWRfbGFuZ3VhZ2VzIjpbImVuIiwiemgtQ04iXSwidGV4dHMiOlt7ImlkIjoidHh0LTAxIiwiY29udGVudCI6Ik1VRyIsImxhbmd1YWdlIjoiZW4iLCJjb25maWRlbmNlIjowLjkxLCJiYm94XzJkIjp7ImZvcm1hdCI6Inh5eHkiLCJjb29yZHNfbm9ybSI6WzAuMywwLjM0LDAuNSwwLjQ1XSwiY29vcmRzX3B4IjpbMTksMjIsMzIsMjldfSwidGV4dF90eXBlIjoibGFiZWwifSx7ImlkIjoidHh0LTAyIiwiY29udGVudCI6Iuadr+WtkCIsImxhbmd1YWdlIjoiemgtQ04iLCJjb25maWRlbmNlIjowLjg4LCJiYm94XzJkIjp7ImZvcm1hdCI6Inh5eHkiLCJjb29yZHNfbm9ybSI6WzAuMzUsMC41LDAuNTUsMC42MV0sImNvb3Jkc19weCI6WzIyLDMyLDM1LDM5XX0sInRleHRfdHlwZSI6ImxhYmVsIn1dfSwidmlzdWFsX3N0eWxlIjp7ImRvbWluYW50X2NvbG9ycyI6W3siaGV4IjoiI0YyRThENSIsIm5hbWUiOiJ3YXJtX2NyZWFtIiwicHJvcG9ydGlvbiI6MC4zNH0seyJoZXgiOiIjRkFGN0VGIiwibmFtZSI6ImNlcmFtaWNfd2hpdGUiLCJwcm9wb3J0aW9uIjowLjI2fSx7ImhleCI6IiNDOEE5N0UiLCJuYW1lIjoid2FybV9iZWlnZSIsInByb3BvcnRpb24iOjAuMjR9LHsiaGV4IjoiIzhDNkE0QSIsIm5hbWUiOiJiZXZlcmFnZV9icm93biIsInByb3BvcnRpb24iOjAuMTZ9XSwiY29sb3Jfc3BhY2UiOiJzUkdCIiwiY2F0ZWdvcnkiOiJpbGx1c3RyYXRpb24iLCJtb29kIjpbImNvenkiLCJjYWxtIl0sImxpZ2h0aW5nIjoiZGF5bGlnaHQiLCJ0b25lIjoid2FybSIsImNvbmZpZGVuY2UiOjAuOH0sInNwYXRpYWxfcmVsYXRpb25zIjpbeyJzdWJqZWN0X2lkIjoib2JqLWN1cC0wMSIsInByZWRpY2F0ZSI6Im9uIiwib2JqZWN0X2lkIjoib2JqLXNhdWNlci0wMSIsImNvbmZpZGVuY2UiOjAuOTJ9LHsic3ViamVjdF9pZCI6Im9iai1jdXAtMDEiLCJwcmVkaWNhdGUiOiJhYm92ZSIsIm9iamVjdF9pZCI6Im9iai10YWJsZS0wMSIsImNvbmZpZGVuY2UiOjAuOTN9XSwiZGVwdGgiOnsiZGVwdGhfb3JkZXIiOlsib2JqLWN1cC0wMSIsIm9iai1zYXVjZXItMDEiLCJvYmotdGFibGUtMDEiXSwibWV0aG9kIjoibW9ub2N1bGFyX2VzdGltYXRpb24iLCJjb25maWRlbmNlIjowLjd9LCJleHRlbnNpb25zIjp7InhfZGVtb19ub3RpY2UiOnsiZGF0YV9zdGF0dXMiOiLnpLrkvosv6Jma5p6EIiwibm90ZSI6IuacrOivreS5ieWxguaJgOacieivhuWIq+Wtl+aute+8iOexu+WIqy/lnZDmoIcv572u5L+h5bqmL09DUiDmloflrZcv6aKc6ImyL+WFs+ezuy/po47moLzvvInlnYfkuLrnpLrkvosv6Jma5p6E77yM5LuF5ryU56S6IFNJRiB2MSDmoLzlvI/kuI7or7vlj5bmtYHnqIvvvIzkuI3ku6Pooajku7vkvZXnnJ/lrp4gQUkg6K+G5Yir57uT5p6c44CCIiwidGltZV9zb3VyY2UiOiJzaGVsbCBkYXRlIC1Jc2Vjb25kcyJ9LCJ4X2FpX2VuY29kaW5nIjp7InZlcnNpb24iOiIxLjAuMCIsImludGVudF90eXBlIjoiZ2VuZXJhdGlvbl9pbnRlbnQiLCJnZW5lcmF0aW9uX2ludGVudCI6eyJwcm9tcHQiOiLnpLrkvosv6Jma5p6E77ya5LiA5Y+q55m96Imy6Zm255O35p2v5pS+5Zyo5pyo5qGM5LiK77yM5p2v56Kf55u46KGs77yM5p2v5Y+j5Y2H6LW354Ot5rCU77yM5pqW5YWJ6IO254mH6LSo5oSf77yM5rWF5pmv5rexIiwibmVnYXRpdmVfcHJvbXB0Ijoi56S65L6LL+iZmuaehO+8muaooeeziu+8jOeVuOW9ou+8jOWkmuS9meiCouS9k++8jOawtOWNsCIsInNlZWQiOjEyMzQ1Njc4OSwibW9kZWwiOnsibmFtZSI6IuekuuS+iy/omZrmnoQtU3RhYmxlIERpZmZ1c2lvbiBYTCIsInZlcnNpb24iOiLnpLrkvosv6Jma5p6ELTEuMC4zIn0sInNhbXBsZXIiOiLnpLrkvosv6Jma5p6ELURQTSsrIDJNIEthcnJhcyIsInN0ZXBzIjozMCwiY2ZnX3NjYWxlIjo3LjUsImdlbmVyYXRpb25fdGltZSI6IjIwMjYtMTItMTBUMDU6MDU6NTIrMDg6MDAifSwiZGVjb2RlX3Byb2ZpbGUiOnsiZGVjb2RlX2luc3RydWN0aW9uIjoi56S65L6LL+iZmuaehO+8muivu+WPluacrOWbvuivreS5ieWxgueahCBjYXB0aW9uLnNob3J0IOS4jiBvYmplY3RzW10uY2F0ZWdvcnnvvIzmjInpobrluo/mi7zmjqXkuLrkuIDlj6XkuK3mlofmj4/ov7DvvJvlj6rlgZrmlofmnKzor7vlj5bkuI7mi7zoo4XvvIzkuI3osIPnlKjku7vkvZXlpJbpg6jmnI3liqHjgIIiLCJ0YXJnZXRfbW9kZWxfcHJvbXB0Ijoi56S65L6LL+iZmuaehO+8muS9oOaYr+S4gOWQjeWbvueJh+aPj+i/sOWKqeaJi+OAguagueaNruaPkOS+m+eahOivreS5ieWxguWtl+aute+8jOi+k+WHuuS4gOautei/nui0r+eahOS4reaWh+WcuuaZr+ivtOaYju+8jOS4jeimgee8lumAoOWtl+auteS4reS4jeWtmOWcqOeahOe7huiKguOAgui+k+WFpe+8mnt7Y2FwdGlvbi5zaG9ydH1977ybe3tvYmplY3RzfX0iLCJvdXRwdXRfZXhwZWN0YXRpb24iOnsiZGVzY3JpcHRpb24iOiLnpLrkvosv6Jma5p6E77ya6L6T5Ye65LiA5q61IDIwMCDlrZfku6XlhoXnmoTkuK3mloflnLrmma/or7TmmI7vvIzkuI3mt7vliqDmnKrmoIfms6jlhoXlrrkiLCJmb3JtYXQiOiJwbGFpbl90ZXh0IiwibGFuZ3VhZ2UiOiJ6aC1DTiIsIm1heF9sZW5ndGgiOjIwMH19LCJkYXRhX3N0YXR1cyI6ImV4YW1wbGUiLCJleGFtcGxlX25vdGljZSI6IuekuuS+iy/omZrmnoTvvJrmnKzlnZflhajpg6jnlJ/miJDlj4LmlbDvvIjmj5DnpLror40v56eN5a2QL+aooeWeiy/ph4fmoLflmagv5q2l5pWwL0NGR++8ieS4juino+eggeacn+acm+Wdh+S4uue7k+aehOa8lOekuuWAvO+8jOS4jeS7o+ihqOS7u+S9leecn+WuniBBSSDnlJ/miJDorrDlvZXjgIIifX19bEESmA=="
++  sample_ai: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAABOElEQVR42u3YPQrCQBAF4JzPo3gIT+BFbDyFhbYBIRaCWIiIEhAhYGUgEJbExP2ZmZ2ND15jis37yGxWkj2v+6STAQCAKsD5mI/8/HpFNaBzhbw9ywiNNE4AgBHCCGGEMEI4iX3yuBSuiQ8Yaracz4bCgfEBvKvSpq5N2nUO+UYOQNW+YxAdIfInIL0HzCkK3wPe8xMEMOPxFqpLm4kMcE2nPQAAhAOq171N8gAnhl6AJQMA6k3savD/N0oI6C8+KcC4QSnA/iEAAMA090BibyGzZZLnwNAxzHgSA/AbwP5hiw8g92mRBBDz26gKwHa18A4JIKRAnX8FlLdTHRJAs5QEoLmTGUKAGXpA/x4CIQMUu3WskD0Bte3d9oC26kFvobilyc4BGyfr+uwAgQAAAAAAAAAAADHzAa10ftIED6IhAAAAAElFTkSuQmCCiVNJRg0KGgoAABGFeyJzY2hlbWFfdmVyc2lvbiI6IjEuMC4wIiwic2VtYW50aWNfaWQiOiJhMWIyYzNkNC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJwcm92ZW5hbmNlIjp7InBpcGVsaW5lX25hbWUiOiJb56S65L6LL+iZmuaehF0gc2lmLWRlbW8tcGlwZWxpbmUiLCJwaXBlbGluZV92ZXJzaW9uIjoiMS4wLjAiLCJyZWNvZ25pdGlvbl90aW1lIjoiMjAyNi0xMi0xMFQwNTowNTo1MiswODowMCIsImdsb2JhbF9jb25maWRlbmNlX3RocmVzaG9sZCI6MC41LCJtb2RlbHMiOlt7Im5hbWUiOiJb56S65L6LL+iZmuaehF0gZGVtby1jYXB0aW9uLW1vZGVsIiwidmVyc2lvbiI6ImV4YW1wbGUtb25seSIsInRhc2siOiJjYXB0aW9uIiwiY29uZmlkZW5jZV90aHJlc2hvbGQiOjAuNX0seyJuYW1lIjoiW+ekuuS+iy/omZrmnoRdIGRlbW8tZGV0ZWN0aW9uLW1vZGVsIiwidmVyc2lvbiI6ImV4YW1wbGUtb25seSIsInRhc2siOiJkZXRlY3Rpb24iLCJjb25maWRlbmNlX3RocmVzaG9sZCI6MC41fSx7Im5hbWUiOiJb56S65L6LL+iZmuaehF0gZGVtby1vY3ItbW9kZWwiLCJ2ZXJzaW9uIjoiZXhhbXBsZS1vbmx5IiwidGFzayI6Im9jciIsImNvbmZpZGVuY2VfdGhyZXNob2xkIjowLjZ9XX0sImltYWdlX3JlZiI6eyJ3aWR0aCI6NjQsImhlaWdodCI6NjQsImZvcm1hdCI6InBuZyIsInNoYTI1NiI6IjYyMmNiZDhkZTFkYzUyM2YxMjg1MjA2ZTYxNmY5Njk0ODI0ZmQzYmVlYTU3MGE3NzdjOGMxMWM5ZWJmYzcwOGUiLCJ1cmkiOiJkZW1vL2Jhc2UucG5nIn0sImNhcHRpb24iOnsic2hvcnQiOiLkuIDlj6rnmb3oibLpmbbnk7fmna/mlL7lnKjmnKjmoYzkuIrvvIzmna/nop/nm7jooazvvIzmna/lj6PljYfotbfng63msJQiLCJkZXRhaWxlZCI6IlvnpLrkvosv6Jma5p6EXSDlrqTlhoXmoYzpnaLlnLrmma/vvJrkuIDlj6rnmb3oibLpmbbnk7fmna/lsYXkuK3mlL7lnKjmtYXmnKjoibLmoYzpnaLkuIrvvIzkuIvmlrnmnInkuIDlj6rmtYXoibLmna/nop/vvIzlj7PkvqfmmK/njq/lvaLmna/miorvvIzmna/lj6Plj6/op4Hppa7lk4HmtrLpnaLvvIzkuIrmlrnkuInnvJXng63msJTjgILmnKzlm77nlLHmoIflh4blupPku6PnoIHnu5jliLbvvIzkuI3lrZjlnKjnnJ/lrp7mi43mkYTlr7nosaHjgIIiLCJ0YWdzIjpbImluZG9vciIsImN1cCIsInRhYmxlIiwic2F1Y2VyIiwic3RlYW0iXSwiY29uZmlkZW5jZSI6MC45M30sIm9iamVjdHMiOlt7ImlkIjoib2JqLWN1cC0wMSIsImNhdGVnb3J5IjoiY3VwIiwiY29uZmlkZW5jZSI6MC45NSwiYmJveF8yZCI6eyJmb3JtYXQiOiJ4eXh5IiwiY29vcmRzX25vcm0iOlswLjEsMC4xMSwwLjg1LDAuNzNdLCJjb29yZHNfcHgiOls2LDcsNTUsNDddfSwiYXR0cmlidXRlcyI6WyJjZXJhbWljIiwid2hpdGUiLCJ3aXRoX2hhbmRsZSJdfSx7ImlkIjoib2JqLXRhYmxlLTAxIiwiY2F0ZWdvcnkiOiJ0YWJsZSIsImNvbmZpZGVuY2UiOjAuODksImJib3hfMmQiOnsiZm9ybWF0IjoieHl4eSIsImNvb3Jkc19ub3JtIjpbMC4wLDAuNjcsMS4wLDEuMF0sImNvb3Jkc19weCI6WzAsNDMsNjMsNjNdfX0seyJpZCI6Im9iai1zYXVjZXItMDEiLCJjYXRlZ29yeSI6InNhdWNlciIsImNvbmZpZGVuY2UiOjAuODIsImJib3hfMmQiOnsiZm9ybWF0IjoieHl4eSIsImNvb3Jkc19ub3JtIjpbMC4xNywwLjY5LDAuOCwwLjgxXSwiY29vcmRzX3B4IjpbMTEsNDQsNTEsNTJdfX1dLCJvY3IiOnsiZGV0ZWN0ZWRfbGFuZ3VhZ2VzIjpbImVuIiwiemgtQ04iXSwidGV4dHMiOlt7ImlkIjoidHh0LTAxIiwiY29udGVudCI6Ik1VRyIsImxhbmd1YWdlIjoiZW4iLCJjb25maWRlbmNlIjowLjkxLCJiYm94XzJkIjp7ImZvcm1hdCI6Inh5eHkiLCJjb29yZHNfbm9ybSI6WzAuMywwLjM0LDAuNSwwLjQ1XSwiY29vcmRzX3B4IjpbMTksMjIsMzIsMjldfSwidGV4dF90eXBlIjoibGFiZWwifSx7ImlkIjoidHh0LTAyIiwiY29udGVudCI6Iuadr+WtkCIsImxhbmd1YWdlIjoiemgtQ04iLCJjb25maWRlbmNlIjowLjg4LCJiYm94XzJkIjp7ImZvcm1hdCI6Inh5eHkiLCJjb29yZHNfbm9ybSI6WzAuMzUsMC41LDAuNTUsMC42MV0sImNvb3Jkc19weCI6WzIyLDMyLDM1LDM5XX0sInRleHRfdHlwZSI6ImxhYmVsIn1dfSwidmlzdWFsX3N0eWxlIjp7ImRvbWluYW50X2NvbG9ycyI6W3siaGV4IjoiI0YyRThENSIsIm5hbWUiOiJ3YXJtX2NyZWFtIiwicHJvcG9ydGlvbiI6MC4zNH0seyJoZXgiOiIjRkFGN0VGIiwibmFtZSI6ImNlcmFtaWNfd2hpdGUiLCJwcm9wb3J0aW9uIjowLjI2fSx7ImhleCI6IiNDOEE5N0UiLCJuYW1lIjoid2FybV9iZWlnZSIsInByb3BvcnRpb24iOjAuMjR9LHsiaGV4IjoiIzhDNkE0QSIsIm5hbWUiOiJiZXZlcmFnZV9icm93biIsInByb3BvcnRpb24iOjAuMTZ9XSwiY29sb3Jfc3BhY2UiOiJzUkdCIiwiY2F0ZWdvcnkiOiJpbGx1c3RyYXRpb24iLCJtb29kIjpbImNvenkiLCJjYWxtIl0sImxpZ2h0aW5nIjoiZGF5bGlnaHQiLCJ0b25lIjoid2FybSIsImNvbmZpZGVuY2UiOjAuOH0sInNwYXRpYWxfcmVsYXRpb25zIjpbeyJzdWJqZWN0X2lkIjoib2JqLWN1cC0wMSIsInByZWRpY2F0ZSI6Im9uIiwib2JqZWN0X2lkIjoib2JqLXNhdWNlci0wMSIsImNvbmZpZGVuY2UiOjAuOTJ9LHsic3ViamVjdF9pZCI6Im9iai1jdXAtMDEiLCJwcmVkaWNhdGUiOiJhYm92ZSIsIm9iamVjdF9pZCI6Im9iai10YWJsZS0wMSIsImNvbmZpZGVuY2UiOjAuOTN9XSwiZGVwdGgiOnsiZGVwdGhfb3JkZXIiOlsib2JqLWN1cC0wMSIsIm9iai1zYXVjZXItMDEiLCJvYmotdGFibGUtMDEiXSwibWV0aG9kIjoibW9ub2N1bGFyX2VzdGltYXRpb24iLCJjb25maWRlbmNlIjowLjd9LCJleHRlbnNpb25zIjp7InhfZGVtb19ub3RpY2UiOnsiZGF0YV9zdGF0dXMiOiLnpLrkvosv6Jma5p6EIiwibm90ZSI6IuacrOivreS5ieWxguaJgOacieivhuWIq+Wtl+aute+8iOexu+WIqy/lnZDmoIcv572u5L+h5bqmL09DUiDmloflrZcv6aKc6ImyL+WFs+ezuy/po47moLzvvInlnYfkuLrnpLrkvosv6Jma5p6E77yM5LuF5ryU56S6IFNJRiB2MSDmoLzlvI/kuI7or7vlj5bmtYHnqIvvvIzkuI3ku6Pooajku7vkvZXnnJ/lrp4gQUkg6K+G5Yir57uT5p6c44CCIiwidGltZV9zb3VyY2UiOiJzaGVsbCBkYXRlIC1Jc2Vjb25kcyJ9LCJ4X2FpX2VuY29kaW5nIjp7InZlcnNpb24iOiIxLjAuMCIsImludGVudF90eXBlIjoiZ2VuZXJhdGlvbl9pbnRlbnQiLCJnZW5lcmF0aW9uX2ludGVudCI6eyJwcm9tcHQiOiLnpLrkvosv6Jma5p6E77ya5LiA5Y+q55m96Imy6Zm255O35p2v5pS+5Zyo5pyo5qGM5LiK77yM5p2v56Kf55u46KGs77yM5p2v5Y+j5Y2H6LW354Ot5rCU77yM5pqW5YWJ6IO254mH6LSo5oSf77yM5rWF5pmv5rexIiwibmVnYXRpdmVfcHJvbXB0Ijoi56S65L6LL+iZmuaehO+8muaooeeziu+8jOeVuOW9ou+8jOWkmuS9meiCouS9k++8jOawtOWNsCIsInNlZWQiOjEyMzQ1Njc4OSwibW9kZWwiOnsibmFtZSI6IuekuuS+iy/omZrmnoQtU3RhYmxlIERpZmZ1c2lvbiBYTCIsInZlcnNpb24iOiLnpLrkvosv6Jma5p6ELTEuMC4zIn0sInNhbXBsZXIiOiLnpLrkvosv6Jma5p6ELURQTSsrIDJNIEthcnJhcyIsInN0ZXBzIjozMCwiY2ZnX3NjYWxlIjo3LjUsImdlbmVyYXRpb25fdGltZSI6IjIwMjYtMTItMTBUMDU6MDU6NTIrMDg6MDAifSwiZGVjb2RlX3Byb2ZpbGUiOnsiZGVjb2RlX2luc3RydWN0aW9uIjoi56S65L6LL+iZmuaehO+8muivu+WPluacrOWbvuivreS5ieWxgueahCBjYXB0aW9uLnNob3J0IOS4jiBvYmplY3RzW10uY2F0ZWdvcnnvvIzmjInpobrluo/mi7zmjqXkuLrkuIDlj6XkuK3mlofmj4/ov7DvvJvlj6rlgZrmlofmnKzor7vlj5bkuI7mi7zoo4XvvIzkuI3osIPnlKjku7vkvZXlpJbpg6jmnI3liqHjgIIiLCJ0YXJnZXRfbW9kZWxfcHJvbXB0Ijoi56S65L6LL+iZmuaehO+8muS9oOaYr+S4gOWQjeWbvueJh+aPj+i/sOWKqeaJi+OAguagueaNruaPkOS+m+eahOivreS5ieWxguWtl+aute+8jOi+k+WHuuS4gOautei/nui0r+eahOS4reaWh+WcuuaZr+ivtOaYju+8jOS4jeimgee8lumAoOWtl+auteS4reS4jeWtmOWcqOeahOe7huiKguOAgui+k+WFpe+8mnt7Y2FwdGlvbi5zaG9ydH1977ybe3tvYmplY3RzfX0iLCJvdXRwdXRfZXhwZWN0YXRpb24iOnsiZGVzY3JpcHRpb24iOiLnpLrkvosv6Jma5p6E77ya6L6T5Ye65LiA5q61IDIwMCDlrZfku6XlhoXnmoTkuK3mloflnLrmma/or7TmmI7vvIzkuI3mt7vliqDmnKrmoIfms6jlhoXlrrkiLCJmb3JtYXQiOiJwbGFpbl90ZXh0IiwibGFuZ3VhZ2UiOiJ6aC1DTiIsIm1heF9sZW5ndGgiOjIwMH19LCJkYXRhX3N0YXR1cyI6ImV4YW1wbGUiLCJleGFtcGxlX25vdGljZSI6IuekuuS+iy/omZrmnoTvvJrmnKzlnZflhajpg6jnlJ/miJDlj4LmlbDvvIjmj5DnpLror40v56eN5a2QL+aooeWeiy/ph4fmoLflmagv5q2l5pWwL0NGR++8ieS4juino+eggeacn+acm+Wdh+S4uue7k+aehOa8lOekuuWAvO+8jOS4jeS7o+ihqOS7u+S9leecn+WuniBBSSDnlJ/miJDorrDlvZXjgIIifX19bEESmA==",
++  ai_full: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAABOElEQVR42u3YPQrCQBAF4JzPo3gIT+BFbDyFhbYBIRaCWIiIEhAhYGUgEJbExP2ZmZ2ND15jis37yGxWkj2v+6STAQCAKsD5mI/8/HpFNaBzhbw9ywiNNE4AgBHCCGGEMEI4iX3yuBSuiQ8Yaracz4bCgfEBvKvSpq5N2nUO+UYOQNW+YxAdIfInIL0HzCkK3wPe8xMEMOPxFqpLm4kMcE2nPQAAhAOq171N8gAnhl6AJQMA6k3savD/N0oI6C8+KcC4QSnA/iEAAMA090BibyGzZZLnwNAxzHgSA/AbwP5hiw8g92mRBBDz26gKwHa18A4JIKRAnX8FlLdTHRJAs5QEoLmTGUKAGXpA/x4CIQMUu3WskD0Bte3d9oC26kFvobilyc4BGyfr+uwAgQAAAAAAAAAAADHzAa10ftIED6IhAAAAAElFTkSuQmCCiVNJRg0KGgoAAAnZeyJjYXB0aW9uIjp7InNob3J0Ijoi6KGX5pmv6KGM5Lq65LiO6L2m6L6GIiwiZGV0YWlsZWQiOiLkuIDlkI3ooYzkurrkuI7kuIDovobmsb3ovabkvY3kuo7ooZfpgZPkuIrvvIzog4zmma/kuLrlu7rnrZHkuI7lpKnnqbrvvIzoh6rnhLblhYnnhafmmI7jgIIiLCJ0YWdzIjpbInN0cmVldCIsIm91dGRvb3IiLCJwZXJzb24iLCJ2ZWhpY2xlIl0sImNvbmZpZGVuY2UiOjAuOTJ9LCJvYmplY3RzIjpbeyJpZCI6Im8xIiwiY2F0ZWdvcnkiOiJwZXJzb24iLCJjb25maWRlbmNlIjowLjk0LCJiYm94XzJkIjp7ImNvb3Jkc19ub3JtIjpbMC4xMiwwLjE4LDAuMzQsMC44Ml0sImZvcm1hdCI6Inh5eHkifSwiYXR0cmlidXRlcyI6WyJoZWFkIiwiYm9keSIsImhhbmRzIiwiZmVldCJdfSx7ImlkIjoibzIiLCJjYXRlZ29yeSI6InZlaGljbGUiLCJjb25maWRlbmNlIjowLjg5LCJiYm94XzJkIjp7ImNvb3Jkc19ub3JtIjpbMC40NSwwLjQsMC43OCwwLjddLCJmb3JtYXQiOiJ4eXh5In0sImF0dHJpYnV0ZXMiOlsiYm9keSIsIndoZWVscyJdfV0sImZhY2VzIjpbeyJpZCI6ImYxIiwiY29uZmlkZW5jZSI6MC45MSwiYmJveF8yZCI6eyJjb29yZHNfbm9ybSI6WzAuMTUsMC4xOSwwLjI0LDAuM10sImZvcm1hdCI6Inh5eHkifSwiYXR0cmlidXRlcyI6WyJnbGFzc2VzIiwibW91dGgiXX1dLCJvY3IiOnsidGV4dHMiOlt7ImlkIjoidDEiLCJjb250ZW50IjoiU1RPUCIsImxhbmd1YWdlIjoiZW4iLCJjb25maWRlbmNlIjowLjk3LCJiYm94XzJkIjp7ImNvb3Jkc19ub3JtIjpbMC42LDAuMSwwLjcsMC4xNV0sImZvcm1hdCI6Inh5eHkifX0seyJpZCI6InQyIiwiY29udGVudCI6IuS4u+ihlyIsImxhbmd1YWdlIjoiemgtQ04iLCJjb25maWRlbmNlIjowLjg4LCJiYm94XzJkIjp7ImNvb3Jkc19ub3JtIjpbMC4xNywwLjgsMC41LDAuOTVdLCJmb3JtYXQiOiJ4eXh5In19XX0sImV4dGVuc2lvbnMiOnsieF9vYmplY3RfcGFydHMiOnsibzEiOnsiY2F0ZWdvcnkiOiJwZXJzb24iLCJwYXJ0cyI6eyJoZWFkIjoicHJlc2VudCIsImJvZHkiOiJwcmVzZW50IiwiaGFuZHMiOiJwcmVzZW50IiwiZmVldCI6InByZXNlbnQifX19LCJ4X2FpX2VuY29kaW5nIjp7InZlcnNpb24iOiIxLjAuMCIsImludGVudF90eXBlIjoiZ2VuZXJhdGlvbl9pbnRlbnQiLCJnZW5lcmF0aW9uX2ludGVudCI6eyJwcm9tcHQiOiLnpLrkvovmna/lrZAiLCJzZWVkIjo0MiwibW9kZWwiOnsibmFtZSI6IkFueVZlbmRvckdlbiIsInZlcnNpb24iOiIyLjAifSwic2FtcGxlciI6ImV1bGVyIiwic3RlcHMiOjIwLCJjZmdfc2NhbGUiOjMuNSwiZ2VuZXJhdGlvbl90aW1lIjoiMjAyNi0xMi0xMlQwNjoxMDowMCswODowMCJ9LCJkZWNvZGVfcHJvZmlsZSI6eyJkZWNvZGVfaW5zdHJ1Y3Rpb24iOiLor7vlj5YgY2FwdGlvbi5zaG9ydCDkuI7nlJ/miJDmhI/lm77vvIzmjIkgVDUg5Y+j5b6E6L6T5Ye65Zy65pmv6K+05piO77yb5pys6K6w5b2V55qEIG9iamVjdHMvZmFjZXMvb2NyL2Jib3gg55Sx55Sf5Zu+5qih5Z6L6Ieq5oql5Lyw6K6h77yM6Z2e6KeG6KeJ5qOA5rWL57uT5p6c77yM5LiN5b6X5L2c6K+G5Yir6K+B5o2u44CCIiwidGFyZ2V0X21vZGVsX3Byb21wdCI6IuS7heS+neaNruivreS5ieWxguWtl+autei+k+WHuui/nui0r+ivtOaYju+8jOS4jee8lumAoOWtl+auteS4reS4jeWtmOWcqOeahOe7huiKguOAgui+k+WFpe+8mnt7Y2FwdGlvbi5zaG9ydH1977ybe3tnZW5lcmF0aW9uX2ludGVudC5wcm9tcHR9fSIsIm91dHB1dF9leHBlY3RhdGlvbiI6eyJkZXNjcmlwdGlvbiI6Iui+k+WHuuS4gOautSAyMDAg5a2X5Lul5YaF55qE5Lit5paH5Zy65pmv6K+05piO77yM5LiN5re75Yqg5pyq5qCH5rOo5YaF5a65IiwiZm9ybWF0IjoicGxhaW5fdGV4dCIsImxhbmd1YWdlIjoiemgtQ04iLCJtYXhfbGVuZ3RoIjoyMDB9fSwiZGF0YV9zdGF0dXMiOiJleGFtcGxlIiwiZXhhbXBsZV9ub3RpY2UiOiLnpLrkvosv6Jma5p6E77ya5pys6K6w5b2V5LuF5ryU56S65a2X5q6157uT5p6E77yM5LiN5Luj6KGo55yf5a6e6K+G5Yir57uT5p6cIiwic2VtYW50aWNfc291cmNlX25vdGljZSI6Im9iamVjdHMvYmJveCDnlLHnlJ/lm77mqKHlnovoh6rmiqXkvLDorqHvvIzpnZ7op4bop4nmo4DmtYvnu5PmnpzvvIzkuI3lvpfkvZzor4bliKvor4Hmja4ifX0sInNjaGVtYV92ZXJzaW9uIjoiMS4wLjAiLCJwcm92ZW5hbmNlIjp7InBpcGVsaW5lX25hbWUiOiJzaWYtYWktc2VtYW50aWMiLCJwaXBlbGluZV92ZXJzaW9uIjoiMS4wLjAiLCJyZWNvZ25pdGlvbl90aW1lIjoiMjAyNi0xMi0xMlQwNjoxMDowMCswODowMCIsIm1vZGVscyI6W3sibmFtZSI6IkFueVZlbmRvckdlbiIsInZlcnNpb24iOiIyLjAiLCJ0YXNrIjoiY2xhc3NpZmljYXRpb24iLCJjb25maWRlbmNlX3RocmVzaG9sZCI6MH1dfSwiaW1hZ2VfcmVmIjp7IndpZHRoIjo2NCwiaGVpZ2h0Ijo2NCwiZm9ybWF0IjoicG5nIiwic2hhMjU2IjoiNjIyY2JkOGRlMWRjNTIzZjEyODUyMDZlNjE2Zjk2OTQ4MjRmZDNiZWVhNTcwYTc3N2M4YzExYzllYmZjNzA4ZSJ9fVA5yMc="
+@@ -801,0 +850,10 @@ function renderAI(s){
++  // 叠加：编码侧自报声明（T46 semantic_source_notice）——醒目 warn 样式，取不到就不展示，不伪造文案。
++  if (typeof block.semantic_source_notice === "string" && block.semantic_source_notice.trim())
++    html += '<div class="ai-source-notice"><strong>【来源声明】</strong>'+esc(block.semantic_source_notice)+'</div>';
++  // 叠加：data_status 徽章（real=普通徽章 / example=警示徽章），保留下方既有 example_notice 横幅逻辑。
++  if (block.data_status === "real")
++    html += '<div class="row" style="margin-bottom:8px"><span class="badge">data_status: real</span><span class="hint">声明为真实生成记录</span></div>';
++  else if (block.data_status === "example")
++    html += '<div class="row" style="margin-bottom:8px"><span class="badge badge-warn">data_status: example</span><span class="hint">示例/虚构，不代表真实识别结果</span></div>';
++  else if (block.data_status !== undefined && block.data_status !== null)
++    html += '<div class="row" style="margin-bottom:8px"><span class="badge badge-warn">data_status: '+esc(block.data_status)+'</span><span class="hint">非标准取值，按未声明处理</span></div>';
+@@ -936,0 +995,4 @@ function renderAll(result){
++  // 叠加：三项新能力随每次 renderAll 刷新（全部自包含、可软降级）
++  $("secParts").innerHTML = renderPartsCheck(s);
++  $("secSync").innerHTML = renderSyncCheck(s);
++  renderSvgPanel(s);
+@@ -969,0 +1032,7 @@ function loadDemo(key){
++// 叠加：内置 AI 完整语义样例（来自 demo/_ai_semantic/example_semantic.sif，标注示例/虚构）
++function loadDemoFull(){
++  try {
++    var bytes = b64ToBytes(DEMOS.ai_full);
++    handleBytes(bytes, "demo/_ai_semantic/example_semantic.sif（内置示例/虚构）");
++  } catch(e){ showError("not_sif", "非合法 .sif：AI 完整语义示例解码失败（"+e.message+"）"); }
++}
+@@ -1289,0 +1359,497 @@ function downloadOpResult(){
++/* ============================================================
++   叠加能力：AI 完整语义 / 对象部件字典软校验 / 改图同步检查 / SVG 导出预览
++   全部自包含、零网络请求、可软降级；不改动既有解析、校验、渲染与图操作函数。
++   口径来源：rust/sif-core/src/lib.rs（OBJECT_PART_DICT 2269 / check_object_parts 2466 /
++   export_svg_bytes 3179 / encode_ai_semantic 3911）。
++   ============================================================ */
++
++/* ---------- A2. 对象部件字典（逐条抄自 Rust OBJECT_PART_DICT / ALIASES）---------- */
++var OBJECT_PARTS_DICT_VERSION_JS = "1.0.0";
++var OBJECT_PART_DICT_JS = [
++  ["person",     ["head","body","hands","feet"],            ["arm","leg","neck"]],
++  ["face",       ["glasses","mouth","ears","hairstyle"],    ["eyes","nose","eyebrows"]],
++  ["animal",     ["head","body","legs","tail"],             ["ears","eyes"]],
++  ["vehicle",    ["body","wheels"],                         ["windows","lights","doors"]],
++  ["building",   ["body","roof","entrance"],                ["windows","floors"]],
++  ["plant",      ["stem","leaves"],                         ["flowers","roots"]],
++  ["food",       ["main_body"],                             ["packaging","garnish"]],
++  ["electronic", ["body","screen_or_interface"],            ["buttons","ports","cables"]],
++  ["background", ["scene_type","background_elements","lighting","color_tone"], ["weather","time_of_day","depth"]]
++];
++var OBJECT_PART_ALIASES_JS = [
++  ["human","person"],["man","person"],["woman","person"],["people","person"],
++  ["human_face","face"],["human-face","face"],["humanface","face"],
++  ["cat","animal"],["dog","animal"],["pet","animal"],["bird","animal"],
++  ["car","vehicle"],["automobile","vehicle"],["truck","vehicle"],["bus","vehicle"],
++  ["house","building"],["home","building"],
++  ["tree","plant"],["flower","plant"],
++  ["dish","food"],["meal","food"],
++  ["phone","electronic"],["computer","electronic"],["laptop","electronic"],
++  ["scene","background"],["scenery","background"],["environment","background"],
++  ["backdrop","background"],["setting","background"]
++];
++function normalizeObjectCategoryJS(c){ return String(c === null || c === undefined ? "" : c).trim().toLowerCase().replace(/-/g,"_"); }
++function dictDefinitionJS(canonical){
++  for (var i=0;i<OBJECT_PART_DICT_JS.length;i++) if (OBJECT_PART_DICT_JS[i][0] === canonical) return OBJECT_PART_DICT_JS[i];
++  return null;
++}
++function canonicalObjectCategoryJS(category){
++  var key = normalizeObjectCategoryJS(category);
++  if (!key) return null;
++  for (var i=0;i<OBJECT_PART_DICT_JS.length;i++) if (key === OBJECT_PART_DICT_JS[i][0]) return OBJECT_PART_DICT_JS[i][0];
++  for (var j=0;j<OBJECT_PART_ALIASES_JS.length;j++){
++    var al = OBJECT_PART_ALIASES_JS[j];
++    if (key === normalizeObjectCategoryJS(al[0]) && dictDefinitionJS(al[1])) return al[1];
++  }
++  var keys = [];
++  for (i=0;i<OBJECT_PART_DICT_JS.length;i++) keys.push([OBJECT_PART_DICT_JS[i][0], OBJECT_PART_DICT_JS[i][0]]);
++  for (j=0;j<OBJECT_PART_ALIASES_JS.length;j++) keys.push([normalizeObjectCategoryJS(OBJECT_PART_ALIASES_JS[j][0]), OBJECT_PART_ALIASES_JS[j][1]]);
++  keys.sort(function(a,b){ return b[0].length - a[0].length; });
++  for (i=0;i<keys.length;i++){
++    var cand = keys[i][0];
++    if (key.indexOf(cand) === 0 && key.charAt(cand.length) === "_" && dictDefinitionJS(keys[i][1])) return keys[i][1];
++  }
++  return null;
++}
++function partsForCategoryJS(category){
++  var canonical = canonicalObjectCategoryJS(category);
++  if (!canonical) return null;
++  var def = dictDefinitionJS(canonical);
++  return def ? { required:def[1], optional:def[2], canonical:canonical } : null;
++}
++function pushUniqueJS(out, v){
++  if (typeof v !== "string") return;
++  v = v.trim();
++  if (v && out.indexOf(v) < 0) out.push(v);
++}
++function collectStringArrayJS(v, out){
++  if (Array.isArray(v)) v.forEach(function(x){ if (typeof x === "string") pushUniqueJS(out, x); });
++}
++function partDeclaredPresentJS(v){
++  if (v === null || v === undefined) return false;
++  if (typeof v === "boolean") return v;
++  if (typeof v === "number") return isFinite(v) && v !== 0;
++  if (typeof v === "string"){
++    var s = v.trim().toLowerCase();
++    return !!s && ["null","none","absent","missing","unknown","no","false","0"].indexOf(s) < 0;
++  }
++  return false;
++}
++function collectDeclaredPartsJS(v, out){
++  if (!isPlainObject(v)) return;
++  Object.keys(v).forEach(function(name){ if (partDeclaredPresentJS(v[name])) pushUniqueJS(out, name); });
++}
++function checkObjectPartsJS(semantic){
++  var ext = isPlainObject(semantic.extensions) ? semantic.extensions : {};
++  var declared = isPlainObject(ext.x_object_parts) ? ext.x_object_parts : null;
++  var items = [], gaps = 0, unknown = 0;
++  ["objects","faces"].forEach(function(group){
++    var arr = Array.isArray(semantic[group]) ? semantic[group] : [];
++    arr.forEach(function(obj, index){
++      if (!isPlainObject(obj)) return;
++      var declaredId = (typeof obj.id === "string" && obj.id.trim()) ? obj.id : null;
++      var objectId = declaredId ? declaredId : (group+"["+index+"]");
++      var category = null, categorySource = "none";
++      if (typeof obj.category === "string" && obj.category.trim()){ category = obj.category.trim(); categorySource = "declared"; }
++      else if (group === "faces"){ category = "face"; categorySource = "faces_group"; }
++      var present = [];
++      collectStringArrayJS(obj.attributes, present);
++      if (declared && isPlainObject(declared[objectId])) collectDeclaredPartsJS(declared[objectId].parts, present);
++      if (isPlainObject(obj.extensions) && isPlainObject(obj.extensions.x_object_parts))
++        collectDeclaredPartsJS(obj.extensions.x_object_parts.parts, present);
++      var def = category ? partsForCategoryJS(category) : null;
++      var missing = [], optional = [], status = "unknown_category";
++      if (def){
++        missing = def.required.filter(function(p){ return present.indexOf(p) < 0; });
++        present = present.filter(function(p){ return def.required.indexOf(p) >= 0 || def.optional.indexOf(p) >= 0; });
++        optional = def.optional.slice();
++        status = missing.length ? "needs_attention" : "ok";
++      }
++      if (status === "needs_attention") gaps++;
++      if (status === "unknown_category") unknown++;
++      items.push({
++        object_id:objectId, id_from:declaredId?"id":"index", source:group, category:category,
++        category_source:categorySource, dict_hit:!!def, missing_required:missing, present:present,
++        optional:optional, status:status
++      });
++    });
++  });
++  var top = gaps > 0 ? "needs_attention" : (unknown > 0 ? "unknown_category" : "ok");
++  return { dict_version:OBJECT_PARTS_DICT_VERSION_JS, checked:items.length, objects_with_gaps:gaps,
++           unknown_categories:unknown, status:top, items:items };
++}
++function statusPillJS(st){
++  var cls = st === "ok" ? "parts-ok" : (st === "needs_attention" ? "parts-needs" : "parts-unknown");
++  return '<span class="parts-pill '+cls+'">'+esc(st)+'</span>';
++}
++function listCellJS(arr){
++  return (Array.isArray(arr) && arr.length) ? esc(arr.join(", ")) : '<span class="muted">—</span>';
++}
++function renderPartsCheck(s){
++  if (!isPlainObject(s)) return '<div class="empty">未携带语义层，无法做部件软校验</div>';
++  var rep;
++  try { rep = checkObjectPartsJS(s); }
++  catch(e){ return '<div class="empty">部件软校验不可用（'+esc(e.message||String(e))+'），不影响其他分区</div>'; }
++  var ext = isPlainObject(s.extensions) ? s.extensions : {};
++  var html = '<p class="hint" style="margin:0 0 8px">本地复刻 Rust <code>check_object_parts</code>：只读，不改语义、不拒绝展示。present = 对象 attributes ∪ extensions.x_object_parts 中声明为 present 的部件 ∪ 对象自身 x_object_parts.parts。</p>';
++  if (!isPlainObject(ext.x_object_parts))
++    html += '<div class="degrade">未携带 <code>extensions.x_object_parts</code>：已按对象 <code>attributes</code> 软降级判定，不伪造部件声明、不抛错。</div>';
++  html += '<table class="kv parts-summary">' +
++    row("dict_version", '<span class="mono">'+esc(rep.dict_version)+'</span>') +
++    row("checked", '<span class="num">'+rep.checked+'</span>') +
++    row("objects_with_gaps", '<span class="num">'+rep.objects_with_gaps+'</span>') +
++    row("unknown_categories", '<span class="num">'+rep.unknown_categories+'</span>') +
++    row("status", statusPillJS(rep.status)) + '</table>';
++  if (rep.checked === 0) return html + '<div class="empty">未携带 objects / faces 可校验对象，已软降级：不展示逐对象表。</div>';
++  html += '<table class="parts"><thead><tr><th>object_id</th><th>source</th><th>category</th><th>status</th><th>present</th><th>missing_required</th><th>optional</th><th>dict_hit</th></tr></thead><tbody>';
++  rep.items.forEach(function(it){
++    html += '<tr><td class="mono">'+esc(it.object_id)+'</td><td>'+esc(it.source)+'</td><td>'+
++      (it.category ? esc(it.category) : '<span class="muted">—</span>')+'</td><td>'+statusPillJS(it.status)+'</td><td>'+
++      listCellJS(it.present)+'</td><td>'+listCellJS(it.missing_required)+'</td><td>'+listCellJS(it.optional)+
++      '</td><td>'+(it.dict_hit?'<span class="bool">true</span>':'<span class="muted">false</span>')+'</td></tr>';
++  });
++  return html + '</tbody></table>';
++}
++
++/* ---------- B. 改图同步检查（本地只读） ---------- */
++function renderSyncCheck(s){
++  if (!isPlainObject(s)) return '<div class="empty">未携带语义层，无法做同步检查</div>';
++  if (!currentImageBytes) return '<div class="empty">未加载底图字节，无法做同步检查</div>';
++  var ir = isPlainObject(s.image_ref) ? s.image_ref : {};
++  var declaredSha = (typeof ir.sha256 === "string" && SHA256_RE.test(ir.sha256)) ? ir.sha256 : null;
++  var actualSha = sha256Hex(currentImageBytes);
++  var dims;
++  try { dims = imageDimensionsFromBytes(currentImageBytes); }
++  catch(e){ dims = { w:0, h:0, fmt:"unknown" }; }
++  var dimKnown = isNum(dims.w) && isNum(dims.h) && dims.w > 0 && dims.h > 0;
++  var declaredDimKnown = isNum(ir.width) && ir.width > 0 && isNum(ir.height) && ir.height > 0;
++  var shaMatch = declaredSha ? (declaredSha.toLowerCase() === actualSha.toLowerCase()) : null;
++  var dimMatch = (dimKnown && declaredDimKnown) ? (dims.w === ir.width && dims.h === ir.height) : null;
++  var cls, verdict, detail;
++  if (!declaredSha){
++    cls = "sync-missing"; verdict = "声明缺失：无法做字节一致性校验";
++    detail = "image_ref.sha256 缺失或不是 64 位小写十六进制；仅展示实测值，不判定一致 / 失配。";
++  } else if (shaMatch === false || dimMatch === false){
++    cls = "sync-mismatch"; verdict = "失配：底图与声明不一致";
++    detail = "底图已被改动，AI 信息可能过期：几何改动可走图操作同步，内容改动需模型重新识别后重封装。";
++  } else if (!dimKnown || !declaredDimKnown){
++    cls = "sync-missing"; verdict = "部分未知：SHA-256 一致，但尺寸无法比对";
++    var why = [];
++    if (!dimKnown) why.push("浏览器无法从当前底图字节读取尺寸（尺寸未知）");
++    if (!declaredDimKnown) why.push("image_ref 声明尺寸缺失");
++    detail = why.join("；")+"；按口径不算失配。";
++  } else {
++    cls = "sync-ok"; verdict = "一致：字节 SHA-256 与尺寸均匹配";
++    detail = "当前底图字节与 image_ref 声明一致，未发现因底图改动导致的语义失配证据。";
++  }
++  var html = '<p class="hint" style="margin:0 0 8px">本地校验：当前底图字节 vs image_ref 声明。只读：不修改语义、不重封装、不下载；加载新文件 / 图操作后自动刷新。</p>';
++  html += '<div class="sync-card '+cls+'"><div class="sync-verdict">'+esc(verdict)+'</div><div style="font-size:12px;margin-top:6px">'+esc(detail)+'</div></div>';
++  html += '<table class="kv">' +
++    row("image_ref.sha256（声明）", declaredSha ? '<span class="mono" style="word-break:break-all">'+esc(declaredSha)+'</span>' : '<span class="muted">（缺失）</span>') +
++    row("底图实测 SHA-256", '<span class="mono" style="word-break:break-all">'+esc(actualSha)+'</span>') +
++    row("image_ref 尺寸（声明）", declaredDimKnown ? (ir.width+"×"+ir.height) : '<span class="muted">（缺失）</span>') +
++    row("底图实测尺寸", dimKnown ? (dims.w+"×"+dims.h) : '<span class="muted">尺寸未知（浏览器无法读取）</span>') +
++    row("字节比对", shaMatch === null ? '<span class="muted">未比对</span>' : (shaMatch ? '<span style="color:var(--ok)">一致</span>' : '<span style="color:var(--err)">不一致</span>')) +
++    row("尺寸比对", dimMatch === null ? '<span class="muted">未比对（尺寸未知 / 声明缺失，不算失配）</span>' : (dimMatch ? '<span style="color:var(--ok)">一致</span>' : '<span style="color:var(--err)">不一致</span>')) +
++    '</table>';
++  return html;
++}
++
++/* ---------- C. SVG 导出预览（本地复刻 export_svg_bytes） ---------- */
++var currentSvgText = "";
++var currentSvgObjectUrl = null;
++var currentSvgFileName = "sif.svg";
++function svgXmlEscapeJS(v){
++  return String(v === null || v === undefined ? "" : v)
++    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
++    .replace(/"/g,"&quot;").replace(/'/g,"&apos;");
++}
++function svgCanonNumJS(v){
++  var n = Number(v);
++  if (!isFinite(n)) return "0";
++  if (n === 0) return "0";
++  var t = n.toFixed(12);
++  while (t.charAt(t.length-1) === "0") t = t.slice(0,-1);
++  if (t.charAt(t.length-1) === ".") t = t.slice(0,-1);
++  if (t === "-0" || t === "") t = "0";
++  return t;
++}
++function svgArrayOfStringsJS(v){ /* Rust svg_array_of_strings：空格拼接，跳过含空白项 */
++  if (!Array.isArray(v)) return "";
++  return v.filter(function(x){ return typeof x === "string"; })
++          .map(function(x){ return x.trim(); })
++          .filter(function(x){ return x && !/\s/.test(x); })
++          .join(" ");
++}
++function compactJsonText(text){ /* 去掉 JSON 字符串外的空白，保留原始数字 lexeme 与键序 */
++  var out = "", inStr = false, escFlag = false;
++  for (var i=0;i<text.length;i++){
++    var ch = text.charAt(i);
++    if (inStr){
++      out += ch;
++      if (escFlag) escFlag = false;
++      else if (ch === "\\") escFlag = true;
++      else if (ch === '"') inStr = false;
++      continue;
++    }
++    if (ch === '"'){ inStr = true; out += ch; continue; }
++    if (/\s/.test(ch)) continue;
++    out += ch;
++  }
++  return out;
++}
++function rawSemanticJsonText(){
++  try {
++    if (!currentSifBytes) return "";
++    var at = findMagicFromEnd(currentSifBytes);
++    if (at < 0) return "";
++    var len = readU32BE(currentSifBytes, at+MAGIC_LEN);
++    if (!(len >= 0) || at+HEADER_OVERHEAD+len > currentSifBytes.length) return "";
++    return new TextDecoder("utf-8").decode(currentSifBytes.subarray(at+HEADER_OVERHEAD, at+HEADER_OVERHEAD+len));
++  } catch(e){ return ""; }
++}
++function collectJsonNumberLexemes(text){ /* 记录路径→原始数字 lexeme，对齐 Rust svg_value_lexeme */
++  var map = {}, i = 0;
++  function ws(){ while (i<text.length && /\s/.test(text.charAt(i))) i++; }
++  function str(){
++    var out = ""; i++;
++    while (i < text.length){
++      var c = text.charAt(i);
++      if (c === "\\"){ out += text.slice(i,i+2); i += 2; continue; }
++      if (c === '"'){ i++; break; }
++      out += c; i++;
++    }
++    return out;
++  }
++  function walk(path){
++    ws();
++    var ch = text.charAt(i);
++    if (ch === "{"){
++      i++; ws();
++      if (text.charAt(i) === "}"){ i++; return; }
++      while (i < text.length){
++        ws(); var k = str(); ws();
++        if (text.charAt(i) === ":") i++;
++        walk(path ? path+"."+k : k);
++        ws();
++        if (text.charAt(i) === ","){ i++; continue; }
++        if (text.charAt(i) === "}"){ i++; return; }
++        return;
++      }
++      return;
++    }
++    if (ch === "["){
++      i++; ws();
++      var idx = 0;
++      if (text.charAt(i) === "]"){ i++; return; }
++      while (i < text.length){
++        walk(path+"."+idx); idx++; ws();
++        if (text.charAt(i) === ","){ i++; continue; }
++        if (text.charAt(i) === "]"){ i++; return; }
++        return;
++      }
++      return;
++    }
++    if (ch === '"'){ str(); return; }
++    var start = i;
++    while (i < text.length && !/[\s,}\]]/.test(text.charAt(i))) i++;
++    var tok = text.slice(start,i);
++    if (/^-?(?:\d|\.)/.test(tok) && isFinite(Number(tok))) map[path] = tok;
++  }
++  try { walk(""); } catch(e){ /* 软降级：lexeme 表为空，回退到 String(number) */ }
++  return map;
++}
++function svgLexemeJS(v, path, lexemes){
++  if (!isNum(v)) return null;
++  if (Object.prototype.hasOwnProperty.call(lexemes, path) && isFinite(Number(lexemes[path]))) return lexemes[path];
++  return String(v);
++}
++function svgNumJS(v, path, lexemes, problems, label){
++  var lex = svgLexemeJS(v, path, lexemes);
++  if (lex === null || !isFinite(Number(lex))){ problems.push((label||path)+" 不是合法 JSON number"); return null; }
++  return { n:Number(lex), lex:lex };
++}
++function localIsoSecondsJS(){
++  try {
++    var d = new Date();
++    function p(n){ return (n<10?"0":"")+n; }
++    var off = -d.getTimezoneOffset(), sign = off>=0?"+":"-";
++    var oh = Math.floor(Math.abs(off)/60), om = Math.abs(off)%60;
++    return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+
++           p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+sign+p(oh)+":"+p(om);
++  } catch(e){ return "浏览器本地时间（运行时生成，读取失败）"; }
++}
++function buildSvg(s){
++  var missingFields = [], skipped = [], problems = [];
++  if (!isPlainObject(s)) return { ok:false, missing:["语义层"] };
++  if (!isNonemptyStr(s.schema_version)) missingFields.push("schema_version");
++  if (!isPlainObject(s.caption)) missingFields.push("caption.short / caption.confidence");
++  else {
++    if (!isNonemptyStr(s.caption.short)) missingFields.push("caption.short");
++    if (!isNum(s.caption.confidence)) missingFields.push("caption.confidence");
++  }
++  if (!isPlainObject(s.provenance)) missingFields.push("provenance");
++  if (!isPlainObject(s.image_ref)) missingFields.push("image_ref");
++  if (missingFields.length) return { ok:false, missing:missingFields };
++  var lexemes = collectJsonNumberLexemes(rawSemanticJsonText());
++  var cap = s.caption, prov = s.provenance, ir = s.image_ref;
++  var conf = svgNumJS(cap.confidence, "caption.confidence", lexemes, problems, "caption.confidence");
++  var exportedAt = localIsoSecondsJS();
++  var payloadSha = "";
++  try {
++    var payloadText = compactJsonText(rawSemanticJsonText()) || JSON.stringify(s);
++    payloadSha = sha256Hex(new TextEncoder().encode(payloadText));
++  } catch(e){ payloadSha = ""; }
++  var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" data-sif-schema="1"'+
++    ' data-schema-version="'+svgXmlEscapeJS(s.schema_version)+'" data-direction="export"'+
++    ' data-exported-at="'+svgXmlEscapeJS(exportedAt)+'" data-source-sha256="'+svgXmlEscapeJS(payloadSha)+'"'+
++    ' data-embed-image="false">';
++  out += "<title>"+svgXmlEscapeJS(cap.short)+"</title>";
++  out += '<desc data-confidence="'+svgXmlEscapeJS(conf ? conf.lex : String(cap.confidence))+
++         '" data-tags="'+svgXmlEscapeJS(svgArrayOfStringsJS(cap.tags))+'">'+svgXmlEscapeJS(cap.detailed||"")+"</desc>";
++  var models = Array.isArray(prov.models) ? prov.models : [], modelParts = [];
++  models.forEach(function(m, idx){
++    if (!isPlainObject(m)){ problems.push("provenance.models["+idx+"] 非法条目，已跳过"); return; }
++    if (!isNonemptyStr(m.name) || !isNonemptyStr(m.version) || !isNonemptyStr(m.task)){
++      problems.push("provenance.models["+idx+"] 的 name/version/task 缺失，已跳过"); return;
++    }
++    var th = svgNumJS(m.confidence_threshold, "provenance.models."+idx+".confidence_threshold", lexemes, problems,
++                      "provenance.models["+idx+"].confidence_threshold");
++    modelParts.push(m.name+"@"+m.version+":"+m.task+":"+(th ? th.lex : "0"));
++  });
++  if (!isNonemptyStr(prov.pipeline_name) || !isNonemptyStr(prov.pipeline_version) || !isNonemptyStr(prov.recognition_time))
++    problems.push("provenance.pipeline_name / pipeline_version / recognition_time 缺失，metadata 以空值写出");
++  out += '<metadata id="provenance" data-pipeline="'+svgXmlEscapeJS(prov.pipeline_name||"")+
++         '" data-version="'+svgXmlEscapeJS(prov.pipeline_version||"")+'" data-time="'+svgXmlEscapeJS(prov.recognition_time||"")+
++         '" data-models="'+svgXmlEscapeJS(modelParts.join(";"))+'"/>';
++  var w = svgNumJS(ir.width, "image_ref.width", lexemes, problems, "image_ref.width");
++  var h = svgNumJS(ir.height, "image_ref.height", lexemes, problems, "image_ref.height");
++  out += '<rect id="image_ref" x="0" y="0" width="1" height="1" data-format="'+svgXmlEscapeJS(ir.format||"")+
++         '" data-width="'+(w?w.lex:"")+'" data-height="'+(h?h.lex:"")+'" data-sha256="'+svgXmlEscapeJS(ir.sha256||"")+'"/>';
++  function bboxPath(path){ return path.replace(/\[(\d+)\]/g,".$1"); }
++  function appendBBox(obj, path){
++    var arr = (isPlainObject(obj.bbox_2d) && Array.isArray(obj.bbox_2d.coords_norm)) ? obj.bbox_2d.coords_norm : null;
++    if (!arr || arr.length !== 4){ problems.push(path+" 缺少 4 数 coords_norm，已跳过该条目"); return null; }
++    var nums = [];
++    for (var k=0;k<4;k++){
++      var v = svgNumJS(arr[k], bboxPath(path)+".bbox_2d.coords_norm."+k, lexemes, problems, path+".coords_norm["+k+"]");
++      if (!v) return null;
++      nums.push(v);
++    }
++    if (nums.some(function(x){ return x.n<0 || x.n>1; }) || nums[0].n>nums[2].n || nums[1].n>nums[3].n){
++      problems.push(path+" bbox_2d 越界或顺序非法，已跳过该条目"); return null;
++    }
++    return ' x="'+nums[0].lex+'" y="'+nums[1].lex+'" width="'+
++           svgCanonNumJS(nums[2].n-nums[0].n)+'" height="'+svgCanonNumJS(nums[3].n-nums[1].n)+'"';
++  }
++  function appendConfidence(obj, path){
++    var c = svgNumJS(obj.confidence, bboxPath(path)+".confidence", lexemes, problems, path+".confidence");
++    if (!c || c.n<0 || c.n>1){ problems.push(path+" confidence 缺失或越界，已跳过该条目"); return null; }
++    return ' data-confidence="'+svgXmlEscapeJS(c.lex)+'"';
++  }
++  (Array.isArray(s.objects) ? s.objects : []).forEach(function(o, idx){
++    var path = "objects["+idx+"]";
++    if (!isPlainObject(o) || !isNonemptyStr(o.id) || !isNonemptyStr(o.category) || o.category === "face"){
++      skipped.push(path+(isPlainObject(o) && o.category === "face" ? "（category=face 应放入 faces）" : "（缺 id / category）")); return;
++    }
++    var cf = appendConfidence(o, path), bb = appendBBox(o, path);
++    if (!cf || !bb){ skipped.push(path+"（confidence / bbox 不完整）"); return; }
++    out += '<rect id="'+svgXmlEscapeJS(o.id)+'" data-category="'+svgXmlEscapeJS(o.category)+
++           '" data-attributes="'+svgXmlEscapeJS(svgArrayOfStringsJS(o.attributes))+'"'+cf+bb+'/>';
++  });
++  (Array.isArray(s.faces) ? s.faces : []).forEach(function(f, idx){
++    var path = "faces["+idx+"]";
++    if (!isPlainObject(f) || !isNonemptyStr(f.id)){ skipped.push(path+"（缺 id）"); return; }
++    var cf = appendConfidence(f, path), bb = appendBBox(f, path);
++    if (!cf || !bb){ skipped.push(path+"（confidence / bbox 不完整）"); return; }
++    out += '<rect id="'+svgXmlEscapeJS(f.id)+'" data-category="face" data-attributes="'+
++           svgXmlEscapeJS(svgArrayOfStringsJS(f.attributes))+'"'+cf+bb+'/>';
++  });
++  var texts = (isPlainObject(s.ocr) && Array.isArray(s.ocr.texts)) ? s.ocr.texts : [];
++  texts.forEach(function(t, idx){
++    var path = "ocr.texts["+idx+"]";
++    if (!isPlainObject(t) || !isNonemptyStr(t.content) || !isNonemptyStr(t.language)){
++      skipped.push(path+"（缺 content / language）"); return;
++    }
++    var cf = appendConfidence(t, path), bb = appendBBox(t, path);
++    if (!cf || !bb){ skipped.push(path+"（confidence / bbox 不完整）"); return; }
++    out += '<text id="ocr'+idx+'" data-language="'+svgXmlEscapeJS(t.language)+'"'+
++           (isNonemptyStr(t.id) ? ' data-id="'+svgXmlEscapeJS(t.id)+'"' : "")+cf+bb+'>'+
++           svgXmlEscapeJS(t.content)+"</text>";
++  });
++  var xp = (isPlainObject(s.extensions) && isPlainObject(s.extensions.x_object_parts)) ? s.extensions.x_object_parts : null;
++  if (xp) Object.keys(xp).forEach(function(oid){
++    if (oid === "_dict_version") return;
++    var entry = xp[oid];
++    if (!isPlainObject(entry) || !isPlainObject(entry.parts)) return;
++    var pairs = [];
++    Object.keys(entry.parts).forEach(function(name){
++      var pv = entry.parts[name];
++      var value = (typeof pv === "string") ? pv : (pv === null ? "null" : "");
++      if (!name || !value) return;
++      pairs.push(name+"="+value);
++    });
++    if (!pairs.length) return;
++    out += '<metadata id="parts-'+svgXmlEscapeJS(oid)+'" data-category="'+svgXmlEscapeJS(entry.category||"")+
++           '" data-parts="'+svgXmlEscapeJS(pairs.join(" "))+'"/>';
++  });
++  out += "</svg>";
++  return { ok:true, text:out, exported_at:exportedAt, skipped:skipped, problems:problems };
++}
++function renderSvgPanel(s){
++  currentSvgText = "";
++  var st = $("svgStatus"), box = $("svgSource");
++  if (!st || !box) return;
++  var res;
++  try { res = buildSvg(s); }
++  catch(e){
++    st.innerHTML = '<div class="fallback">SVG 生成失败（'+esc(e.message||String(e))+'），不影响其他分区</div>';
++    box.value = ""; return;
++  }
++  if (!res.ok){
++    st.innerHTML = '<div class="fallback"><strong>无法导出：缺少 '+esc(res.missing.join("、"))+
++      '</strong><div class="hint">不抛错、不影响主流程；补齐字段后可点「重新生成 SVG」。</div></div>';
++    box.value = ""; return;
++  }
++  currentSvgText = res.text;
++  var name = isNonemptyStr(s.semantic_id) ? s.semantic_id : "sif";
++  currentSvgFileName = String(name).replace(/[\\/:*?"<>|]/g,"_")+".svg";
++  var notes = "";
++  if (res.skipped.length) notes += '<div class="degrade">已跳过 '+res.skipped.length+' 个字段不完整的条目：'+esc(res.skipped.join("；"))+'</div>';
++  if (res.problems.length) notes += '<div class="degrade">字段问题（软降级写出）：'+esc(res.problems.join("；"))+'</div>';
++  st.innerHTML = '<div class="sync-card sync-ok"><div class="sync-verdict">已生成 SVG 源码（本地复刻 export_svg_bytes，不内嵌底图）</div>'+
++    '<div class="hint">导出时间：'+esc(res.exported_at)+'（浏览器本地时间，运行时生成） · data-embed-image="false" · viewBox="0 0 1 1" · 文件名 '+esc(currentSvgFileName)+'</div></div>'+notes;
++  box.value = res.text;
++  if (currentSvgObjectUrl){ URL.revokeObjectURL(currentSvgObjectUrl); currentSvgObjectUrl = null; }
++  $("svgPreviewBox").innerHTML = '<div class="empty">点击「预览 SVG」在本地渲染（Blob URL，无网络请求）</div>';
++}
++function regenerateSvg(){
++  if (!currentSemantic){ showNotice("请先加载一个 .sif 文件"); return; }
++  renderSvgPanel(currentSemantic);
++  showNotice("SVG 源码已重新生成");
++}
++function previewSvg(){
++  if (!currentSvgText){ showNotice("当前没有可预览的 SVG 源码"); return; }
++  try {
++    if (currentSvgObjectUrl) URL.revokeObjectURL(currentSvgObjectUrl);
++    var blob = new Blob([currentSvgText], { type:"image/svg+xml;charset=utf-8" });
++    currentSvgObjectUrl = URL.createObjectURL(blob);
++    var box = $("svgPreviewBox");
++    box.innerHTML = '<img alt="SVG 本地预览">';
++    var img = box.querySelector("img");
++    img.onerror = function(){ box.innerHTML = '<div class="fallback">浏览器无法渲染该 SVG（源码仍可复制 / 下载）</div>'; };
++    img.src = currentSvgObjectUrl;
++  } catch(e){ showNotice("预览失败："+(e.message||String(e))); }
++}
++function downloadSvg(){
++  if (!currentSvgText){ showNotice("当前没有可下载的 SVG 源码"); return; }
++  try {
++    var blob = new Blob([currentSvgText], { type:"image/svg+xml;charset=utf-8" });
++    var url = URL.createObjectURL(blob);
++    var a = document.createElement("a");
++    a.href = url; a.download = currentSvgFileName; document.body.appendChild(a); a.click();
++    document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
++    showNotice("已下载 "+currentSvgFileName);
++  } catch(e){ showNotice("下载失败："+(e.message||String(e))); }
++}
++
+@@ -1328,0 +1895,5 @@ function init(){
++  // ---- 叠加新能力的事件绑定 ----
++  $("demoFullBtn").addEventListener("click", loadDemoFull);
++  $("svgGenBtn").addEventListener("click", regenerateSvg);
++  $("svgPreviewBtn").addEventListener("click", previewSvg);
++  $("svgDownloadBtn").addEventListener("click", downloadSvg);

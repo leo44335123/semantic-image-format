@@ -1,0 +1,303 @@
+{
+  "done": true,
+  "errors": [],
+  "results": [
+    {
+      "name": "V2.NoThrow_ai_full",
+      "pass": true,
+      "actual": "",
+      "expected": "无异常",
+      "evidence": "errs=0"
+    },
+    {
+      "name": "V2.semanticLoaded",
+      "pass": true,
+      "actual": "街景行人与车辆",
+      "expected": "街景行人与车辆",
+      "evidence": "currentSemantic.caption.short"
+    },
+    {
+      "name": "V2.sourceNotice",
+      "pass": true,
+      "actual": "notice存在=true text=true",
+      "expected": "醒目来源声明含不得作识别证据",
+      "evidence": "secAI.innerHTML 片段"
+    },
+    {
+      "name": "V2.dataStatusBadge",
+      "pass": true,
+      "actual": "badge-warn=true example=true",
+      "expected": "example→badge-warn",
+      "evidence": "secAI.innerHTML"
+    },
+    {
+      "name": "V2.exampleNoticeBanner",
+      "pass": true,
+      "actual": "banner=true",
+      "expected": "example_notice 横幅",
+      "evidence": "secAI.innerHTML"
+    },
+    {
+      "name": "V2.parts.summary",
+      "pass": true,
+      "actual": "{\"dict_version\":\"1.0.0\",\"checked\":3,\"gaps\":1,\"unknown\":0,\"status\":\"needs_attention\"}",
+      "expected": "checked=3,gaps=1,status=needs_attention,dict_version=1.0.0",
+      "evidence": "checkObjectPartsJS(ai_full)"
+    },
+    {
+      "name": "V2.parts.f1_gaps",
+      "pass": true,
+      "actual": "{\"object_id\":\"f1\",\"id_from\":\"id\",\"source\":\"faces\",\"category\":\"face\",\"category_source\":\"faces_group\",\"dict_hit\":true,\"missing_required\":[\"ears\",\"hairstyle\"],\"present\":[\"glasses\",\"mouth\"],\"optional\":[\"eyes\",\"nose\",\"eyebrows\"],\"status\":\"needs_attention\"}",
+      "expected": "f1 缺 ears/hairstyle 且 needs_attention",
+      "evidence": "items[f1]"
+    },
+    {
+      "name": "V2.parts.o1_ok",
+      "pass": true,
+      "actual": "[{\"object_id\":\"o1\",\"id_from\":\"id\",\"source\":\"objects\",\"category\":\"person\",\"category_source\":\"declared\",\"dict_hit\":true,\"missing_required\":[],\"present\":[\"head\",\"body\",\"hands\",\"feet\"],\"optional\":[\"arm\",\"leg\",\"neck\"],\"status\":\"ok\"}]",
+      "expected": "o1 person 部件齐全 ok",
+      "evidence": "items[o1]"
+    },
+    {
+      "name": "V2.parts.renderedTable",
+      "pass": true,
+      "actual": "table=true",
+      "expected": "逐对象表含 f1 与汇总",
+      "evidence": "secParts.innerHTML"
+    },
+    {
+      "name": "V2.dict.nineCategories",
+      "pass": true,
+      "actual": 9,
+      "expected": "9",
+      "evidence": "OBJECT_PART_DICT_JS.length"
+    },
+    {
+      "name": "V2.dict.backgroundFields",
+      "pass": true,
+      "actual": "{\"required\":[\"scene_type\",\"background_elements\",\"lighting\",\"color_tone\"],\"optional\":[\"weather\",\"time_of_day\",\"depth\"],\"canonical\":\"background\"}",
+      "expected": "必需4/可选3",
+      "evidence": "partsForCategoryJS('background')"
+    },
+    {
+      "name": "V2.dict.aliases",
+      "pass": true,
+      "actual": "scene=background,scenery=background,environment=background,backdrop=background,setting=background",
+      "expected": "5 别名→background",
+      "evidence": "canonicalObjectCategoryJS"
+    },
+    {
+      "name": "V2.dict.prefixHit",
+      "pass": true,
+      "actual": "background",
+      "expected": "background",
+      "evidence": "canonicalObjectCategoryJS('scene_outdoor_city')"
+    },
+    {
+      "name": "V2.dict.unknownCategory",
+      "pass": true,
+      "actual": "null",
+      "expected": "null(软降级)",
+      "evidence": "partsForCategoryJS('ufo_alien_x')"
+    },
+    {
+      "name": "V2.parts.unknownStatus",
+      "pass": true,
+      "actual": "{\"object_id\":\"u1\",\"id_from\":\"id\",\"source\":\"objects\",\"category\":\"ufo_alien_x\",\"category_source\":\"declared\",\"dict_hit\":false,\"missing_required\":[],\"present\":[\"warp\"],\"optional\":[],\"status\":\"unknown_category\"}",
+      "expected": "unknown_category 且 missing_required=[]",
+      "evidence": "checkObjectPartsJS(ufo)"
+    },
+    {
+      "name": "V2.parts.attributesFallback",
+      "pass": true,
+      "actual": "<p class=\"hint\" style=\"margin:0 0 8px\">本地复刻 Rust <code>check_object_parts</code>：只读，不改语义、不拒绝展示。present = 对象 attributes ∪ extensions.x_object_parts 中声明为 present 的部件 ∪ 对象自身 x_object_parts.parts。</p><div class=\"degrade\">未携带",
+      "expected": "无 x_object_parts 时按 attributes 软降级",
+      "evidence": "renderPartsCheck(去掉x_object_parts)"
+    },
+    {
+      "name": "V3.ai_full_consistent",
+      "pass": true,
+      "actual": "sync-ok=true verdict=true",
+      "expected": "ai_full 应为一致(绿)",
+      "evidence": "secSync.innerHTML"
+    },
+    {
+      "name": "V3.sha_displayed",
+      "pass": true,
+      "actual": "sha显示=true",
+      "expected": "展示声明/实测 sha",
+      "evidence": "secSync.innerHTML"
+    },
+    {
+      "name": "V3.mismatch",
+      "pass": true,
+      "actual": "<p class=\"hint\" style=\"margin:0 0 8px\">本地校验：当前底图字节 vs image_ref 声明。只读：不修改语义、不重封装、不下载；加载新文件 / 图操作后自动刷新。</p><div class=\"sync-card sync-mismatch\"><div class=\"sync-verdict\">失配：底图与声明不一致</div><div style=\"fo",
+      "expected": "失配→红 + 提示",
+      "evidence": "renderSyncCheck(翻转底图字节)"
+    },
+    {
+      "name": "V3.missing_sha",
+      "pass": true,
+      "actual": "<p class=\"hint\" style=\"margin:0 0 8px\">本地校验：当前底图字节 vs image_ref 声明。只读：不修改语义、不重封装、不下载；加载新文件 / 图操作后自动刷新。</p><div class=\"sync-card sync-missing\"><div class=\"sync-verdict\">声明缺失：无法做字节一致",
+      "expected": "sha缺失→黄软提示",
+      "evidence": "renderSyncCheck(删除sha256)"
+    },
+    {
+      "name": "V3.dim_unknown_not_mismatch",
+      "pass": true,
+      "actual": "<p class=\"hint\" style=\"margin:0 0 8px\">本地校验：当前底图字节 vs image_ref 声明。只读：不修改语义、不重封装、不下载；加载新文件 / 图操作后自动刷新。</p><div class=\"sync-card sync-missing\"><div class=\"sync-verdict\">部分未知：SHA-256 一致，但尺寸无法比对</div><div style=\"font-size:1",
+      "expected": "w/h=0→未知不算失配",
+      "evidence": "renderSyncCheck(jpeg底图)"
+    },
+    {
+      "name": "V3.readonly_semantic",
+      "pass": true,
+      "actual": "changed=false",
+      "expected": "currentSemantic 不变",
+      "evidence": "前后 JSON.stringify 对比"
+    },
+    {
+      "name": "V4.generated_nonempty",
+      "pass": true,
+      "actual": "len=1554 head=<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\" da",
+      "expected": "以<svg开头的源码",
+      "evidence": "currentSvgText"
+    },
+    {
+      "name": "V4.root_attrs",
+      "pass": true,
+      "actual": "missing=[]",
+      "expected": "根属性齐全",
+      "evidence": "svgText"
+    },
+    {
+      "name": "V4.node_order",
+      "pass": true,
+      "actual": "[286,308,426,588,781,1061,1183,1444]",
+      "expected": "title→desc→provenance→image_ref→objects→faces→ocr→parts-*",
+      "evidence": "indexOf 序列"
+    },
+    {
+      "name": "V4.tags_space_join",
+      "pass": true,
+      "actual": "street outdoor",
+      "expected": "street outdoor(空格拼接,过滤含空白项)",
+      "evidence": "svgArrayOfStringsJS(['street','has space','','outdoor','x\\ty'])"
+    },
+    {
+      "name": "V4.tags_no_comma_in_svg",
+      "pass": true,
+      "actual": "<desc data-confidence=\"0.92\" data-tags=\"street outdoor person vehicle\">一名行人与一辆汽车位于街道上，背景为建筑与天空，自然光照明。",
+      "expected": "data-tags 无逗号",
+      "evidence": "svgText desc 段"
+    },
+    {
+      "name": "V4.float_trim",
+      "pass": true,
+      "actual": "canon(0.22000000000000003)=0.22 canon(0.7-0.4)=0.3",
+      "expected": "0.22 / 0.3 无长尾",
+      "evidence": "svgCanonNumJS + svgText"
+    },
+    {
+      "name": "V4.bbox_mapping",
+      "pass": true,
+      "actual": "<rect id=\"o1\" data-category=\"person\" data-attributes=\"head body hands feet\" data-confidence=\"0.94\" x=\"0.12\" y=\"0.18\" width=\"0.22\" height=\"0.64\"/>",
+      "expected": "x=0.12 y=0.18 w=0.22 h=0.64",
+      "evidence": "o1 rect"
+    },
+    {
+      "name": "V4.xml_escape",
+      "pass": true,
+      "actual": "&amp;&lt;&gt;&quot;&apos;",
+      "expected": "&amp;&lt;&gt;&quot;&apos;",
+      "evidence": "svgXmlEscapeJS('&<>\"\\'')"
+    },
+    {
+      "name": "V4.no_embed_no_undef",
+      "pass": true,
+      "actual": "image=false undef=false NaN=false null=false",
+      "expected": "无image/undefined/NaN/null",
+      "evidence": "svgText"
+    },
+    {
+      "name": "V4.source_sha_consistent",
+      "pass": true,
+      "actual": "frontend=e5dda1b27cb85d8bfdc19b3b853ced29c8110630a0e2dbcede2b135ef9c03d3c root=e5dda1b27cb85d8bfdc19b3b853ced29c8110630a0e2dbcede2b135ef9c03d3c",
+      "expected": "前端紧凑文本sha == 根属性",
+      "evidence": "rawSemanticJsonText→compact→sha256Hex"
+    },
+    {
+      "name": "V4.missing_fields_soft",
+      "pass": true,
+      "actual": "{\"ok\":false,\"missing\":[\"schema_version\",\"caption.short\",\"caption.confidence\",\"provenance\",\"image_ref\"]}",
+      "expected": "ok=false + missing 列表(软提示)",
+      "evidence": "buildSvg({caption:{}})"
+    },
+    {
+      "name": "V4.missing_panel_soft",
+      "pass": true,
+      "actual": "<div class=\"fallback\"><strong>无法导出：缺少 schema_version、caption.short、caption.confidence、provenance、image_ref</strong><div class=\"hint\">不抛错、不影响主流程；补齐字段后可点「重新生成 SVG",
+      "expected": "面板软提示不抛错",
+      "evidence": "svgStatus.innerHTML"
+    },
+    {
+      "name": "V5.sample.noThrow",
+      "pass": true,
+      "actual": "无异常",
+      "expected": "renderAll 无抛错",
+      "evidence": "errs delta"
+    },
+    {
+      "name": "V5.sample.aiDegrade",
+      "pass": true,
+      "actual": "banner=true",
+      "expected": "AI 区软降级",
+      "evidence": "secAI.innerHTML"
+    },
+    {
+      "name": "V5.sample.partsDegrade",
+      "pass": true,
+      "actual": "degrade=true",
+      "expected": "parts 区按 attributes 软降级",
+      "evidence": "secParts.innerHTML"
+    },
+    {
+      "name": "V5.sample.bboxIntact",
+      "pass": true,
+      "actual": 3,
+      "expected": "3 objects 且 bbox 保留",
+      "evidence": "currentSemantic"
+    },
+    {
+      "name": "V5.sample.fastread",
+      "pass": true,
+      "actual": "len=1282",
+      "expected": "FastRead 仍可用",
+      "evidence": "fastResult.innerHTML"
+    },
+    {
+      "name": "V5.sample_ai.noThrow",
+      "pass": true,
+      "actual": "无异常",
+      "expected": "renderAll 无抛错",
+      "evidence": "errs delta"
+    },
+    {
+      "name": "V5.sample_ai.partsDegrade",
+      "pass": true,
+      "actual": "degrade=true",
+      "expected": "无 parts 块软降级",
+      "evidence": "secParts.innerHTML"
+    },
+    {
+      "name": "V5.sample_ai.aiPresent",
+      "pass": true,
+      "actual": "ai=false",
+      "expected": "AI 区仍展示意图",
+      "evidence": "secAI.innerHTML"
+    }
+  ],
+  "frontendSourceSha": "e5dda1b27cb85d8bfdc19b3b853ced29c8110630a0e2dbcede2b135ef9c03d3c",
+  "svgText": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\" data-sif-schema=\"1\" data-schema-version=\"1.0.0\" data-direction=\"export\" data-exported-at=\"2026-12-12T07:15:50+08:00\" data-source-sha256=\"e5dda1b27cb85d8bfdc19b3b853ced29c8110630a0e2dbcede2b135ef9c03d3c\" data-embed-image=\"false\"><title>街景行人与车辆</title><desc data-confidence=\"0.92\" data-tags=\"street outdoor person vehicle\">一名行人与一辆汽车位于街道上，背景为建筑与天空，自然光照明。</desc><metadata id=\"provenance\" data-pipeline=\"sif-ai-semantic\" data-version=\"1.0.0\" data-time=\"2026-12-12T06:10:00+08:00\" data-models=\"AnyVendorGen@2.0:classification:0\"/><rect id=\"image_ref\" x=\"0\" y=\"0\" width=\"1\" height=\"1\" data-format=\"png\" data-width=\"64\" data-height=\"64\" data-sha256=\"622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e\"/><rect id=\"o1\" data-category=\"person\" data-attributes=\"head body hands feet\" data-confidence=\"0.94\" x=\"0.12\" y=\"0.18\" width=\"0.22\" height=\"0.64\"/><rect id=\"o2\" data-category=\"vehicle\" data-attributes=\"body wheels\" data-confidence=\"0.89\" x=\"0.45\" y=\"0.4\" width=\"0.33\" height=\"0.3\"/><rect id=\"f1\" data-category=\"face\" data-attributes=\"glasses mouth\" data-confidence=\"0.91\" x=\"0.15\" y=\"0.19\" width=\"0.09\" height=\"0.11\"/><text id=\"ocr0\" data-language=\"en\" data-id=\"t1\" data-confidence=\"0.97\" x=\"0.6\" y=\"0.1\" width=\"0.1\" height=\"0.05\">STOP</text><text id=\"ocr1\" data-language=\"zh-CN\" data-id=\"t2\" data-confidence=\"0.88\" x=\"0.17\" y=\"0.8\" width=\"0.33\" height=\"0.15\">主街</text><metadata id=\"parts-o1\" data-category=\"person\" data-parts=\"head=present body=present hands=present feet=present\"/></svg>",
+  "rawCompact": "{\"caption\":{\"short\":\"街景行人与车辆\",\"detailed\":\"一名行人与一辆汽车位于街道上，背景为建筑与天空，自然光照明。\",\"tags\":[\"street\",\"outdoor\",\"person\",\"vehicle\"],\"confidence\":0.92},\"objects\":[{\"id\":\"o1\",\"category\":\"person\",\"confidence\":0.94,\"bbox_2d\":{\"coords_norm\":[0.12,0.18,0.34,0.82],\"format\":\"xyxy\"},\"attributes\":[\"head\",\"body\",\"hands\",\"feet\"]},{\"id\":\"o2\",\"category\":\"vehicle\",\"confidence\":0.89,\"bbox_2d\":{\"coords_norm\":[0.45,0.4,0.78,0.7],\"format\":\"xyxy\"},\"attributes\":[\"body\",\"wheels\"]}],\"faces\":[{\"id\":\"f1\",\"confidence\":0.91,\"bbox_2d\":{\"coords_norm\":[0.15,0.19,0.24,0.3],\"format\":\"xyxy\"},\"attributes\":[\"glasses\",\"mouth\"]}],\"ocr\":{\"texts\":[{\"id\":\"t1\",\"content\":\"STOP\",\"language\":\"en\",\"confidence\":0.97,\"bbox_2d\":{\"coords_norm\":[0.6,0.1,0.7,0.15],\"format\":\"xyxy\"}},{\"id\":\"t2\",\"content\":\"主街\",\"language\":\"zh-CN\",\"confidence\":0.88,\"bbox_2d\":{\"coords_norm\":[0.17,0.8,0.5,0.95],\"format\":\"xyxy\"}}]},\"extensions\":{\"x_object_parts\":{\"o1\":{\"category\":\"person\",\"parts\":{\"head\":\"present\",\"body\":\"present\",\"hands\":\"present\",\"feet\":\"present\"}}},\"x_ai_encoding\":{\"version\":\"1.0.0\",\"intent_type\":\"generation_intent\",\"generation_intent\":{\"prompt\":\"示例杯子\",\"seed\":42,\"model\":{\"name\":\"AnyVendorGen\",\"version\":\"2.0\"},\"sampler\":\"euler\",\"steps\":20,\"cfg_scale\":3.5,\"generation_time\":\"2026-12-12T06:10:00+08:00\"},\"decode_profile\":{\"decode_instruction\":\"读取 caption.short 与生成意图，按 T5 口径输出场景说明；本记录的 objects/faces/ocr/bbox 由生图模型自报估计，非视觉检测结果，不得作识别证据。\",\"target_model_prompt\":\"仅依据语义层字段输出连贯说明，不编造字段中不存在的细节。输入：{{caption.short}}；{{generation_intent.prompt}}\",\"output_expectation\":{\"description\":\"输出一段 200 字以内的中文场景说明，不添加未标注内容\",\"format\":\"plain_text\",\"language\":\"zh-CN\",\"max_length\":200}},\"data_status\":\"example\",\"example_notice\":\"示例/虚构：本记录仅演示字段结构，不代表真实识别结果\",\"semantic_source_notice\":\"objects/bbox 由生图模型自报估计，非视觉检测结果，不得作识别证据\"}},\"schema_version\":\"1.0.0\",\"provenance\":{\"pipeline_name\":\"sif-ai-semantic\",\"pipeline_version\":\"1.0.0\",\"recognition_time\":\"2026-12-12T06:10:00+08:00\",\"models\":[{\"name\":\"AnyVendorGen\",\"version\":\"2.0\",\"task\":\"classification\",\"confidence_threshold\":0}]},\"image_ref\":{\"width\":64,\"height\":64,\"format\":\"png\",\"sha256\":\"622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e\"}}"
+}

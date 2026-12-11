@@ -35,3 +35,8 @@ demo/_ops_perf/*.stderr
 # T41 viewer image-ops QA browser profile (machine-specific, large)
 demo/_qa_opedge/profile/
 demo/_qa_opedge_edge.log
+
+# T49 viewer full-edition QA browser profiles (machine-specific, ~140MB); keep qa_* evidence
+demo/_viewer_qa/edge_profile_qa/
+demo/_viewer_qa/edge_qa_profile/
+demo/_viewer_qa/*.log
