@@ -1,0 +1,299 @@
+{
+  "embedded": {
+    "checks": [
+      {
+        "field": "caption.short",
+        "pass": true
+      },
+      {
+        "field": "caption.detailed",
+        "pass": true
+      },
+      {
+        "field": "caption.tags",
+        "pass": true
+      },
+      {
+        "field": "caption.confidence",
+        "pass": true
+      },
+      {
+        "field": "objects.count",
+        "pass": true
+      },
+      {
+        "field": "objects[0].id",
+        "pass": true
+      },
+      {
+        "field": "objects[0].category",
+        "pass": true
+      },
+      {
+        "field": "objects[0].attributes",
+        "pass": true
+      },
+      {
+        "field": "objects[0].confidence",
+        "pass": true
+      },
+      {
+        "field": "objects[0].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "objects[1].id",
+        "pass": true
+      },
+      {
+        "field": "objects[1].category",
+        "pass": true
+      },
+      {
+        "field": "objects[1].attributes",
+        "pass": true
+      },
+      {
+        "field": "objects[1].confidence",
+        "pass": true
+      },
+      {
+        "field": "objects[1].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "objects[2].id",
+        "pass": true
+      },
+      {
+        "field": "objects[2].category",
+        "pass": true
+      },
+      {
+        "field": "objects[2].attributes",
+        "pass": true
+      },
+      {
+        "field": "objects[2].confidence",
+        "pass": true
+      },
+      {
+        "field": "objects[2].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "faces.count",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts.count",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].id",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].content",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].language",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].confidence",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].id",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].content",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].language",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].confidence",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "image.bytes",
+        "pass": true
+      },
+      {
+        "field": "extensions.x_svg_roundtrip.schema",
+        "pass": true
+      },
+      {
+        "field": "extensions.x_svg_roundtrip.direction",
+        "pass": true
+      }
+    ],
+    "passed": 35,
+    "total": 35,
+    "image_sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e",
+    "image_bytes_match": true
+  },
+  "explicit": {
+    "checks": [
+      {
+        "field": "caption.short",
+        "pass": true
+      },
+      {
+        "field": "caption.detailed",
+        "pass": true
+      },
+      {
+        "field": "caption.tags",
+        "pass": true
+      },
+      {
+        "field": "caption.confidence",
+        "pass": true
+      },
+      {
+        "field": "objects.count",
+        "pass": true
+      },
+      {
+        "field": "objects[0].id",
+        "pass": true
+      },
+      {
+        "field": "objects[0].category",
+        "pass": true
+      },
+      {
+        "field": "objects[0].attributes",
+        "pass": true
+      },
+      {
+        "field": "objects[0].confidence",
+        "pass": true
+      },
+      {
+        "field": "objects[0].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "objects[1].id",
+        "pass": true
+      },
+      {
+        "field": "objects[1].category",
+        "pass": true
+      },
+      {
+        "field": "objects[1].attributes",
+        "pass": true
+      },
+      {
+        "field": "objects[1].confidence",
+        "pass": true
+      },
+      {
+        "field": "objects[1].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "objects[2].id",
+        "pass": true
+      },
+      {
+        "field": "objects[2].category",
+        "pass": true
+      },
+      {
+        "field": "objects[2].attributes",
+        "pass": true
+      },
+      {
+        "field": "objects[2].confidence",
+        "pass": true
+      },
+      {
+        "field": "objects[2].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "faces.count",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts.count",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].id",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].content",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].language",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].confidence",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[0].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].id",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].content",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].language",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].confidence",
+        "pass": true
+      },
+      {
+        "field": "ocr.texts[1].bbox_2d.coords_norm",
+        "pass": true
+      },
+      {
+        "field": "image.bytes",
+        "pass": true
+      },
+      {
+        "field": "extensions.x_svg_roundtrip.schema",
+        "pass": true
+      },
+      {
+        "field": "extensions.x_svg_roundtrip.direction",
+        "pass": true
+      }
+    ],
+    "passed": 35,
+    "total": 35,
+    "image_sha256": "622cbd8de1dc523f1285206e616f9694824fd3beea570a777c8c11c9ebfc708e",
+    "image_bytes_match": true
+  },
+  "all_pass": true
+}

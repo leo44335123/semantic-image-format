@@ -2697,6 +2697,1053 @@ pub fn apply_object_parts(
     Ok(out)
 }
 
+// ---------------- SVG bridge (T45, additive) ----------------
+// 定位：SVG 只是 SIF 语义的「可视化交换层」，绝不替换 trailer JSON。
+// 零外部依赖：手写最小 XML 扫描 + 手写 base64 + 既有 json::Value。
+// 叠加纪律：不改 validate_semantic、不改核心 codec；取不到可选扩展走软降级，
+// 必备字段缺失 / 数字非法一律 SifError::Schema，不臆造 seed:0 / 空串 / 默认值。
+
+/// SVG 导出选项。`exported_at` 由调用方用 `date -Iseconds` 实取；None 时库内实取。
+#[derive(Clone, Copy, Debug)]
+pub struct SvgExportOptions<'a> {
+    /// 是否把底图以 `data:image/...;base64,...` 内嵌为 `<image id="sif_base">`。
+    pub embed_image: bool,
+    /// ISO8601 带时区时间戳；None = 库内调用 `date -Iseconds` 实取（禁止硬编码）。
+    pub exported_at: Option<&'a str>,
+}
+
+impl<'a> Default for SvgExportOptions<'a> {
+    fn default() -> Self {
+        Self { embed_image: false, exported_at: None }
+    }
+}
+
+/// SVG 导入选项。`imported_at` 由调用方用 `date -Iseconds` 实取；None 时库内实取。
+#[derive(Clone, Copy, Debug)]
+pub struct SvgImportOptions<'a> {
+    /// 无显式底图时，是否允许从 `<image id="sif_base">` 的 data URI 提取底图。
+    /// CLI 的 `--no-embed` 即把本字段置 false。
+    pub embed_image: bool,
+    /// ISO8601 带时区时间戳；None = 库内调用 `date -Iseconds` 实取。
+    pub imported_at: Option<&'a str>,
+    /// 是否核对 `image_ref.data-sha256` 与实际底图 SHA256（默认 false，按语义原值写回）。
+    pub verify_image_sha256: bool,
+}
+
+impl<'a> Default for SvgImportOptions<'a> {
+    fn default() -> Self {
+        Self { embed_image: true, imported_at: None, verify_image_sha256: false }
+    }
+}
+
+fn svg_now() -> Result<String, SifError> {
+    let out = std::process::Command::new("date")
+        .arg("-Iseconds")
+        .output()
+        .map_err(|e| SifError::Schema(format!("无法实取系统时间（{e}）；请显式传入时间戳")))?;
+    if !out.status.success() {
+        return Err(SifError::Schema("date -Iseconds 执行失败；请显式传入时间戳".to_string()));
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() || !text.contains('T') {
+        return Err(SifError::Schema("date -Iseconds 返回值不是 ISO8601；请显式传入时间戳".to_string()));
+    }
+    Ok(text)
+}
+
+fn svg_xml_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn svg_decode_entities(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut pos = 0usize;
+    while pos < input.len() {
+        if input.as_bytes()[pos] == b'&' {
+            if let Some(rel) = input[pos + 1..].find(';') {
+                let end = pos + 1 + rel;
+                let entity = &input[pos + 1..end];
+                let decoded = match entity {
+                    "amp" => Some('&'),
+                    "lt" => Some('<'),
+                    "gt" => Some('>'),
+                    "quot" => Some('"'),
+                    "apos" => Some('\''),
+                    other => {
+                        if let Some(hex) = other.strip_prefix("#x").or_else(|| other.strip_prefix("#X")) {
+                            u32::from_str_radix(hex, 16).ok().and_then(char::from_u32)
+                        } else if let Some(dec) = other.strip_prefix('#') {
+                            dec.parse::<u32>().ok().and_then(char::from_u32)
+                        } else {
+                            None
+                        }
+                    }
+                };
+                if let Some(ch) = decoded {
+                    out.push(ch);
+                    pos = end + 1;
+                    continue;
+                }
+            }
+        }
+        let ch = input[pos..].chars().next().unwrap();
+        out.push(ch);
+        pos += ch.len_utf8();
+    }
+    out
+}
+
+/// 最短十进制（12 位小数封顶，去尾零）：坐标差 x1-x0 的规范化写法。
+/// 保证 0.17/0.8 这类常见坐标在 x1 = x + width 反解后仍得到原 lexeme。
+fn svg_canon_num(value: f64) -> String {
+    if value == 0.0 {
+        return "0".to_string();
+    }
+    let mut text = format!("{value:.12}");
+    while text.ends_with('0') {
+        text.pop();
+    }
+    if text.ends_with('.') {
+        text.pop();
+    }
+    if text == "-0" {
+        text = "0".to_string();
+    }
+    text
+}
+
+/// 校验数字字符串并保留 lexeme：NaN/Inf/非数字全部拒绝。
+fn svg_num(lexeme: &str, path: &str) -> Result<(f64, String), SifError> {
+    let text = lexeme.trim();
+    let value = text.parse::<f64>().map_err(|_| {
+        SifError::Schema(format!("{path} 不是合法数字：{lexeme}"))
+    })?;
+    if !value.is_finite() {
+        return Err(SifError::Schema(format!("{path} 不能是 NaN/Inf：{lexeme}")));
+    }
+    Ok((value, text.to_string()))
+}
+
+fn svg_value_lexeme(value: &Value) -> Option<&str> {
+    match value {
+        Value::Number(text) => Some(text.as_str()),
+        _ => None,
+    }
+}
+
+fn svg_num_from_value(value: Option<&Value>, path: &str) -> Result<(f64, String), SifError> {
+    let lexeme = value.and_then(svg_value_lexeme).ok_or_else(|| {
+        SifError::Schema(format!("{path} 必须是 JSON number（保留原始 lexeme）"))
+    })?;
+    svg_num(lexeme, path)
+}
+
+#[derive(Debug, Clone)]
+struct SvgElement {
+    tag: String,
+    attrs: Vec<(String, String)>,
+    text: String,
+}
+
+impl SvgElement {
+    /// 先按原名取，再按 `data-{key}` 取：SVG 桥接内部既读几何属性 x/y/width/height，
+    /// 也读 data-* 语义属性；这样两类都能用同一短名访问，且几何属性优先。
+    fn attr(&self, key: &str) -> Option<&str> {
+        if let Some(value) = self.attrs.iter().find(|(k, _)| k == key) {
+            return Some(value.1.as_str());
+        }
+        if key.starts_with("data-") {
+            return None;
+        }
+        let data_key = format!("data-{key}");
+        self.attrs.iter().find(|(k, _)| k == &data_key).map(|(_, v)| v.as_str())
+    }
+
+    fn attr_req<'a>(&'a self, key: &str, path: &str) -> Result<&'a str, SifError> {
+        self.attr(key).filter(|v| !v.trim().is_empty()).ok_or_else(|| {
+            SifError::Schema(format!("{path} 缺少 data-{key} 属性"))
+        })
+    }
+}
+
+fn svg_local_name(raw: &str) -> String {
+    raw.trim().rsplit(':').next().unwrap_or("").to_string()
+}
+
+fn svg_read_quoted(input: &str, pos: &mut usize) -> Result<String, SifError> {
+    let bytes = input.as_bytes();
+    let quote = *bytes.get(*pos).ok_or_else(|| SifError::Schema("属性值缺少起始引号".to_string()))?;
+    if quote != b'\'' && quote != b'"' {
+        return Err(SifError::Schema("属性值必须用单引号或双引号包裹".to_string()));
+    }
+    *pos += 1;
+    let start = *pos;
+    while *pos < bytes.len() && bytes[*pos] != quote {
+        *pos += 1;
+    }
+    if *pos >= bytes.len() {
+        return Err(SifError::Schema("属性值引号未闭合".to_string()));
+    }
+    let raw = &input[start..*pos];
+    *pos += 1;
+    Ok(svg_decode_entities(raw))
+}
+
+fn svg_parse_start_tag(input: &str, pos: &mut usize) -> Result<(SvgElement, bool), SifError> {
+    let bytes = input.as_bytes();
+    let start = *pos;
+    while *pos < bytes.len()
+        && !matches!(bytes[*pos], b' ' | b'\t' | b'\r' | b'\n' | b'/' | b'>')
+    {
+        *pos += 1;
+    }
+    if *pos == start {
+        return Err(SifError::Schema("SVG 标签名为空".to_string()));
+    }
+    let tag = svg_local_name(&input[start..*pos]);
+    let mut attrs: Vec<(String, String)> = Vec::new();
+    let mut self_closing = false;
+    loop {
+        while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+            *pos += 1;
+        }
+        if *pos >= bytes.len() {
+            return Err(SifError::Schema(format!("标签 <{tag}> 未闭合")));
+        }
+        match bytes[*pos] {
+            b'>' => {
+                *pos += 1;
+                break;
+            }
+            b'/' => {
+                self_closing = true;
+                *pos += 1;
+                while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+                    *pos += 1;
+                }
+                if *pos >= bytes.len() || bytes[*pos] != b'>' {
+                    return Err(SifError::Schema(format!("自闭合标签 <{tag}> 缺少 '>'")));
+                }
+                *pos += 1;
+                break;
+            }
+            _ => {
+                let attr_start = *pos;
+                while *pos < bytes.len()
+                    && !matches!(bytes[*pos], b'=' | b' ' | b'\t' | b'\r' | b'\n' | b'>' | b'/')
+                {
+                    *pos += 1;
+                }
+                if attr_start == *pos {
+                    *pos += 1;
+                    continue;
+                }
+                let key = svg_local_name(&input[attr_start..*pos]);
+                while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+                    *pos += 1;
+                }
+                let value = if *pos < bytes.len() && bytes[*pos] == b'=' {
+                    *pos += 1;
+                    while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+                        *pos += 1;
+                    }
+                    svg_read_quoted(input, pos)?
+                } else {
+                    String::new()
+                };
+                attrs.push((key, value));
+            }
+        }
+    }
+    Ok((SvgElement { tag, attrs, text: String::new() }, self_closing))
+}
+
+/// 最小 XML 扫描：跳过声明/注释/DOCTYPE/CDATA，提取标签、属性与文本；
+/// 检查标签闭合与配对。返回（元素列表, 首个开始标签名）。不做通用 XML 校验。
+fn svg_parse_elements(input: &str) -> Result<(Vec<SvgElement>, String), SifError> {
+    let bytes = input.as_bytes();
+    let mut out: Vec<SvgElement> = Vec::new();
+    let mut stack: Vec<SvgElement> = Vec::new();
+    let mut root: Option<String> = None;
+    let mut pos = 0usize;
+    while pos < bytes.len() {
+        if bytes[pos] != b'<' {
+            let start = pos;
+            while pos < bytes.len() && bytes[pos] != b'<' {
+                pos += 1;
+            }
+            if let Some(top) = stack.last_mut() {
+                top.text.push_str(&svg_decode_entities(&input[start..pos]));
+            }
+            continue;
+        }
+        if input[pos..].starts_with("<!--") {
+            let rel = input[pos + 4..].find("-->")
+                .ok_or_else(|| SifError::Schema("XML 注释未闭合".to_string()))?;
+            pos += 4 + rel + 3;
+            continue;
+        }
+        if input[pos..].starts_with("<![CDATA[") {
+            let rel = input[pos + 9..].find("]]>")
+                .ok_or_else(|| SifError::Schema("CDATA 未闭合".to_string()))?;
+            let raw = &input[pos + 9..pos + 9 + rel];
+            if let Some(top) = stack.last_mut() {
+                top.text.push_str(raw);
+            }
+            pos += 9 + rel + 3;
+            continue;
+        }
+        if input[pos..].starts_with("<?") {
+            let rel = input[pos + 2..].find("?>")
+                .ok_or_else(|| SifError::Schema("XML 声明未闭合".to_string()))?;
+            pos += 2 + rel + 2;
+            continue;
+        }
+        if input[pos..].starts_with("<!") {
+            let rel = input[pos + 2..].find('>')
+                .ok_or_else(|| SifError::Schema("XML 指令未闭合".to_string()))?;
+            pos += 2 + rel + 1;
+            continue;
+        }
+        if input[pos..].starts_with("</") {
+            pos += 2;
+            let start = pos;
+            while pos < bytes.len() && bytes[pos] != b'>' {
+                pos += 1;
+            }
+            if pos >= bytes.len() {
+                return Err(SifError::Schema("结束标签缺少 '>'".to_string()));
+            }
+            let name = svg_local_name(input[start..pos].trim());
+            pos += 1;
+            let closed = stack.pop()
+                .ok_or_else(|| SifError::Schema(format!("多余的结束标签 </{name}>")))?;
+            if closed.tag != name {
+                return Err(SifError::Schema(format!(
+                    "标签不匹配：<{}> 对 </{name}>", closed.tag
+                )));
+            }
+            out.push(closed);
+            continue;
+        }
+        pos += 1;
+        let (element, self_closing) = svg_parse_start_tag(input, &mut pos)?;
+        if root.is_none() {
+            root = Some(element.tag.clone());
+        }
+        if self_closing {
+            out.push(element);
+        } else {
+            stack.push(element);
+        }
+    }
+    if let Some(top) = stack.last() {
+        return Err(SifError::Schema(format!("SVG 存在未闭合标签 <{}>", top.tag)));
+    }
+    let root = root.ok_or_else(|| SifError::Schema("SVG 文档没有任何元素".to_string()))?;
+    Ok((out, root))
+}
+
+fn svg_base64_encode(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    let mut i = 0usize;
+    while i + 3 <= data.len() {
+        let n = ((data[i] as u32) << 16) | ((data[i + 1] as u32) << 8) | (data[i + 2] as u32);
+        out.push(ALPHABET[((n >> 18) & 63) as usize] as char);
+        out.push(ALPHABET[((n >> 12) & 63) as usize] as char);
+        out.push(ALPHABET[((n >> 6) & 63) as usize] as char);
+        out.push(ALPHABET[(n & 63) as usize] as char);
+        i += 3;
+    }
+    let rest = data.len() - i;
+    if rest == 1 {
+        let n = (data[i] as u32) << 16;
+        out.push(ALPHABET[((n >> 18) & 63) as usize] as char);
+        out.push(ALPHABET[((n >> 12) & 63) as usize] as char);
+        out.push_str("==");
+    } else if rest == 2 {
+        let n = ((data[i] as u32) << 16) | ((data[i + 1] as u32) << 8);
+        out.push(ALPHABET[((n >> 18) & 63) as usize] as char);
+        out.push(ALPHABET[((n >> 12) & 63) as usize] as char);
+        out.push(ALPHABET[((n >> 6) & 63) as usize] as char);
+        out.push('=');
+    }
+    out
+}
+
+fn svg_base64_decode(input: &str) -> Result<Vec<u8>, SifError> {
+    fn val(byte: u8) -> Option<u8> {
+        match byte {
+            b'A'..=b'Z' => Some(byte - b'A'),
+            b'a'..=b'z' => Some(byte - b'a' + 26),
+            b'0'..=b'9' => Some(byte - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if bytes.iter().any(|&b| val(b).is_none() && b != b'=') {
+        return Err(SifError::Schema("内嵌底图的 base64 含非法字符".to_string()));
+    }
+    let body: Vec<u8> = bytes.iter().copied().filter(|&b| b != b'=').collect();
+    if body.len() % 4 == 1 {
+        return Err(SifError::Schema("内嵌底图的 base64 长度非法".to_string()));
+    }
+    let mut out = Vec::with_capacity(body.len() * 3 / 4);
+    let (mut buffer, mut bits) = (0u32, 0u32);
+    for byte in body {
+        buffer = (buffer << 6) | val(byte).unwrap() as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buffer >> bits) as u8);
+            buffer &= (1u32 << bits) - 1;
+        }
+    }
+    Ok(out)
+}
+
+fn svg_attr_string(element: &SvgElement, key: &str) -> Option<String> {
+    element.attr(key).map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+}
+
+fn svg_array_of_strings(value: Option<&Value>) -> String {
+    value
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty() && !s.contains(char::is_whitespace))
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .unwrap_or_default()
+}
+
+/// 把 bbox_2d.coords_norm 写成 SVG 的 x/y/width/height（0..1 原值，不乘像素）。
+fn svg_append_bbox(out: &mut String, value: Option<&Value>, path: &str) -> Result<(), SifError> {
+    let arr = value
+        .and_then(|v| v.get("coords_norm"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| SifError::Schema(format!("{path}.coords_norm 必须是 4 个数字的数组")))?;
+    if arr.len() != 4 {
+        return Err(SifError::Schema(format!("{path}.coords_norm 必须恰好 4 个数字")));
+    }
+    let mut nums = [0f64; 4];
+    let mut lexemes = [String::new(), String::new(), String::new(), String::new()];
+    for (index, item) in arr.iter().enumerate() {
+        let (number, lexeme) = svg_num_from_value(Some(item), &format!("{path}.coords_norm[{index}]"))?;
+        if !(0.0..=1.0).contains(&number) {
+            return Err(SifError::Schema(format!("{path}.coords_norm[{index}] 越界（需 0..1）")));
+        }
+        nums[index] = number;
+        lexemes[index] = lexeme;
+    }
+    if !(nums[0] <= nums[2] && nums[1] <= nums[3]) {
+        return Err(SifError::Schema(format!("{path}.coords_norm 顺序非法")));
+    }
+    out.push_str(&format!(
+        " x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"",
+        lexemes[0], lexemes[1],
+        svg_canon_num(nums[2] - nums[0]),
+        svg_canon_num(nums[3] - nums[1])
+    ));
+    Ok(())
+}
+
+fn svg_append_confidence(out: &mut String, value: Option<&Value>, path: &str) -> Result<(), SifError> {
+    let (number, lexeme) = svg_num_from_value(value, path)?;
+    if !(0.0..=1.0).contains(&number) {
+        return Err(SifError::Schema(format!("{path} 越界（需 0..1）")));
+    }
+    out.push_str(&format!(" data-confidence=\"{}\"", svg_xml_escape(&lexeme)));
+    Ok(())
+}
+
+/// SIF → 可视化 SVG。语义层仍是 trailer JSON；SVG 只承载契约字段，不替换 JSON。
+pub fn export_svg_bytes(sif_bytes: &[u8], options: &SvgExportOptions<'_>) -> Result<Vec<u8>, SifError> {
+    let (image, semantic) = decode_bytes(sif_bytes)?;
+    if has_video_semantics(&semantic) {
+        return Err(SifError::Schema("SVG 导出只接受图片 .sif，拒绝视频语义".to_string()));
+    }
+    let schema_version = semantic.get("schema_version").and_then(Value::as_str)
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| SifError::Schema("缺少 schema_version，拒绝导出空值 SVG".to_string()))?;
+    let caption = semantic.get("caption").ok_or_else(|| SifError::Schema("缺少 caption".to_string()))?;
+    let short = caption.get("short").and_then(Value::as_str).filter(|v| !v.trim().is_empty())
+        .ok_or_else(|| SifError::Schema("caption.short 必须是非空字符串".to_string()))?;
+    let detailed = caption.get("detailed").and_then(Value::as_str).unwrap_or("");
+    let provenance = semantic.get("provenance").ok_or_else(|| SifError::Schema("缺少 provenance".to_string()))?;
+    let image_ref = semantic.get("image_ref").ok_or_else(|| SifError::Schema("缺少 image_ref".to_string()))?;
+
+    let exported_at = match options.exported_at {
+        Some(value) if !value.is_empty() => value.to_string(),
+        _ => svg_now()?,
+    };
+    let payload_sha = sha256_hex(json::dumps(&semantic).as_bytes());
+    let embed = options.embed_image;
+
+    let mut out = String::new();
+    out.push_str(&format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\" data-sif-schema=\"1\" data-schema-version=\"{}\" data-direction=\"export\" data-exported-at=\"{}\" data-source-sha256=\"{}\" data-embed-image=\"{}\">",
+        svg_xml_escape(schema_version),
+        svg_xml_escape(&exported_at),
+        payload_sha,
+        if embed { "true" } else { "false" }
+    ));
+    out.push_str(&format!("<title>{}</title>", svg_xml_escape(short)));
+    out.push_str(&format!(
+        "<desc data-confidence=\"{}\" data-tags=\"{}\">{}</desc>",
+        svg_xml_escape(
+            svg_value_lexeme(caption.get("confidence")
+                .ok_or_else(|| SifError::Schema("caption.confidence 必须是 JSON number".to_string()))?)
+                .ok_or_else(|| SifError::Schema("caption.confidence 必须是 JSON number".to_string()))?
+        ),
+        svg_xml_escape(&svg_array_of_strings(caption.get("tags"))),
+        svg_xml_escape(detailed)
+    ));
+
+    let models = provenance.get("models").and_then(Value::as_array).unwrap_or(&[]);
+    let mut model_parts: Vec<String> = Vec::new();
+    for (index, model) in models.iter().enumerate() {
+        let name = model.get("name").and_then(Value::as_str).unwrap_or("");
+        let version = model.get("version").and_then(Value::as_str).unwrap_or("");
+        let task = model.get("task").and_then(Value::as_str).unwrap_or("");
+        let threshold = model.get("confidence_threshold").and_then(svg_value_lexeme).unwrap_or("0");
+        if name.is_empty() || version.is_empty() || task.is_empty() {
+            return Err(SifError::Schema(format!(
+                "provenance.models[{index}] 的 name/version/task 必须是非空字符串"
+            )));
+        }
+        let _ = svg_num(threshold, &format!("provenance.models[{index}].confidence_threshold"))?;
+        model_parts.push(format!("{name}@{version}:{task}:{threshold}"));
+    }
+    let pipeline = provenance.get("pipeline_name").and_then(Value::as_str).unwrap_or("");
+    let pversion = provenance.get("pipeline_version").and_then(Value::as_str).unwrap_or("");
+    let ptime = provenance.get("recognition_time").and_then(Value::as_str).unwrap_or("");
+    if pipeline.is_empty() || pversion.is_empty() || ptime.is_empty() {
+        return Err(SifError::Schema(
+            "provenance.pipeline_name / pipeline_version / recognition_time 必须是非空字符串".to_string()
+        ));
+    }
+    out.push_str(&format!(
+        "<metadata id=\"provenance\" data-pipeline=\"{}\" data-version=\"{}\" data-time=\"{}\" data-models=\"{}\"/>",
+        svg_xml_escape(pipeline),
+        svg_xml_escape(pversion),
+        svg_xml_escape(ptime),
+        svg_xml_escape(&model_parts.join(";"))
+    ));
+
+    let ir_format = image_ref.get("format").and_then(Value::as_str).unwrap_or("");
+    let ir_width = image_ref.get("width").and_then(Value::as_i64)
+        .ok_or_else(|| SifError::Schema("image_ref.width 必须是正整数".to_string()))?;
+    let ir_height = image_ref.get("height").and_then(Value::as_i64)
+        .ok_or_else(|| SifError::Schema("image_ref.height 必须是正整数".to_string()))?;
+    let ir_sha = image_ref.get("sha256").and_then(Value::as_str).unwrap_or("");
+    out.push_str(&format!(
+        "<rect id=\"image_ref\" x=\"0\" y=\"0\" width=\"1\" height=\"1\" data-format=\"{}\" data-width=\"{}\" data-height=\"{}\" data-sha256=\"{}\"/>",
+        svg_xml_escape(ir_format), ir_width, ir_height, svg_xml_escape(ir_sha)
+    ));
+
+    if let Some(objects) = semantic.get("objects").and_then(Value::as_array) {
+        for (index, object) in objects.iter().enumerate() {
+            let id = object.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
+                .ok_or_else(|| SifError::Schema(format!("objects[{index}].id 必须是非空字符串")))?;
+            let category = object.get("category").and_then(Value::as_str).filter(|s| !s.is_empty())
+                .ok_or_else(|| SifError::Schema(format!("objects[{index}].category 必须是非空字符串")))?;
+            if category == "face" {
+                return Err(SifError::Schema(format!(
+                    "objects[{index}].category=face 与 faces 组导出歧义；请放入 faces 数组"
+                )));
+            }
+            out.push_str(&format!(
+                "<rect id=\"{}\" data-category=\"{}\" data-attributes=\"{}\"",
+                svg_xml_escape(id),
+                svg_xml_escape(category),
+                svg_xml_escape(&svg_array_of_strings(object.get("attributes")))
+            ));
+            svg_append_confidence(&mut out, object.get("confidence"), &format!("objects[{index}].confidence"))?;
+            svg_append_bbox(&mut out, object.get("bbox_2d"), &format!("objects[{index}].bbox_2d"))?;
+            out.push_str("/>");
+        }
+    }
+
+    if let Some(faces) = semantic.get("faces").and_then(Value::as_array) {
+        for (index, face) in faces.iter().enumerate() {
+            let id = face.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
+                .ok_or_else(|| SifError::Schema(format!("faces[{index}].id 必须是非空字符串")))?;
+            out.push_str(&format!(
+                "<rect id=\"{}\" data-category=\"face\" data-attributes=\"{}\"",
+                svg_xml_escape(id),
+                svg_xml_escape(&svg_array_of_strings(face.get("attributes")))
+            ));
+            svg_append_confidence(&mut out, face.get("confidence"), &format!("faces[{index}].confidence"))?;
+            svg_append_bbox(&mut out, face.get("bbox_2d"), &format!("faces[{index}].bbox_2d"))?;
+            out.push_str("/>");
+        }
+    }
+
+    if let Some(texts) = semantic.get("ocr").and_then(|v| v.get("texts")).and_then(Value::as_array) {
+        for (index, text) in texts.iter().enumerate() {
+            let content = text.get("content").and_then(Value::as_str).filter(|s| !s.is_empty())
+                .ok_or_else(|| SifError::Schema(format!("ocr.texts[{index}].content 必须是非空字符串")))?;
+            let language = text.get("language").and_then(Value::as_str).filter(|s| !s.is_empty())
+                .ok_or_else(|| SifError::Schema(format!("ocr.texts[{index}].language 必须是非空字符串")))?;
+            let original_id = text.get("id").and_then(Value::as_str).filter(|s| !s.is_empty());
+            let arr = text.get("bbox_2d").and_then(|v| v.get("coords_norm")).and_then(Value::as_array)
+                .ok_or_else(|| SifError::Schema(format!("ocr.texts[{index}].bbox_2d.coords_norm 必须是 4 数数组")))?;
+            if arr.len() != 4 {
+                return Err(SifError::Schema(format!("ocr.texts[{index}].bbox_2d.coords_norm 必须恰好 4 数")));
+            }
+            let (x0, _) = svg_num_from_value(Some(&arr[0]), &format!("ocr.texts[{index}].x"))?;
+            let (y0, _) = svg_num_from_value(Some(&arr[1]), &format!("ocr.texts[{index}].y"))?;
+            let (x1, _) = svg_num_from_value(Some(&arr[2]), &format!("ocr.texts[{index}].x1"))?;
+            let (y1, _) = svg_num_from_value(Some(&arr[3]), &format!("ocr.texts[{index}].y1"))?;
+            if !(0.0..=1.0).contains(&x0) || !(0.0..=1.0).contains(&y0)
+                || !(0.0..=1.0).contains(&x1) || !(0.0..=1.0).contains(&y1)
+                || x1 < x0 || y1 < y0
+            {
+                return Err(SifError::Schema(format!("ocr.texts[{index}].bbox_2d 越界或顺序非法")));
+            }
+            out.push_str(&format!(
+                "<text id=\"ocr{index}\" data-language=\"{}\"",
+                svg_xml_escape(language)
+            ));
+            if let Some(id) = original_id {
+                out.push_str(&format!(" data-id=\"{}\"", svg_xml_escape(id)));
+            }
+            svg_append_confidence(&mut out, text.get("confidence"), &format!("ocr.texts[{index}].confidence"))?;
+            out.push_str(&format!(
+                " x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\">{}</text>",
+                svg_value_lexeme(&arr[0]).unwrap(),
+                svg_value_lexeme(&arr[1]).unwrap(),
+                svg_canon_num(x1 - x0),
+                svg_canon_num(y1 - y0),
+                svg_xml_escape(content)
+            ));
+        }
+    }
+
+    if let Some(parts) = semantic.get("extensions").and_then(|e| e.get("x_object_parts")) {
+        if let Value::Object(entries) = parts {
+            for (object_id, entry) in entries {
+                if object_id == "_dict_version" {
+                    continue;
+                }
+                let category = entry.get("category").and_then(Value::as_str).unwrap_or("");
+                let mut pairs: Vec<String> = Vec::new();
+                if let Some(Value::Object(part_entries)) = entry.get("parts") {
+                    for (name, value) in part_entries {
+                        let value = match value {
+                            Value::String(text) => text.as_str(),
+                            Value::Null => "null",
+                            _ => "",
+                        };
+                        if name.is_empty() || value.is_empty() {
+                            continue;
+                        }
+                        pairs.push(format!("{name}={value}"));
+                    }
+                }
+                if pairs.is_empty() {
+                    continue;
+                }
+                out.push_str(&format!(
+                    "<metadata id=\"parts-{}\" data-category=\"{}\" data-parts=\"{}\"/>",
+                    svg_xml_escape(object_id),
+                    svg_xml_escape(category),
+                    svg_xml_escape(&pairs.join(" "))
+                ));
+            }
+        }
+    }
+
+    if embed {
+        let format = if ir_format.is_empty() { "png" } else { ir_format };
+        out.push_str(&format!(
+            "<image id=\"sif_base\" href=\"data:image/{format};base64,{}\"/>",
+            svg_base64_encode(image)
+        ));
+    }
+    out.push_str("</svg>");
+    Ok(out.into_bytes())
+}
+
+fn svg_parse_bbox(element: &SvgElement, path: &str) -> Result<Value, SifError> {
+    let x0_raw = element.attr_req("x", path)?;
+    let y0_raw = element.attr_req("y", path)?;
+    let w_raw = element.attr_req("width", path)?;
+    let h_raw = element.attr_req("height", path)?;
+    let (x0, x0_lex) = svg_num(x0_raw, &format!("{path}.x"))?;
+    let (y0, y0_lex) = svg_num(y0_raw, &format!("{path}.y"))?;
+    let (width, _) = svg_num(w_raw, &format!("{path}.width"))?;
+    let (height, _) = svg_num(h_raw, &format!("{path}.height"))?;
+    if width < 0.0 || height < 0.0 {
+        return Err(SifError::Schema(format!("{path} width/height 不能为负")));
+    }
+    let x1_text = svg_canon_num(x0 + width);
+    let y1_text = svg_canon_num(y0 + height);
+    let (x1, _) = svg_num(&x1_text, &format!("{path}.x1"))?;
+    let (y1, _) = svg_num(&y1_text, &format!("{path}.y1"))?;
+    if [x0, y0, x1, y1].iter().any(|v| !(0.0..=1.0).contains(v)) || x1 < x0 || y1 < y0 {
+        return Err(SifError::Schema(format!("{path} 解码后 bbox 越界或顺序非法")));
+    }
+    Ok(Value::Object(vec![
+        ("coords_norm".to_string(), Value::Array(vec![
+            Value::Number(x0_lex), Value::Number(y0_lex),
+            Value::Number(x1_text), Value::Number(y1_text),
+        ])),
+        ("format".to_string(), jstr("xyxy")),
+    ]))
+}
+
+fn svg_parse_attributes(element: &SvgElement) -> Option<Value> {
+    let raw = element.attr("data-attributes").unwrap_or("").trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let items: Vec<Value> = raw.split_whitespace()
+        .filter(|part| !part.is_empty())
+        .map(|part| jstr(part))
+        .collect();
+    if items.is_empty() { None } else { Some(Value::Array(items)) }
+}
+
+fn svg_parse_models(raw: &str) -> Result<Value, SifError> {
+    let mut models = Vec::new();
+    for part in raw.split(';') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        let (left, threshold) = part.rsplit_once(':')
+            .ok_or_else(|| SifError::Schema(format!("data-models 项格式非法：{part}")))?;
+        let (name_version, task) = left.rsplit_once(':')
+            .ok_or_else(|| SifError::Schema(format!("data-models 项格式非法：{part}")))?;
+        let (name, version) = name_version.split_once('@')
+            .ok_or_else(|| SifError::Schema(format!("data-models 项格式非法：{part}")))?;
+        if name.is_empty() || version.is_empty() || task.is_empty() || !VALID_MODEL_TASKS.contains(&task) {
+            return Err(SifError::Schema(format!("data-models 项字段非法：{part}")));
+        }
+        let (threshold_value, _) = svg_num(threshold, "data-models.confidence_threshold")?;
+        if !(0.0..=1.0).contains(&threshold_value) {
+            return Err(SifError::Schema("data-models.confidence_threshold 越界（需 0..1）".to_string()));
+        }
+        models.push(Value::Object(vec![
+            ("name".to_string(), jstr(name)),
+            ("version".to_string(), jstr(version)),
+            ("task".to_string(), jstr(task)),
+            ("confidence_threshold".to_string(), Value::Number(threshold.to_string())),
+        ]));
+    }
+    Ok(Value::Array(models))
+}
+
+fn svg_embedded_image(elements: &[SvgElement]) -> Result<Option<Vec<u8>>, SifError> {
+    let Some(element) = elements.iter()
+        .find(|e| e.tag == "image" && e.attr("id") == Some("sif_base"))
+    else {
+        return Ok(None);
+    };
+    let href = element.attr_req("href", "sif_base.href")?;
+    let marker = "base64,";
+    let at = href.find(marker).ok_or_else(|| {
+        SifError::Schema("sif_base.href 必须是 data:image/...;base64,...".to_string())
+    })?;
+    if !href[..at].starts_with("data:image/") {
+        return Err(SifError::Schema("sif_base.href 的 data URI 必须是图片".to_string()));
+    }
+    Ok(Some(svg_base64_decode(&href[at + marker.len()..])?))
+}
+
+/// SVG → SIF。必备字段缺失、数字非法、bbox 非 4 数均明确报错；可选字段缺失走软降级。
+pub fn import_svg_bytes(
+    svg_bytes: &[u8],
+    image_bytes: Option<&[u8]>,
+    options: &SvgImportOptions<'_>,
+) -> Result<Vec<u8>, SifError> {
+    let text = std::str::from_utf8(svg_bytes)
+        .map_err(|e| SifError::Schema(format!("SVG 不是合法 UTF-8：{e}")))?;
+    let (elements, root) = svg_parse_elements(text)?;
+    if root != "svg" {
+        return Err(SifError::Schema(format!("SVG 根节点必须是 <svg>，实际为 <{root}>")));
+    }
+    let svg_root = elements.iter().find(|e| e.tag == "svg")
+        .ok_or_else(|| SifError::Schema("缺少 <svg> 根元素".to_string()))?;
+    let svg_schema = svg_root.attr("data-sif-schema").filter(|v| *v == "1")
+        .ok_or_else(|| SifError::Schema("data-sif-schema 缺失或不是 1（非本接口 SVG）".to_string()))?;
+    let _ = svg_schema;
+    if svg_root.attr("data-direction") != Some("export") {
+        return Err(SifError::Schema("data-direction 必须是 export（导入端只接受导出的 SVG）".to_string()));
+    }
+    let schema_version = svg_root.attr_req("data-schema-version", "svg.data-schema-version")?;
+    if !is_semver(schema_version) {
+        return Err(SifError::Schema("data-schema-version 必须是 MAJOR.MINOR.PATCH".to_string()));
+    }
+
+    let title = elements.iter().find(|e| e.tag == "title")
+        .ok_or_else(|| SifError::Schema("缺少 <title>，无法还原 caption.short".to_string()))?;
+    let short = title.text.trim();
+    if short.is_empty() {
+        return Err(SifError::Schema("<title> 为空，无法还原 caption.short".to_string()));
+    }
+    let desc = elements.iter().find(|e| e.tag == "desc")
+        .ok_or_else(|| SifError::Schema("缺少 <desc>，无法还原 caption".to_string()))?;
+    let (_, confidence_lex) = svg_num(
+        desc.attr_req("confidence", "desc.data-confidence")?,
+        "desc.data-confidence",
+    )?;
+    let caption_confidence = confidence_lex.parse::<f64>().unwrap();
+    if !(0.0..=1.0).contains(&caption_confidence) {
+        return Err(SifError::Schema("desc.data-confidence 越界（需 0..1）".to_string()));
+    }
+    let mut caption_entries = vec![("short".to_string(), jstr(short))];
+    let detailed = desc.text.trim();
+    if !detailed.is_empty() {
+        caption_entries.push(("detailed".to_string(), jstr(detailed)));
+    }
+    let tags_raw = desc.attr("data-tags").unwrap_or("").trim();
+    if !tags_raw.is_empty() {
+        caption_entries.push((
+            "tags".to_string(),
+            Value::Array(tags_raw.split_whitespace().map(|part| jstr(part)).collect()),
+        ));
+    }
+    caption_entries.push(("confidence".to_string(), Value::Number(confidence_lex)));
+    let caption = Value::Object(caption_entries);
+
+    let prov = elements.iter().find(|e| e.tag == "metadata" && e.attr("id") == Some("provenance"))
+        .ok_or_else(|| SifError::Schema("缺少 <metadata id=\"provenance\">".to_string()))?;
+    let pipeline = prov.attr_req("pipeline", "provenance.data-pipeline")?;
+    let pversion = prov.attr_req("version", "provenance.data-version")?;
+    let ptime = prov.attr_req("time", "provenance.data-time")?;
+    if !ptime.contains('T') {
+        return Err(SifError::Schema("provenance.data-time 必须是 ISO8601 带时区字符串".to_string()));
+    }
+    let mut prov_entries = vec![
+        ("pipeline_name".to_string(), jstr(pipeline)),
+        ("pipeline_version".to_string(), jstr(pversion)),
+        ("recognition_time".to_string(), jstr(ptime)),
+    ];
+    if let Some(models_raw) = prov.attr("data-models").filter(|v| !v.trim().is_empty()) {
+        let models = svg_parse_models(models_raw.trim())?;
+        if let Value::Array(items) = &models {
+            if !items.is_empty() {
+                prov_entries.push(("models".to_string(), models));
+            }
+        }
+    }
+    let provenance = Value::Object(prov_entries);
+
+    let image_ref_el = elements.iter()
+        .find(|e| e.tag == "rect" && e.attr("id") == Some("image_ref"))
+        .ok_or_else(|| SifError::Schema("缺少 <rect id=\"image_ref\">".to_string()))?;
+    // image_ref 同时带几何 width="1" 与语义 data-width="640"，必须显式取后者。
+    let width_raw = image_ref_el.attr_req("data-width", "image_ref.data-width")?;
+    let height_raw = image_ref_el.attr_req("data-height", "image_ref.data-height")?;
+    let (width_value, width_lex) = svg_num(width_raw, "image_ref.data-width")?;
+    let (height_value, height_lex) = svg_num(height_raw, "image_ref.data-height")?;
+    if width_value <= 0.0 || height_value <= 0.0
+        || width_value.fract() != 0.0 || height_value.fract() != 0.0
+    {
+        return Err(SifError::Schema("image_ref.data-width/height 必须是正整数".to_string()));
+    }
+    let mut ir_entries = vec![
+        ("width".to_string(), Value::Number(width_lex)),
+        ("height".to_string(), Value::Number(height_lex)),
+    ];
+    if let Some(format) = svg_attr_string(image_ref_el, "data-format") {
+        ir_entries.push(("format".to_string(), jstr(&format)));
+    }
+    if let Some(sha) = svg_attr_string(image_ref_el, "data-sha256") {
+        if !is_sha256(&sha) {
+            return Err(SifError::Schema("image_ref.data-sha256 必须是 64 位小写十六进制".to_string()));
+        }
+        ir_entries.push(("sha256".to_string(), jstr(&sha)));
+    }
+    let image_ref = Value::Object(ir_entries);
+
+    let embedded = svg_embedded_image(&elements)?;
+    let (base, used_embedded) = match image_bytes {
+        Some(bytes) if !bytes.is_empty() => (bytes.to_vec(), false),
+        Some(_) => return Err(SifError::Schema("显式传入的底图字节为空".to_string())),
+        None if options.embed_image && embedded.is_some() => (embedded.unwrap(), true),
+        None => return Err(SifError::Schema(
+            "缺少底图：请传 --image <底图>，或保留 SVG 内嵌 <image id=\"sif_base\">".to_string()
+        )),
+    };
+    if options.verify_image_sha256 {
+        if let Some(expected) = image_ref.get("sha256").and_then(Value::as_str) {
+            let actual = sha256_hex(&base);
+            if actual != expected {
+                return Err(SifError::Schema(format!(
+                    "底图 SHA256 不符：SVG={expected} 实际={actual}"
+                )));
+            }
+        }
+    }
+
+    let mut objects = Vec::new();
+    let mut faces = Vec::new();
+    for element in &elements {
+        if element.tag != "rect" || element.attr("id") == Some("image_ref") {
+            continue;
+        }
+        let Some(category) = element.attr("data-category").filter(|v| !v.is_empty()) else {
+            continue;
+        };
+        let id = element.attr_req("id", "rect.id")?;
+        let (_, confidence_lex) = svg_num(
+            element.attr_req("confidence", "rect.data-confidence")?,
+            "rect.data-confidence",
+        )?;
+        let confidence = confidence_lex.parse::<f64>().unwrap();
+        if !(0.0..=1.0).contains(&confidence) {
+            return Err(SifError::Schema("rect.data-confidence 越界（需 0..1）".to_string()));
+        }
+        let bbox = svg_parse_bbox(element, &format!("rect#{id}"))?;
+        let mut entries = vec![
+            ("id".to_string(), jstr(id)),
+            ("confidence".to_string(), Value::Number(confidence_lex)),
+            ("bbox_2d".to_string(), bbox),
+        ];
+        if category == "face" {
+            if let Some(attrs) = svg_parse_attributes(element) {
+                entries.push(("attributes".to_string(), attrs));
+            }
+            faces.push(Value::Object(entries));
+        } else {
+            entries.insert(1, ("category".to_string(), jstr(category)));
+            if let Some(attrs) = svg_parse_attributes(element) {
+                entries.push(("attributes".to_string(), attrs));
+            }
+            objects.push(Value::Object(entries));
+        }
+    }
+
+    let mut texts = Vec::new();
+    for (index, element) in elements.iter().filter(|e| e.tag == "text").enumerate() {
+        let content = element.text.trim();
+        if content.is_empty() {
+            return Err(SifError::Schema(format!("ocr.texts[{index}] 的 <text> 内容为空")));
+        }
+        let language = element.attr_req("language", "text.data-language")?;
+        let (_, confidence_lex) = svg_num(
+            element.attr_req("confidence", "text.data-confidence")?,
+            "text.data-confidence",
+        )?;
+        let confidence = confidence_lex.parse::<f64>().unwrap();
+        if !(0.0..=1.0).contains(&confidence) {
+            return Err(SifError::Schema("text.data-confidence 越界（需 0..1）".to_string()));
+        }
+        let bbox = svg_parse_bbox(element, &format!("text[{index}]"))?;
+        let mut entries = vec![
+            ("content".to_string(), jstr(content)),
+            ("language".to_string(), jstr(language)),
+            ("confidence".to_string(), Value::Number(confidence_lex)),
+            ("bbox_2d".to_string(), bbox),
+        ];
+        if let Some(original_id) = element.attr("data-id").filter(|v| !v.is_empty()) {
+            entries.insert(0, ("id".to_string(), jstr(original_id)));
+        }
+        texts.push(Value::Object(entries));
+    }
+
+    let declared_ids: std::collections::HashSet<&str> = objects.iter().chain(faces.iter())
+        .filter_map(|item| item.get("id").and_then(Value::as_str))
+        .collect();
+    let mut parts_entries: Vec<(String, Value)> = Vec::new();
+    for element in elements.iter().filter(|e| e.tag == "metadata") {
+        let Some(id_value) = element.attr("id") else { continue };
+        let Some(object_id) = id_value.strip_prefix("parts-") else { continue };
+        if object_id.is_empty() {
+            continue;
+        }
+        if !declared_ids.contains(object_id) {
+            return Err(SifError::Schema(format!(
+                "parts-{object_id} 引用不存在的对象，拒绝臆造部件归属"
+            )));
+        }
+        let raw = element.attr("data-parts").unwrap_or("").trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let mut part_entries: Vec<(String, Value)> = Vec::new();
+        for pair in raw.split_whitespace() {
+            if let Some((name, value)) = pair.split_once('=') {
+                if !name.is_empty() && !value.is_empty() {
+                    upsert_entry(&mut part_entries, name, jstr(value));
+                }
+            }
+        }
+        if part_entries.is_empty() {
+            continue;
+        }
+        let mut entry: Vec<(String, Value)> = Vec::new();
+        if let Some(category) = element.attr("data-category").filter(|v| !v.is_empty()) {
+            entry.push(("category".to_string(), jstr(category)));
+        }
+        entry.push(("parts".to_string(), Value::Object(part_entries)));
+        parts_entries.push((object_id.to_string(), Value::Object(entry)));
+    }
+
+    let imported_at = match options.imported_at {
+        Some(value) if !value.is_empty() => value.to_string(),
+        _ => svg_now()?,
+    };
+    let mut ext_entries: Vec<(String, Value)> = Vec::new();
+    if !parts_entries.is_empty() {
+        ext_entries.push(("x_object_parts".to_string(), Value::Object(parts_entries)));
+    }
+    ext_entries.push((
+        "x_svg_roundtrip".to_string(),
+        Value::Object(vec![
+            ("schema".to_string(), jstr("sif-svg-v1")),
+            ("direction".to_string(), jstr("import")),
+            ("imported_at".to_string(), jstr(&imported_at)),
+            ("source_svg_sha256".to_string(), jstr(&sha256_hex(svg_bytes))),
+            ("embed_image".to_string(), Value::Bool(used_embedded)),
+        ]),
+    ));
+
+    let mut semantic_entries = vec![
+        ("schema_version".to_string(), jstr(schema_version)),
+        ("provenance".to_string(), provenance),
+        ("image_ref".to_string(), image_ref),
+        ("caption".to_string(), caption),
+    ];
+    if !objects.is_empty() {
+        semantic_entries.push(("objects".to_string(), Value::Array(objects)));
+    }
+    if !faces.is_empty() {
+        semantic_entries.push(("faces".to_string(), Value::Array(faces)));
+    }
+    if !texts.is_empty() {
+        semantic_entries.push((
+            "ocr".to_string(),
+            Value::Object(vec![("texts".to_string(), Value::Array(texts))]),
+        ));
+    }
+    semantic_entries.push(("extensions".to_string(), Value::Object(ext_entries)));
+    let semantic = Value::Object(semantic_entries);
+    encode_bytes(&base, &semantic)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

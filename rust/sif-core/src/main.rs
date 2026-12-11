@@ -3,10 +3,11 @@ use sif_core::{
     all_categories_prompt, apply_object_parts, check_object_parts, object_parts_prompt,
     crc32, crop_image_bytes_with_history, decode_any_bytes, decode_bytes, decode_video_bytes,
     encode_ai_generated_bytes, encode_bytes, encode_json, encode_video_bytes,
-    flip_image_bytes_with_history, has_video_semantics, image_dimensions, inspect_bytes,
-    rescale_image_bytes_with_history, rotate_image_bytes_with_history, sha256_hex,
-    update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions, HistoryPolicy,
-    SifMagic, MAGIC, OBJECT_PART_ALIASES, OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION, VIDEO_MAGIC,
+    export_svg_bytes, flip_image_bytes_with_history, has_video_semantics, image_dimensions,
+    import_svg_bytes, inspect_bytes, rescale_image_bytes_with_history, rotate_image_bytes_with_history,
+    sha256_hex, update_semantic_bytes_with_history, validate_semantic, AiGenerationOptions,
+    HistoryPolicy, SifMagic, SvgExportOptions, SvgImportOptions, MAGIC, OBJECT_PART_ALIASES,
+    OBJECT_PART_DICT, OBJECT_PARTS_DICT_VERSION, VIDEO_MAGIC,
 };
 use std::fs;
 use std::hint::black_box;
@@ -27,6 +28,8 @@ fn main() {
         "compose" => cmd_compose(&args),
         "ai-gen" => cmd_ai_gen(&args),
         "parts" => cmd_parts(&args),
+        "export-svg" => cmd_export_svg(&args),
+        "import-svg" => cmd_import_svg(&args),
         "hash" => cmd_hash(&args),
         "video2sifv" => cmd_encode_video(&args),
         "decode" => cmd_decode(&args),
@@ -65,6 +68,9 @@ fn print_help() {
   sif parts check --sif <输入> [--out <报告.json>]   独立软校验：只警告、不拒绝编码\n\
   sif parts prompt [--category <类别>]   输出部件标注提示词（缺省输出全表）\n\
   sif parts apply --sif <输入> --object-id <id> --part <部位>=<值> [--part ...] --output <输出.sif>\n\
+  sif export-svg  --sif <输入.sif> --out <输出.svg> [--embed-image] [--exported-at <ISO8601>]\n\
+  sif import-svg  --svg <输入.svg> --out <输出.sif> [--image <底图>] [--no-embed] [--imported-at <ISO8601>]\n\
+                  内嵌底图时 --image 可省；--no-embed 表示忽略 SVG 内嵌底图，必须给 --image。\n\
   sif hash        --input <文件>            \n\
   sif validate    --semantic <语义.json>\n\
   sif info        --sif <输入.sif|--sifv 输入.sifv>\n\
@@ -81,7 +87,8 @@ fn print_help() {
   - --output 可显式指定任意文件名；推荐图片用 .sif、视频用 .sifv。\n\
   - edit --history：last=只留当前画面同步记录（默认，体积恒定）；full=保留全部（旧行为）；none=不写历史。\n\
   - compose：多张 .sif 合成一张，采用不重叠独立槽位；不给 --image 时只合并语义、沿用首图底图，不做像素覆盖。\n\
-  - compose --layout 列x行 必须与 --image 同给；库只重算 bbox 坐标，不解码/拼贴像素。\n"
+  - compose --layout 列x行 必须与 --image 同给；库只重算 bbox 坐标，不解码/拼贴像素。\n\
+  - export-svg/import-svg：SVG 仅作可视化交换层，语义层仍是 .sif trailer JSON，不做替换。\n"
     );
 }
 
@@ -796,6 +803,72 @@ fn cmd_parts(args: &[String]) -> Result<(), String> {
             "parts 子命令未知：{other}（可用 list / check / prompt / apply）"
         )),
     }
+}
+
+/// SVG 桥接时间戳：与 generation_time_or_now 同一口径，用 shell `date -Iseconds` 实取。
+fn timestamp_now() -> Result<String, String> {
+    let out = Command::new("date")
+        .arg("-Iseconds")
+        .output()
+        .map_err(|e| format!("无法实取系统时间（{e}），请显式传 --exported-at / --imported-at"))?;
+    if !out.status.success() {
+        return Err("date -Iseconds 执行失败，请显式传时间戳".to_string());
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() || !text.contains('T') {
+        return Err("date -Iseconds 返回空或非 ISO8601，请显式传时间戳".to_string());
+    }
+    Ok(text)
+}
+
+/// SIF → 可视化 SVG：语义层仍是 trailer JSON，SVG 只做展示交换。
+fn cmd_export_svg(args: &[String]) -> Result<(), String> {
+    let input = arg(args, "--sif")?;
+    let output = arg(args, "--out").or_else(|_| arg(args, "--output"))?;
+    let bytes = read_bytes(&input)?;
+    reject_legacy_video_input(&bytes, &input)?;
+    let exported_at = match optional_arg(args, "--exported-at") {
+        Some(value) => value,
+        None => timestamp_now()?,
+    };
+    let embed = args.iter().any(|a| a == "--embed-image");
+    let options = SvgExportOptions { embed_image: embed, exported_at: Some(&exported_at) };
+    let svg = export_svg_bytes(&bytes, &options).map_err(|e| e.to_string())?;
+    write_bytes(&output, &svg)?;
+    println!(
+        "EXPORT SVG OK  sif={}B svg={}B embed={} time={} -> {}",
+        bytes.len(), svg.len(), embed, exported_at, output
+    );
+    Ok(())
+}
+
+/// SVG → SIF：从 data-* 反解语义并 encode_bytes；缺底图或必备字段则报错、不落盘。
+fn cmd_import_svg(args: &[String]) -> Result<(), String> {
+    let svg_path = arg(args, "--svg")?;
+    let output = arg(args, "--out").or_else(|_| arg(args, "--output"))?;
+    let svg = read_bytes(&svg_path)?;
+    let image = match optional_arg(args, "--image") {
+        Some(path) => Some(read_bytes(&path)?),
+        None => None,
+    };
+    let no_embed = args.iter().any(|a| a == "--no-embed");
+    let imported_at = match optional_arg(args, "--imported-at") {
+        Some(value) => value,
+        None => timestamp_now()?,
+    };
+    let options = SvgImportOptions {
+        embed_image: !no_embed,
+        imported_at: Some(&imported_at),
+        verify_image_sha256: false,
+    };
+    let encoded = import_svg_bytes(&svg, image.as_deref(), &options).map_err(|e| e.to_string())?;
+    let info = inspect_bytes(&encoded).map_err(|e| e.to_string())?;
+    write_bytes(&output, &encoded)?;
+    println!(
+        "IMPORT SVG OK  svg={}B sif={}B image={}B magic={} validate=PASS time={} -> {}",
+        svg.len(), encoded.len(), info.image_len, SifMagic::Image.hex(), imported_at, output
+    );
+    Ok(())
 }
 
 fn demo_path(name: &str) -> PathBuf {

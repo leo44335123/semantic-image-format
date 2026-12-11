@@ -1,0 +1,22 @@
+{
+  "fixture": "典型 AI 语义：4 objects + 1 face + 2 ocr + caption + provenance + x_object_parts",
+  "method": "同一语义分别紧凑 JSON 与等价 SVG 元素承载；Python 3.13 标准库 json(C) vs xml.etree(C)，预热后 20000/10000 次取中位数",
+  "json": {
+    "bytes_utf8": 1918,
+    "bytes_gzip": 873,
+    "parse_us": 9.8,
+    "extract_us": 9.9
+  },
+  "svg": {
+    "bytes_utf8": 1780,
+    "bytes_gzip": 849,
+    "parse_us": 50.0,
+    "extract_us": 54.5
+  },
+  "ratio": {
+    "svg_vs_json_bytes": 0.93,
+    "svg_vs_json_gzip": 1,
+    "svg_vs_json_parse": 5.1,
+    "svg_vs_json_extract": 5.51
+  }
+}
